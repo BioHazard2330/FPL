@@ -205,8 +205,15 @@ def return_forecast(
         return None
 
     dated = parse_news_date(player["news"], now)
+    if dated is not None and status == "s":
+        # A ban's end date is fixed, and FPL dates it to the first match he may play ("Suspended until 5 Dec" - Bogle,
+        # available for Leeds v Ipswich on 5 Dec; 2026-11-30, the manager caught the model reading it as open-ended):
+        # out for certain before it, his ordinary record from it on.
+        if kickoff < dated:
+            return ReturnForecast(0.0, "fpl_date", f"suspended until {dated:%d %b} per FPL", dated.date().isoformat())
+        return ReturnForecast(1.0, "fpl_date", f"ban served by {dated:%d %b} per FPL", dated.date().isoformat())
     if dated is not None:
-        if kickoff < dated + timedelta(days=1):
+        if kickoff < dated:
             return ReturnForecast(BEFORE_DATE_PROBABILITY, "fpl_date", f"out until {dated:%d %b} per FPL", dated.date().isoformat())
         return ReturnForecast(ON_DATE_PROBABILITY, "fpl_date", f"due back {dated:%d %b} per FPL", dated.date().isoformat())
 
