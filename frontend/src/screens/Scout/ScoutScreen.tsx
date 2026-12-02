@@ -2,6 +2,8 @@ import { VerdictTag } from '@/components/verdict/VerdictTag'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Masthead } from '@/components/shell/Masthead'
+import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
+import { clubColors } from '@/lib/clubs'
 import { BuyBoard } from '@/components/verdict/BuyBoard'
 import { Disclosure } from '@/components/ui/kit'
 import { crestUrl, fetchScoutPayload, shirtUrl } from '@/lib/api'
@@ -30,35 +32,36 @@ const CONFIDENCE_WORD: Record<string, string> = { HIGH: 'strong evidence', MEDIU
 
 /** One market board row: who, what he costs, what he projects, and the one reason he is on the board. Trap rows carry
  * a red wash because the risk is the point; the evidence strength is a word, not a shouted label. */
-function OpportunityRowView({ r, kind }: { r: OpportunityRow; kind: string }) {
+function OpportunityCard({ r, kind }: { r: OpportunityRow; kind: string }) {
   const crest = crestUrl(r.team_code)
   const isTrap = kind === 'Trap'
   const reason = isTrap ? r.risk ?? r.why_now : r.why_now
-  return (
-    <div className={`grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-3 py-2.5 ${isTrap ? 'bg-alert-red/[0.07]' : 'hover:bg-raised/50'}`}>
-      {crest ? <img src={crest} alt="" className="size-5" /> : <span />}
-      <div className="min-w-0">
-        <div className="flex items-baseline gap-2">
-          <span className="truncate text-[15px] font-semibold text-text">{r.name}</span>
-          <span className="text-[12px] text-text-faint">
-            {r.position}
-            {r.price_m !== null && <> · £{r.price_m.toFixed(1)}m</>}
-          </span>
-        </div>
-        <div className="truncate text-[12.5px] text-text-muted" title={[reason, !isTrap ? r.risk : null].filter(Boolean).join(' · ')}>
-          {reason}
-          {!isTrap && r.risk && <span className="text-text-faint"> · {r.risk}</span>}
-          <span className="text-text-faint"> · {CONFIDENCE_WORD[r.confidence] ?? r.confidence.toLowerCase()}</span>
-        </div>
+  const c = clubColors(r.team_code)
+  const body = (
+    <div className={`group relative flex h-full overflow-hidden rounded-lg border border-ink/15 bg-paper shadow-[0_10px_24px_-14px_rgba(0,0,0,0.6)] transition-transform duration-200 hover:-translate-y-1 ${isTrap ? 'ring-1 ring-alert-red/40' : ''}`}>
+      <div className="relative w-24 shrink-0 overflow-hidden" style={{ background: `linear-gradient(160deg, ${c.primary}, color-mix(in srgb, ${c.primary} 55%, #0b0e0c))` }}>
+        {crest && <img src={crest} alt="" className="absolute -right-3 -top-2 size-14 opacity-25" />}
+        <PlayerPhoto code={r.photo_code ?? null} teamCode={r.team_code} isGkp={r.position === 'GKP'} className={`absolute bottom-0 left-1/2 h-24 w-20 -translate-x-1/2 drop-shadow-[0_6px_8px_rgba(0,0,0,0.6)] transition-transform group-hover:scale-105 ${isTrap ? 'grayscale-[40%]' : ''}`} />
       </div>
-      {r.xp !== null && (
-        <div className="text-right">
-          <div className={`font-display text-2xl font-bold leading-none tabular ${isTrap ? 'text-alert-red' : 'text-text'}`}>{r.xp.toFixed(1)}</div>
-          <div className="text-[10.5px] uppercase tracking-wider text-text-faint">xP</div>
+      <div className="flex min-w-0 flex-1 flex-col justify-between px-3 py-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="truncate font-display text-[1.25rem] font-black uppercase leading-tight text-text">{r.name}</div>
+            <div className="text-[11.5px] font-semibold text-text-faint">{r.position}{r.price_m !== null && <> · £{r.price_m.toFixed(1)}m</>}{r.ownership_pct != null && <> · {r.ownership_pct.toFixed(1)}% owned</>}</div>
+          </div>
+          {r.xp !== null && (
+            <div className="shrink-0 text-right">
+              <div className={`tabular font-display text-[2rem] font-black leading-none ${isTrap ? 'text-alert-red' : 'text-pitch-green'}`}>{r.xp.toFixed(1)}</div>
+              <div className="text-[9.5px] font-bold uppercase tracking-wider text-text-faint">xP next</div>
+            </div>
+          )}
         </div>
-      )}
+        <div className="mt-1 line-clamp-2 text-[12px] leading-snug text-text-muted" title={[reason, !isTrap ? r.risk : null].filter(Boolean).join(' · ')}>{reason}</div>
+        <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.12em] text-text-faint">{CONFIDENCE_WORD[r.confidence] ?? r.confidence.toLowerCase()}</div>
+      </div>
     </div>
   )
+  return r.player_id ? <Link to={`/player/${r.player_id}`} className="block">{body}</Link> : body
 }
 
 /** THE SCOUTING WORKSTATION DETAIL PANEL - a real persistent pane, not a
@@ -331,8 +334,8 @@ export function ScoutScreen() {
                 <span className={`font-display text-lg font-semibold uppercase tracking-[0.05em] ${OPP_KIND[c.label]?.ink ?? 'text-text'}`}>{c.label}</span>
                 <span className="text-[12.5px] text-text-faint">{OPP_KIND[c.label]?.blurb}</span>
               </div>
-              <div className="space-y-1">
-                {c.rows.map((r, i) => <OpportunityRowView key={i} r={r} kind={c.label} />)}
+              <div className="grid grid-cols-1 gap-3 2xl:grid-cols-2">
+                {c.rows.map((r, i) => <OpportunityCard key={i} r={r} kind={c.label} />)}
               </div>
             </div>
           ))}

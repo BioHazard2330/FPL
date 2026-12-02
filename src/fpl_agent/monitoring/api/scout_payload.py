@@ -73,8 +73,9 @@ def run_scout_refresh_loop(ctx_factory, stop_event: threading.Event, interval: f
 def _opportunity_row(kind: str, *, name: str, position: str, price_m: float | None, ownership_pct: float | None,
                       key_metric: str, why_now: str, confidence: str, team_code: int | None, xp: float | None,
                       expected_minutes: float | None, risk: str | None, considered_by_optimizer: bool | None,
-                      squad_impact: str | None, what_would_change: str | None) -> dict:
+                      squad_impact: str | None, what_would_change: str | None, player_id: int | None = None) -> dict:
     return {
+        "player_id": player_id,
         "kind": kind, "name": name, "position": position, "price_m": price_m, "ownership_pct": ownership_pct,
         "key_metric": key_metric, "why_now": why_now, "confidence": confidence, "team_code": team_code,
         "xp": round(xp, 1) if xp is not None else None,
@@ -194,7 +195,7 @@ def _build_opportunities(conn, ctx: DashboardContext) -> dict:
             why_now="; ".join(b.reasons) if b.reasons else f"{b.value_ratio:.2f} xP/£m, {own_bit}",
             confidence=confidence, team_code=team_code, xp=b.median, expected_minutes=mins(b.player_id),
             risk=risk_from_confidence(confidence, b.player_id), considered_by_optimizer=None,
-            squad_impact=impact_by_player.get(b.player_id), what_would_change=change_txt,
+            squad_impact=impact_by_player.get(b.player_id), what_would_change=change_txt, player_id=b.player_id,
         ))
 
     for t in traps:
@@ -207,7 +208,7 @@ def _build_opportunities(conn, ctx: DashboardContext) -> dict:
             why_now="; ".join(t.reasons) if t.reasons else f"{own_bit}, case weakening",
             confidence=confidence, team_code=team_code, xp=median_xp(t.player_id), expected_minutes=mins(t.player_id),
             risk=risk_from_confidence(confidence, t.player_id), considered_by_optimizer=None,
-            squad_impact=impact_by_player.get(t.player_id), what_would_change=None,
+            squad_impact=impact_by_player.get(t.player_id), what_would_change=None, player_id=t.player_id,
         ))
 
     for r in role_rows:
@@ -219,7 +220,7 @@ def _build_opportunities(conn, ctx: DashboardContext) -> dict:
             ownership_pct=None, key_metric=f"set-piece {order_bit}, {_relative_time(r['detected_at'])}",
             why_now=order_bit, confidence=confidence, team_code=team_code, xp=median_xp(r["entity_id"]),
             expected_minutes=mins(r["entity_id"]), risk=risk_from_confidence(confidence, r["entity_id"]),
-            considered_by_optimizer=None, squad_impact=impact_by_player.get(r["entity_id"]), what_would_change=None,
+            considered_by_optimizer=None, squad_impact=impact_by_player.get(r["entity_id"]), what_would_change=None, player_id=r["entity_id"],
         ))
 
     for r in value_rows:
@@ -230,7 +231,7 @@ def _build_opportunities(conn, ctx: DashboardContext) -> dict:
             ownership_pct=None, key_metric=f"£{r['old_value']/10:.1f}m -> £{r['new_value']/10:.1f}m",
             why_now=f"price rise {_relative_time(r['changed_at'])}", confidence=confidence, team_code=team_code,
             xp=median_xp(r["player_id"]), expected_minutes=mins(r["player_id"]), risk=risk_from_confidence(confidence, r["player_id"]),
-            considered_by_optimizer=None, squad_impact=impact_by_player.get(r["player_id"]), what_would_change=None,
+            considered_by_optimizer=None, squad_impact=impact_by_player.get(r["player_id"]), what_would_change=None, player_id=r["player_id"],
         ))
 
     fixture_swing_rows = []
@@ -275,6 +276,13 @@ def _build_opportunities(conn, ctx: DashboardContext) -> dict:
             {"name": r["web_name"], "team_short": r["team_short"], "team_code": r["team_code"], "count": r["n"]}
             for r in mrows if r["n"]
         ]
+
+    rows_with_ids = [r for rs in (breakout_rows, role_change_rows, value_change_rows, trap_rows) for r in rs if r.get("player_id")]
+    if rows_with_ids:
+        ids = sorted({r["player_id"] for r in rows_with_ids})
+        codes = dict(conn.execute(f"SELECT id, code FROM players WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall())
+        for r in rows_with_ids:
+            r["photo_code"] = codes.get(r["player_id"])
 
     return {
         "breakout": breakout_rows, "fixture_swing": fixture_swing_rows, "role_change": role_change_rows,

@@ -354,6 +354,8 @@ export interface ScoutPlayerRow {
 }
 
 export interface OpportunityRow {
+  player_id?: number | null
+  photo_code?: number | null
   kind: string
   name: string
   position: string
