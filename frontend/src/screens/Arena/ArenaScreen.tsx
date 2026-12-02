@@ -235,6 +235,49 @@ export function ArenaScreen() {
       bursts.push({ pts, vel, life: 1 })
     }
 
+    // Live shots: every new shot in a match your players are in flies across this pitch as the poller sees it, from
+    // where it was struck to where it crossed the line, coloured by what became of it.
+    const SHOT_TONE: Record<string, string> = { Goal: '#ffc400', AttemptSaved: '#4f8bff', Post: '#ffffff', Miss: '#8a8f98' }
+    let seenShots: Set<string> | null = null
+    const flights: { ball: THREE.Mesh; trail: THREE.Mesh; curve: THREE.QuadraticBezierCurve3; t0: number; total: number }[] = []
+    const launchShots = (snap: LiveSnapshot | null, now: number) => {
+      const matches = (snap?.active_matches ?? []).filter((m) => m.is_squad_match)
+      const keys: string[] = []
+      for (const m of matches) m.shots.forEach((s, i) => keys.push(`${m.match_id}:${i}:${s.minute}`))
+      if (seenShots === null) { seenShots = new Set(keys); return }
+      const fresh = keys.filter((k) => !seenShots!.has(k))
+      if (!fresh.length) return
+      // A catch-up after a gap animates only the last six; the rest are marked seen.
+      for (const k of fresh.slice(0, -6)) seenShots.add(k)
+      for (const m of matches) {
+        m.shots.forEach((s, i) => {
+          const key = `${m.match_id}:${i}:${s.minute}`
+          if (seenShots!.has(key) || s.x == null || s.y == null) return
+          seenShots!.add(key)
+          const side = s.team_id === m.home_team_id ? 'home' : 'away'
+          const px = side === 'home' ? s.x : 105 - s.x
+          const py = side === 'home' ? s.y : 68 - s.y
+          const start = new THREE.Vector3(py - 34, 0.3, -(px - 52.5))
+          const goalZ = side === 'home' ? -52.5 : 52.5
+          const gy = s.goal_crossed_y
+          const ex = gy != null ? (side === 'home' ? gy : 68 - gy) - 34 : start.x
+          const end = new THREE.Vector3(ex, s.goal_crossed_z != null ? Math.max(0.2, s.goal_crossed_z) : 0.3, goalZ)
+          const mid = start.clone().lerp(end, 0.5)
+          mid.y = 0.6 + start.distanceTo(end) * 0.05 + end.y * 0.6
+          const curve = new THREE.QuadraticBezierCurve3(start, mid, end)
+          const tone = SHOT_TONE[s.outcome ?? 'Miss'] ?? SHOT_TONE.Miss
+          const trail = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.12 + Math.sqrt(s.xg ?? 0.05) * 0.5, 8, false),
+            new THREE.MeshStandardMaterial({ color: tone, emissive: tone, emissiveIntensity: 1.2, transparent: true, opacity: 0.9 }))
+          trail.geometry.setDrawRange(0, 0)
+          const ball = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 12), new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: tone, emissiveIntensity: 1.5 }))
+          ball.position.copy(start)
+          scene.add(trail, ball)
+          flights.push({ ball, trail, curve, t0: now + flights.length * 500, total: trail.geometry.index!.count })
+          if (s.outcome === 'Goal') fire(end.x, end.z, tone)
+        })
+      }
+    }
+
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
     controls.maxPolarAngle = Math.PI * 0.47
@@ -348,6 +391,28 @@ export function ArenaScreen() {
         }
       }
       flashGeo.attributes.position.needsUpdate = true
+
+      // Live shots in flight; trails fade over ten seconds.
+      launchShots(snap, now)
+      for (let i = flights.length - 1; i >= 0; i--) {
+        const f = flights[i]
+        const k = (now - f.t0) / 1100
+        if (k < 0) continue
+        const t = Math.min(1, k)
+        f.ball.position.copy(f.curve.getPoint(t))
+        f.trail.geometry.setDrawRange(0, Math.floor(f.total * t))
+        if (k > 1) {
+          const fade = Math.max(0, 1 - (k - 1) / 9)
+          ;(f.trail.material as THREE.MeshStandardMaterial).opacity = 0.9 * fade
+          f.ball.visible = k < 1.6
+          if (fade <= 0) {
+            scene.remove(f.ball, f.trail)
+            f.ball.geometry.dispose(); f.trail.geometry.dispose()
+            ;(f.ball.material as THREE.Material).dispose(); (f.trail.material as THREE.Material).dispose()
+            flights.splice(i, 1)
+          }
+        }
+      }
 
       // Fireworks.
       for (let b = bursts.length - 1; b >= 0; b--) {

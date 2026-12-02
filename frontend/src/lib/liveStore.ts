@@ -155,6 +155,22 @@ if (typeof window !== 'undefined') {
   }
 }
 
+// `fplRehearseShot()` adds a made-up shot to a made-up match of your eleven in this browser's copy of the snapshot (the
+// next real snapshot replaces it), so the Arena's shot flights can be seen before kickoff.
+if (typeof window !== 'undefined') {
+  ;(window as unknown as { fplRehearseShot: (outcome?: string) => void }).fplRehearseShot = (outcome = 'Goal') => {
+    if (!snapshot) return
+    const prev = snapshot.active_matches?.find((m) => m.match_id === -1)
+    const shot = { minute: 10 + Math.floor(Math.random() * 80), x: 80 + Math.random() * 20, y: 20 + Math.random() * 28, xg: 0.1 + Math.random() * 0.5,
+      outcome, is_on_target: outcome !== 'Miss', team_id: 1, player_name: 'Rehearsal', xgot: null, goal_crossed_y: 31 + Math.random() * 6, goal_crossed_z: Math.random() * 2.2 }
+    const match = { ...(prev ?? { match_id: -1, fotmob_match_id: null, status: 'LIVE', home_team_id: 1, away_team_id: 2, home_code: null, away_code: null,
+      home_short: 'REH', away_short: 'EAR', home_score: 0, away_score: 0, live_minute: null, is_squad_match: true, team_stats: { home: null, away: null },
+      momentum: [], shots: [], my_players: [] }), shots: [...(prev?.shots ?? []), shot] }
+    snapshot = { ...snapshot, active_matches: [...(snapshot.active_matches ?? []).filter((m) => m.match_id !== -1), match as never] }
+    emit()
+  }
+}
+
 function subscribe(l: Listener) {
   start()
   listeners.add(l)

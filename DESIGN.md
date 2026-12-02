@@ -739,3 +739,8 @@ a hard black offset shadow on a dotted beige ground, the template look of neo-br
   `position: fixed` must not sit under an animated transform (the season film is exempted for this reason).
 - **Player cards everywhere a list used to be text:** Market's boards, squad news (availability ring), verdict cards
   (club colours, score ring, the six lenses as a hexagon), Decide's options, the Try-your-own squad strip.
+- **The Arena (`/arena`, 2026-12-02).** A full-screen live 3D stadium outside the app shell: the eleven in formation
+  with live-point plates and state rings, a jumbotron, LED scores, crowd flashes scaled to whether football is on,
+  every new shot from your players' matches flown across the pitch in its outcome colour, and a scorer's celebration
+  (fireworks, camera swoop, GOAL on the big screen). `fplRehearse(id)` and `fplRehearseShot(outcome)` in the console
+  play a goal or a shot through the same paths before kickoff; both only touch this browser's copy of the snapshot.
