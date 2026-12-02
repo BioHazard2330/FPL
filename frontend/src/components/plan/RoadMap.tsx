@@ -33,9 +33,16 @@ function MoveCard({ m, event, plan, rise }: { m: Move; event: number; plan: Week
           </div>
         )}
         {m.why_later && (
-          <div className="mt-0.5 text-[10.5px] leading-snug text-text-faint" title="What this move adds in each gameweek alone, and whether it can be paid for now at strict sale prices">
-            worth {signed(m.why_later.gain_this_week)} pts if made in GW{plan.event}, {signed(m.why_later.gain_in_its_week)} in GW{event}
-            {short && <span className="font-semibold text-broadcast-gold"> · £{(m.why_later.short_now_tenths / 10).toFixed(1)}m short</span>}
+          <div className="mt-1" title="Points this move adds in that gameweek alone, made now against made in its own week; and whether it can be paid for now at strict sale prices">
+            <div className="grid grid-cols-2 gap-px border-2 border-ink bg-ink text-center">
+              {([[`GW${plan.event}`, m.why_later.gain_this_week, false], [`GW${event}`, m.why_later.gain_in_its_week, true]] as const).map(([label, v, own]) => (
+                <div key={label} className={own ? 'bg-[color-mix(in_srgb,var(--pitch-green)_16%,var(--paper))]' : 'bg-raised'}>
+                  <div className={`tabular font-display text-[15px] font-black leading-tight ${v > 0 ? 'text-pitch-green' : v < 0 ? 'text-alert-red' : 'text-text-faint'}`}>{signed(v)}<span className="ml-0.5 text-[9px] text-text-faint">pts</span></div>
+                  <div className="whitespace-nowrap text-[9.5px] font-bold uppercase text-text-faint">{own ? `in ${label}` : 'now'}</div>
+                </div>
+              ))}
+            </div>
+            {short && <div className="mt-0.5 bg-broadcast-gold px-1 text-center text-[10.5px] font-black uppercase text-ink">£{(m.why_later.short_now_tenths / 10).toFixed(1)}m short now</div>}
           </div>
         )}
       </div>
