@@ -12,6 +12,7 @@ export interface WireItem {
   channel: 'change_event' | 'match_event'
   kind: string
   name: string | null
+  player_id: number | null
   detail: string
   severity: string
   at: number
@@ -122,6 +123,7 @@ function start() {
           channel: 'change_event',
           kind: String(msg.event_type ?? ''),
           name: (msg.web_name as string | null) ?? null,
+          player_id: (msg.entity_id as number | null) ?? null,
           detail: describe(msg),
           severity: String(msg.severity ?? 'low').toLowerCase(),
           at: Date.now(),
@@ -132,6 +134,7 @@ function start() {
           channel: 'match_event',
           kind: String(msg.event_type ?? ''),
           name: (msg.web_name as string | null) ?? null,
+          player_id: (msg.player_id as number | null) ?? null,
           detail: `${msg.minute != null ? `${msg.minute}' ` : ''}${String(msg.description ?? msg.event_type ?? '')}`,
           severity: 'high',
           at: Date.now(),
@@ -140,6 +143,16 @@ function start() {
     }
   }
   open()
+}
+
+// Rehearsal: `fplRehearse(playerId)` in the browser console plays a goal for that player through the same path a real
+// one takes (wire card, takeover), so the matchday graphics can be seen before a match.
+if (typeof window !== 'undefined') {
+  ;(window as unknown as { fplRehearse: (pid: number, name?: string) => void }).fplRehearse = (pid, name) => {
+    const s = snapshot?.squad?.find((x) => x.player_id === pid)
+    pushWire({ id: `rehearse-${Date.now()}`, channel: 'match_event', kind: 'Goal', name: name ?? s?.web_name ?? null, player_id: pid,
+      detail: `${Math.floor(Math.random() * 80) + 5}' Goal — ${name ?? s?.web_name ?? 'player'} (rehearsal)`, severity: 'high', at: Date.now() })
+  }
 }
 
 function subscribe(l: Listener) {

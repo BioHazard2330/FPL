@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { Masthead } from '@/components/shell/Masthead'
 import { clubColors } from '@/lib/clubs'
+import { AtmosphereTint } from '@/components/shell/Atmosphere'
 import { StoriesRail } from '@/components/shell/StoriesRail'
 import { FixtureRun, RunPressure } from '@/components/football/FixtureRun'
 import { Skel, SkelMasthead, SkelTable, ScreenError } from '@/components/shell/ScreenStates'
@@ -103,6 +104,7 @@ export function ClubScreen() {
 
   return (
     <div className="data-in pb-16">
+      <AtmosphereTint color={clubColors(c.code).accent} />
       <Masthead edition="Club File" title={c.name} right={<span className="text-text-faint">{p.results.length} played</span>} />
 
       <section

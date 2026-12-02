@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Flap } from '@/components/ui/Flap'
+import { HeroPhoto } from '@/components/ui/HeroPhoto'
+import { clubColors } from '@/lib/clubs'
 import { fetchLeagues, getJson } from '@/lib/api'
 import { formatCountdown, useCountdown } from '@/lib/clock'
 import { useFetch } from '@/lib/useFetch'
@@ -54,23 +56,59 @@ export function MatchdayHeader({ plan }: { plan: WeekPlanPayload }) {
   const captain = pc?.captain?.name ?? plan.captain?.best?.name
   const top10k = plan.rank_targets?.targets.find((t) => t.rank === 10000)
 
+  const heroMoves = pc ? [] : moves
   return (
     <section className="bare relative !overflow-visible">
-          {(plan.doctor?.xp_gain ?? 0) > 0.5 && (
-            <div className="absolute left-[18.5%] top-[68%] z-20 rotate-[-9deg] border-[3px] border-ink bg-paper px-2.5 py-1 text-center shadow-[3px_3px_0_var(--ink)]">
-              <div className="font-display text-[11px] font-black uppercase leading-none tracking-[0.14em] text-ink">set your eleven</div>
-              <div className="font-display text-[1.6rem] font-black leading-none text-pitch-green">+{(plan.doctor?.xp_gain ?? 0).toFixed(1)}</div>
+      <div className="hero-call relative mb-6 overflow-hidden rounded-2xl text-paper shadow-[0_40px_90px_-30px_rgba(0,0,0,0.95)] ring-1 ring-white/10">
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(115deg, #ff4614 0%, #d8350c 41%, #1a0f0a 41.2%, #0e120f 100%)' }} />
+        <div className="hero-sheen absolute inset-0" />
+        <div className="absolute inset-0 opacity-[0.07] [background-image:repeating-linear-gradient(115deg,#fff_0_2px,transparent_2px_14px)]" />
+        <div className="relative grid min-h-[17rem] grid-cols-[minmax(0,38%)_minmax(0,1fr)] items-stretch">
+          <div className="flex flex-col justify-between px-8 py-6 text-ink">
+            <div className="text-[12px] font-black uppercase tracking-[0.24em] opacity-70">GW{plan.event} · {pc ? "the pundit's call" : 'the call'}</div>
+            <div>
+              <div className={`font-display font-black uppercase leading-[0.8] ${call.length > 14 ? 'text-[clamp(2.4rem,3.6vw,3.6rem)]' : 'text-[clamp(3.4rem,5vw,5.4rem)]'}`}>{call}</div>
+              <div className="mt-3 max-w-[26rem] text-[14px] font-semibold opacity-80">{callSub}{captain && <> · armband {captain}</>}</div>
             </div>
-          )}
-      <div className="grid grid-cols-[minmax(0,1.15fr)_repeat(4,minmax(0,1fr))] items-stretch divide-x-2 divide-ink overflow-hidden border-2 border-ink bg-panel shadow-[6px_6px_0_var(--ink)]">
-        <div className="verdict-block relative bg-spot px-8 py-5 pr-16 text-ink">
-          <div className="text-[11.5px] font-bold uppercase tracking-[0.16em] opacity-70">GW{plan.event} · {pc ? "the pundit's call" : 'the call'}</div>
-          <div className={`mt-1 font-display font-black uppercase leading-[0.82] ${call.length > 14 ? 'text-[clamp(2rem,3vw,3rem)]' : 'text-[clamp(3rem,4.4vw,4.4rem)]'}`}>{call}</div>
-          <div className="mt-2 text-[13px] font-semibold opacity-80">
-            {callSub}
-            {captain && <> · armband {captain}</>}
+            {(plan.doctor?.xp_gain ?? 0) > 0.5 && (
+              <div className="w-fit -rotate-3 rounded bg-ink px-3 py-1 text-paper shadow-[0_10px_20px_-8px_rgba(0,0,0,0.8)]">
+                <span className="font-display text-[11px] font-black uppercase tracking-[0.14em] text-paper/60">set your eleven </span>
+                <span className="font-display text-[1.5rem] font-black text-[#3ddc84]">+{(plan.doctor?.xp_gain ?? 0).toFixed(1)}</span>
+              </div>
+            )}
+          </div>
+          <div className="relative flex items-end justify-center gap-10 px-8 pt-6">
+            {heroMoves.length > 0 ? heroMoves.slice(0, 3).map((m) => {
+              const cIn = clubColors(m.into.team_code)
+              return (
+                <div key={m.into.player_id} className="hero-move flex items-end gap-3">
+                  <Link to={`/player/${m.out.player_id}`} className="flex flex-col items-center opacity-70 grayscale transition hover:opacity-100 hover:grayscale-0">
+                    <HeroPhoto code={m.out.photo_code ?? null} teamCode={m.out.team_code} isGkp={m.out.position === 'GKP'} className="h-36 w-32" />
+                    <span className="-mt-1 rounded bg-black/60 px-2 font-display text-[13px] font-black uppercase line-through decoration-spot decoration-2">{m.out.name}</span>
+                  </Link>
+                  <div className="mb-16 flex flex-col items-center">
+                    <span className="font-display text-[2.6rem] font-black leading-none text-spot [text-shadow:0_0_24px_var(--spot)]">→</span>
+                    <span className="tabular rounded bg-[#3ddc84] px-1.5 font-display text-[14px] font-black text-ink">+{m.gain.toFixed(1)}</span>
+                    <span className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-paper/50">pts · {plan.horizon ?? 5} GWs</span>
+                  </div>
+                  <Link to={`/player/${m.into.player_id}`} className="group relative flex flex-col items-center">
+                    <span className="absolute bottom-6 left-1/2 h-40 w-40 -translate-x-1/2 rounded-full blur-2xl" style={{ background: `${cIn.accent}55` }} />
+                    <HeroPhoto code={m.into.photo_code ?? null} teamCode={m.into.team_code} isGkp={m.into.position === 'GKP'} className="relative h-52 w-44 drop-shadow-[0_18px_20px_rgba(0,0,0,0.7)] transition-transform duration-300 group-hover:-translate-y-1.5 group-hover:scale-[1.03]" />
+                    <span className="relative -mt-2 rounded bg-paper px-3 py-0.5 font-display text-[1.5rem] font-black uppercase leading-tight text-ink shadow-[0_8px_18px_-6px_rgba(0,0,0,0.8)]">{m.into.name}</span>
+                    <span className="relative mt-1 text-[11px] font-bold uppercase tracking-[0.12em] text-paper/60">{m.into.team_short} · £{(m.into.price_tenths / 10).toFixed(1)}m · {m.into.xp_horizon.toFixed(1)} xP</span>
+                  </Link>
+                </div>
+              )
+            }) : (
+              <div className="self-center pb-6 text-center">
+                <div className="font-display text-[clamp(3rem,5vw,5rem)] font-black uppercase leading-none text-paper/90">{pc ? call : 'Hold'}</div>
+                <div className="voice mt-2 text-[18px] text-paper/60">{callSub}</div>
+              </div>
+            )}
           </div>
         </div>
+      </div>
+      <div className="grid grid-cols-[repeat(4,minmax(0,1fr))] items-stretch divide-x-2 divide-ink overflow-hidden border-2 border-ink bg-panel shadow-[6px_6px_0_var(--ink)]">
         <Figure
           label="Deadline"
           value={countdown && !countdown.expired

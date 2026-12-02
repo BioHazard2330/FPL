@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom'
 import { SCREEN_QUESTION } from '@/lib/screens'
+import { CountUp } from '@/components/ui/CountUp'
 
 export interface LeadStat { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: 'good' | 'bad' | 'spot' }
 
@@ -38,7 +39,7 @@ export function Masthead({ right, stats }: MastheadProps) {
           {stats.map((s, i) => (
             <div key={i} className={`relative min-w-0 px-5 py-4 ${i === 0 ? 'bg-spot text-ink' : 'border-l border-white/10 bg-[#141915]/85 text-paper backdrop-blur'}`}>
               <div className={`text-[10.5px] font-bold uppercase tracking-[0.18em] ${i === 0 ? 'text-ink/65' : 'text-paper/45'}`}>{s.label}</div>
-              <div className={`tabular mt-1.5 truncate font-display text-[clamp(1.8rem,2.6vw,2.8rem)] font-black leading-none ${i === 0 ? 'text-ink' : s.tone ? TONE[s.tone] : 'text-paper'}`}>{s.value}</div>
+              <div className={`tabular mt-1.5 truncate font-display text-[clamp(1.8rem,2.6vw,2.8rem)] font-black leading-none ${i === 0 ? 'text-ink' : s.tone ? TONE[s.tone] : 'text-paper'}`}>{typeof s.value === 'string' || typeof s.value === 'number' ? <CountUp value={s.value} /> : s.value}</div>
               {s.sub && <div className={`mt-1.5 truncate text-[12px] ${i === 0 ? 'text-ink/70' : 'text-paper/55'}`}>{s.sub}</div>}
             </div>
           ))}

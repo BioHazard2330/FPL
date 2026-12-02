@@ -8,6 +8,7 @@ import { Link, useParams } from 'react-router-dom'
 import Chart from 'react-apexcharts'
 import { Masthead } from '@/components/shell/Masthead'
 import { clubColors } from '@/lib/clubs'
+import { AtmosphereTint } from '@/components/shell/Atmosphere'
 import { FixtureRun, RunPressure } from '@/components/football/FixtureRun'
 import { Skel, SkelMasthead, SkelTable, ScreenError } from '@/components/shell/ScreenStates'
 import { CHART_COLORS, areaFade, baseChart, lastPoint } from '@/lib/chartTheme'
@@ -88,6 +89,7 @@ export function PlayerScreen() {
 
   return (
     <div className="data-in pb-16">
+      <AtmosphereTint color={clubColors(pl.team_code).accent} />
       <Masthead
         edition="Player File"
         title={pl.full_name}

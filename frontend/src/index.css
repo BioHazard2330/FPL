@@ -1083,3 +1083,91 @@ main::before {
 
 /* Skeletons on the dark canvas. */
 .screen-frame .animate-pulse > div:first-child { opacity: 0.6; }
+
+/* ===================================================================
+   FLOODLIT II (2026-12-02, "push much further"): the ground takes a club's colours, pages catch the light under the
+   pointer, the call opens as a broadcast hero.
+   =================================================================== */
+/* The club's own floodlights: on a player, club or match page the stands glow in the kit colour. */
+main::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 900ms ease;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% -8%, color-mix(in srgb, var(--atmo, transparent) 38%, transparent), transparent 72%),
+    radial-gradient(ellipse 45% 40% at 0% 30%, color-mix(in srgb, var(--atmo, transparent) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 100% 30%, color-mix(in srgb, var(--atmo, transparent) 16%, transparent), transparent 70%);
+}
+html[data-atmo] main::after { opacity: 1; }
+
+/* Light under the pointer: each page carries a soft sheen where the cursor is. */
+.screen-frame > * > *:not(.bare) {
+  background-image:
+    radial-gradient(520px circle at var(--px, -999px) var(--py, -999px), rgba(255, 255, 255, 0.42), transparent 42%),
+    linear-gradient(90deg, var(--spot) 0, var(--spot) 96px, color-mix(in srgb, var(--ink) 88%, transparent) 96px, color-mix(in srgb, var(--ink) 88%, transparent) 100%),
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(255, 255, 255, 0.55), transparent 60%);
+  background-size: 100% 100%, 100% 4px, 100% 100%;
+}
+.screen-frame > * > .no-tab, .screen-frame > * > details { background-image: none; }
+
+/* The call: a light sweeps across the hero every few seconds; the moves step in. */
+.hero-sheen {
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.16) 48%, transparent 60%);
+  background-size: 250% 100%;
+  animation: hero-sheen 7s ease-in-out infinite;
+  mix-blend-mode: overlay;
+}
+@keyframes hero-sheen { 0% { background-position: 130% 0; } 45%, 100% { background-position: -40% 0; } }
+.hero-move { animation: hero-move 0.8s cubic-bezier(0.2, 1, 0.3, 1) both; }
+.hero-move:nth-child(2) { animation-delay: 0.12s; }
+.hero-move:nth-child(3) { animation-delay: 0.24s; }
+@keyframes hero-move { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-sheen, .hero-move { animation: none; } }
+
+/* Mastheads arrive: the kicker draws, the question rises. */
+.masthead-q { animation: mast-rise 0.7s cubic-bezier(0.2, 1, 0.3, 1) both; }
+@keyframes mast-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.scoreboard > div { animation: board-in 0.6s cubic-bezier(0.2, 1, 0.3, 1) both; }
+.scoreboard > div:nth-child(2) { animation-delay: 0.06s; }
+.scoreboard > div:nth-child(3) { animation-delay: 0.12s; }
+.scoreboard > div:nth-child(4) { animation-delay: 0.18s; }
+.scoreboard > div:nth-child(n+5) { animation-delay: 0.24s; }
+@keyframes board-in { from { opacity: 0; transform: translateY(10px) rotateX(35deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .masthead-q, .scoreboard > div { animation: none; } }
+
+/* The takeover (shell/GoalTakeover.tsx). */
+.takeover { animation: takeover 4.2s cubic-bezier(0.2, 0.9, 0.2, 1) both; cursor: pointer; }
+.takeover-rays { animation: takeover-spin 12s linear infinite; }
+.takeover-face { animation: takeover-face 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) 0.1s both; }
+.takeover-text { animation: takeover-text 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.25s both; }
+@keyframes takeover { 0% { opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes takeover-spin { to { transform: rotate(360deg); } }
+@keyframes takeover-face { from { opacity: 0; transform: translateY(80px) scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes takeover-text { from { opacity: 0; transform: translateX(-60px) skewX(-8deg) scale(1.3); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .takeover-rays, .takeover-face, .takeover-text { animation: none; } }
+
+/* Tone colours set straight on the canvas use their lit variants (the print inks vanish on black). */
+.screen-frame > * > .bare :is(.text-broadcast-blue, .text-pitch-green, .text-alert-red, .text-broadcast-gold):not(:is([class*="bg-paper"], [class*="bg-panel"], [class*="bg-raised"]) *) { filter: none; }
+.screen-frame > * > .bare .text-broadcast-blue:not(:is([class*="bg-paper"], [class*="bg-panel"], [class*="bg-raised"]) *) { color: #9db8ff; }
+.screen-frame > * > .bare .text-pitch-green:not(:is([class*="bg-paper"], [class*="bg-panel"], [class*="bg-raised"]) *) { color: var(--glow-green); }
+.screen-frame > * > .bare .text-alert-red:not(:is([class*="bg-paper"], [class*="bg-panel"], [class*="bg-raised"]) *) { color: var(--glow-red); }
+.screen-frame > * > .bare .text-broadcast-gold:not(:is([class*="bg-paper"], [class*="bg-panel"], [class*="bg-raised"]) *) { color: #f2b84b; }
+
+/* The shared pitch (My Team, gallery, war room, most-owned team) is the floodlit turf, not a pale lawn. */
+.pitch-surface {
+  --text-faint: rgba(255, 255, 255, 0.55);
+  --text-muted: rgba(255, 255, 255, 0.75);
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 30%, rgba(255, 255, 255, 0.12), transparent 65%),
+    repeating-linear-gradient(180deg, #1d7437 0 56px, #22823e 56px 112px);
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  border-radius: 10px;
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.5), inset 0 0 0 6px rgba(255, 255, 255, 0.0);
+}
+.pitch-surface::before { background: rgba(255, 255, 255, 0.35); height: 1.5px; }
+.pitch-surface::after { border: 1.5px solid rgba(255, 255, 255, 0.35); }
+.pitch-surface::before, .pitch-surface::after { pointer-events: none; }

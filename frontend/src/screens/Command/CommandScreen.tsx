@@ -1,5 +1,6 @@
 import { SquadVerdict } from '@/components/verdict/SquadVerdict'
 import { SinceLastVisit } from '@/components/command/SinceLastVisit'
+import { ScreenTabs } from '@/components/shell/ScreenTabs'
 import { NextKickoff } from '@/components/live/NextKickoff'
 import { CaptainFaceOff } from '@/components/command/CaptainFaceOff'
 import { DeadlineChecklist } from '@/components/command/DeadlineChecklist'
@@ -214,25 +215,7 @@ export function CommandScreen() {
         <MatchdayHeader plan={plan} />
         <CommandStage plan={plan} />
         <SquadVerdict />
-        <nav className="bare -mb-4 flex items-end gap-2 border-b-[3px] border-ink" aria-label="Command sections">
-          {tabs.map((t, i) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTab(t.key)}
-              className={`relative -mb-[3px] border-[3px] border-b-0 px-6 pb-2.5 pt-2 text-left transition-transform ${
-                tab === t.key
-                  ? 'border-ink bg-ink text-paper'
-                  : 'border-ink/25 bg-paper text-text-muted hover:-translate-y-1 hover:border-ink hover:text-ink'
-              }`}
-            >
-              <span className={`absolute -top-3 left-3 font-display text-[13px] font-black ${tab === t.key ? 'text-spot' : 'text-text-faint'}`}>{String(i + 1).padStart(2, '0')}</span>
-              <span className="block font-display text-[1.6rem] font-black uppercase leading-none">{t.label}</span>
-              <span className={`voice block text-[15px] ${tab === t.key ? 'text-paper/70' : 'text-text-faint'}`}>{t.note}</span>
-            </button>
-          ))}
-        </nav>
-        <p className="bare voice -mt-3 px-1 text-[16px] text-text-muted">{tabs.find((t) => t.key === tab)?.blurb}</p>
+        <ScreenTabs tabs={tabs} active={tab} onChange={setTab} />
         {tab === 'week' && (
           <>
             <DeadlineWatch />

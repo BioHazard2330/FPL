@@ -7,6 +7,8 @@ import { CommandScreen } from '@/screens/Command/CommandScreen'
 import { CommandPalette } from '@/components/shell/CommandPalette'
 import { GoalFlash } from '@/components/shell/GoalFlash'
 import { Wire } from '@/components/shell/Wire'
+import { Atmosphere } from '@/components/shell/Atmosphere'
+import { GoalTakeover } from '@/components/shell/GoalTakeover'
 import { useLiveMeta } from '@/lib/useLiveMeta'
 import { RouteStinger } from '@/components/shell/RouteStinger'
 import { Skel, SkelMasthead } from '@/components/shell/ScreenStates'
@@ -60,6 +62,21 @@ function RouteFallback() {
   )
 }
 
+// The page under the pointer catches the light: its sheen follows the cursor (CSS vars on that band only).
+let lit: HTMLElement | null = null
+function sheen(e: React.PointerEvent) {
+  const band = (e.target as HTMLElement).closest?.('.screen-frame > * > *') as HTMLElement | null
+  if (lit && lit !== band) {
+    lit.style.removeProperty('--px')
+    lit.style.removeProperty('--py')
+  }
+  lit = band
+  if (!band) return
+  const r = band.getBoundingClientRect()
+  band.style.setProperty('--px', `${e.clientX - r.left}px`)
+  band.style.setProperty('--py', `${e.clientY - r.top}px`)
+}
+
 function App() {
   const location = useLocation()
   const live = useLiveMeta()
@@ -71,7 +88,8 @@ function App() {
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <ContextHeader />
-        <main className={`flex-1 overflow-auto ${(live?.active_matches ?? []).length ? 'is-live' : ''}`}>
+        <main onPointerMove={sheen} className={`flex-1 overflow-auto ${(live?.active_matches ?? []).length ? 'is-live' : ''}`}>
+          <Atmosphere />
           <div className="screen-frame">
           <Suspense fallback={<RouteFallback />}>
           <Routes>
@@ -119,6 +137,7 @@ function App() {
       <RouteStinger />
       <GoalFlash />
       <Wire />
+      <GoalTakeover />
       {location.pathname === '/' && <Suspense fallback={null}><ProgrammeIntro /></Suspense>}
     </SidebarProvider>
   )

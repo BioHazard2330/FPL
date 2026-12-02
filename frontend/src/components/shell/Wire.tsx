@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useWire, type WireItem } from '@/lib/liveStore'
+import { useLiveMeta } from '@/lib/useLiveMeta'
 
 /** THE WIRE: what the system learns, the moment it learns it. Each high or medium change event and every match event
  * pushed on the live stream lands as a card bottom-right for nine seconds, newest on top, three at most. */
@@ -7,13 +8,23 @@ const LABEL: Record<string, string> = {
   price_change: 'Price', status_change: 'Status', injury_headline: 'Injury news', lineup_confirmed: 'Team sheet',
   early_withdrawal: 'Off early', manager_change: 'Manager', deadline_watch: 'Deadline watch', call_reopened: 'Call reopened',
   view_suggested: 'Suggested view', cup_withdrawal: 'Cup', cup_absence: 'Cup', goal: 'Goal', assist: 'Assist',
-  yellow_card: 'Yellow', red_card: 'Red card', substitution: 'Sub',
+  yellow_card: 'Yellow', red_card: 'Red card', substitution: 'Sub', Goal: 'Goal', Card: 'Card', VAR: 'VAR', MissedPenalty: 'Penalty missed',
 }
 
 export function Wire() {
+  const live = useLiveMeta()
+  const snapshot = useRef(live)
+  snapshot.current = live
   const [cards, setCards] = useState<WireItem[]>([])
   const onItem = useCallback((w: WireItem) => {
     if (w.channel === 'change_event' && w.severity === 'low') return
+    // Match events: goals, missed penalties and VAR from every match; a card only for one of yours. Shots, subs and
+    // added time stay on the match pages.
+    if (w.channel === 'match_event') {
+      const k = w.kind
+      const mine = w.player_id != null && (snapshot.current?.squad ?? []).some((s) => s.player_id === w.player_id)
+      if (!(k === 'Goal' || k === 'MissedPenalty' || k === 'VAR' || (k === 'Card' && mine))) return
+    }
     setCards((c) => [w, ...c.filter((x) => x.id !== w.id)].slice(0, 3))
   }, [])
   useWire(onItem)
