@@ -15,13 +15,21 @@ const NAME: Record<string, string> = { model: 'Model', verdict: 'Verdict', read:
 
 function Tiles({ votes }: { votes: Vote[] }) {
   return (
-    <div className="grid grid-cols-8 gap-1">
-      {votes.map((v) => (
-        <div key={v.source} title={`${NAME[v.source] ?? v.source}: ${v.why}`}
-          className={`cursor-help px-1 py-1.5 text-center text-[10.5px] font-black uppercase leading-tight ${v.lean > 0 ? 'bg-pitch-green text-pitch-green-ink' : v.lean < 0 ? 'bg-alert-red text-alert-red-ink' : 'bg-raised text-text-faint'}`}>
-          {NAME[v.source] ?? v.source}
-        </div>
-      ))}
+    <div className="grid grid-cols-8 gap-1.5">
+      {votes.map((v) => {
+        const tone = v.lean > 0 ? 'for' : v.lean < 0 ? 'against' : 'none'
+        return (
+          <div key={v.source} title={`${NAME[v.source] ?? v.source}: ${v.why}`} className="group flex cursor-help flex-col items-center gap-1">
+            <span className={`flex size-8 items-center justify-center rounded-full font-display text-[15px] font-black transition-transform group-hover:scale-110 ${
+              tone === 'for' ? 'bg-pitch-green text-paper shadow-[0_4px_12px_-3px_var(--pitch-green)]'
+                : tone === 'against' ? 'bg-alert-red text-paper shadow-[0_4px_12px_-3px_var(--alert-red)]'
+                  : '!rounded-full border-2 border-dashed border-ink/20 text-text-faint'}`}>
+              {tone === 'for' ? '✓' : tone === 'against' ? '✕' : '·'}
+            </span>
+            <span className={`text-center text-[9.5px] font-bold uppercase leading-tight tracking-[0.04em] ${tone === 'none' ? 'text-text-faint' : 'text-text'}`}>{NAME[v.source] ?? v.source}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }

@@ -9,7 +9,7 @@ import { clubColors } from '@/lib/clubs'
  * puts them, each with a name plate carrying his projection; the captain stands in a turning gold ring. The camera flies
  * in from above the stand, then drifts; drag to orbit, scroll to zoom, click a player to open his file. */
 
-export interface StadiumPlayer { player_id: number; name: string; position: string; team_code: number | null; xp: number; captain: boolean; vice: boolean }
+export interface StadiumPlayer { player_id: number; name: string; position: string; team_code: number | null; xp: number; captain: boolean; vice: boolean; photo_code?: number | null }
 
 const LENGTH = 105
 const WIDTH = 68
@@ -325,6 +325,37 @@ export function stadiumScene(ticker: string[]): { scene: THREE.Scene; ledTex: TH
   return { scene, ledTex }
 }
 
+let fadeTex: THREE.CanvasTexture | null = null
+/** Stands a player on the pitch as his own cut-out: a camera-facing billboard of his photo (through the same-origin
+ * image proxy), its lower edge faded into the turf. The modelled figure stays until the photo arrives. */
+export function addPhoto(holder: THREE.Object3D, fig: THREE.Object3D, code: number | null | undefined, size = 7.6) {
+  if (!code) return
+  if (!fadeTex) {
+    const c = document.createElement('canvas')
+    c.width = 4
+    c.height = 256
+    const g = c.getContext('2d')!
+    const gr = g.createLinearGradient(0, 0, 0, 256)
+    gr.addColorStop(0, '#ffffff')
+    gr.addColorStop(0.72, '#ffffff')
+    gr.addColorStop(1, '#000000')
+    g.fillStyle = gr
+    g.fillRect(0, 0, 4, 256)
+    fadeTex = new THREE.CanvasTexture(c)
+  }
+  const photo = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, opacity: 0, alphaMap: fadeTex }))
+  photo.center.set(0.5, 0.02)
+  photo.scale.set(size, size, 1)
+  holder.add(photo)
+  new THREE.TextureLoader().load(`/img?u=${encodeURIComponent(`https://resources.premierleague.com/premierleague25/photos/players/500x500/${code}.png`)}`, (tex) => {
+    tex.colorSpace = THREE.SRGBColorSpace
+    photo.material.map = tex
+    photo.material.opacity = 1
+    photo.material.needsUpdate = true
+    fig.visible = false
+  })
+}
+
 export function Stadium3D({ players, ticker, height = 560 }: { players: StadiumPlayer[]; ticker: string[]; height?: number }) {
   const mount = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
@@ -345,15 +376,19 @@ export function Stadium3D({ players, ticker, height = 560 }: { players: StadiumP
       const at = placed.get(p.player_id)
       if (!at) continue
       const club = clubColors(p.team_code)
+      const holder = new THREE.Group()
+      holder.position.set(at[0], 0, at[1])
       const fig = figure(club.primary, club.accent, p.position === 'GKP')
-      fig.position.set(at[0], 0, at[1])
       fig.rotation.y = Math.PI
-      fig.userData.player_id = p.player_id
-      fig.traverse((o) => { o.userData.player_id = p.player_id })
-      clickable.push(fig)
+      holder.add(fig)
+      addPhoto(holder, fig, p.photo_code)
+      holder.traverse((o) => { o.userData.player_id = p.player_id })
+      clickable.push(holder)
       const tag = plate(p.name, p.xp, p.captain)
-      tag.position.set(at[0], 6.6, at[1])
-      scene.add(fig, tag)
+      tag.center.set(0.5, 1)
+      tag.scale.set(10, 2.5, 1)
+      tag.position.set(at[0], 0.4, at[1] + 2.2)
+      scene.add(holder, tag)
       if (p.captain || p.vice) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.18, 8, 48), new THREE.MeshStandardMaterial({ color: p.captain ? '#e8a800' : '#cfcfcf', emissive: p.captain ? '#e8a800' : '#888888', emissiveIntensity: p.captain ? 1.2 : 0.4, metalness: 0.6, roughness: 0.3 }))
         ring.rotation.x = Math.PI / 2

@@ -233,7 +233,7 @@ export function CommandStage({ plan }: { plan: WeekPlanPayload }) {
   const total = block.starting.reduce((s, p) => s + p.median, 0)
   const formation = ['DEF', 'MID', 'FWD'].map((k) => block.starting.filter((p) => p.position === k).length).join('-')
   const lit = block.starting.map((p) => ({
-    player_id: p.player_id, name: p.name, position: p.position, team_code: p.team_code, xp: p.median,
+    player_id: p.player_id, name: p.name, position: p.position, team_code: p.team_code, xp: p.median, photo_code: p.photo_code ?? null,
     captain: p.player_id === block.captain_id, vice: p.player_id === block.vice_id,
   }))
   const skipper = block.starting.find((p) => p.player_id === block.captain_id)
