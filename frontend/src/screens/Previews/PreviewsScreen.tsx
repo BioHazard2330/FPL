@@ -6,6 +6,7 @@ import { Skel, SkelMasthead, ScreenError } from '@/components/shell/ScreenStates
 import { crestUrl, fetchPreviewsPayload } from '@/lib/api'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
 import { fdrFill } from '@/lib/fdr'
+import { clubColors } from '@/lib/clubs'
 import { useFetch } from '@/lib/useFetch'
 import type { DugoutSide, PreviewFixture, PreviewKeyPlayer, PreviewLens, PreviewSide } from '@/lib/types'
 
@@ -265,14 +266,22 @@ function Card({ f }: { f: PreviewFixture }) {
   const time = f.kickoff ? new Date(f.kickoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'TBC'
   return (
     <details className="group border-b border-divider last:border-0">
-      <summary className="grid cursor-pointer list-none grid-cols-[5.5rem_minmax(0,1fr)_7rem_minmax(0,1fr)_11rem_1.5rem] items-center gap-4 px-8 py-3.5 hover:bg-raised/30 [&::-webkit-details-marker]:hidden">
+      <summary className="relative grid cursor-pointer list-none grid-cols-[5.5rem_minmax(0,1fr)_7rem_minmax(0,1fr)_11rem_1.5rem] items-center gap-4 px-8 py-3.5 hover:bg-raised/30 [&::-webkit-details-marker]:hidden"
+        style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${clubColors(f.home.code).primary} 14%, transparent), transparent 22%, transparent 78%, color-mix(in srgb, ${clubColors(f.away.code).primary} 14%, transparent))` }}>
         <span className="tabular flex items-center gap-1.5 text-[13px] text-text-faint">{time}<WeatherIcon code={f.conditions?.forecast_code} className="size-5" /></span>
         <span className="flex items-center justify-end gap-2.5 text-right font-display text-lg font-semibold text-text">
           {f.home.name}
           {hc && <img src={hc} alt="" className="size-6 object-contain" />}
         </span>
-        <span className="tabular text-center font-display text-xl font-semibold text-text">
-          {f.xg.home.toFixed(1)}<span className="mx-1.5 text-text-faint">&ndash;</span>{f.xg.away.toFixed(1)}
+        <span className="text-center" title={`Expected goals ${f.xg.home.toFixed(2)} v ${f.xg.away.toFixed(2)}; win ${pct(f.model.home_win)} / draw ${pct(f.model.draw)} / win ${pct(f.model.away_win)}`}>
+          <span className="tabular font-display text-xl font-black text-text">
+            {f.xg.home.toFixed(1)}<span className="mx-1.5 text-text-faint">&ndash;</span>{f.xg.away.toFixed(1)}
+          </span>
+          <span className="mt-1 flex h-1.5 overflow-hidden rounded-full">
+            <span style={{ width: `${(f.model.home_win * 100).toFixed(1)}%`, background: clubColors(f.home.code).primary }} />
+            <span className="bg-ink/15" style={{ width: `${(f.model.draw * 100).toFixed(1)}%` }} />
+            <span style={{ width: `${(f.model.away_win * 100).toFixed(1)}%`, background: clubColors(f.away.code).primary }} />
+          </span>
         </span>
         <span className="flex items-center gap-2.5 font-display text-lg font-semibold text-text">
           {ac && <img src={ac} alt="" className="size-6 object-contain" />}

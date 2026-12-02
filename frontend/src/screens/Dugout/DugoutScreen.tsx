@@ -194,6 +194,52 @@ function UsageTable({ rows, clubs, showClub = false }: { rows: Usage[]; clubs: R
   )
 }
 
+const SECURITY_INK: Record<string, string> = { nailed: 'var(--pitch-green)', regular: 'var(--spot)', rotation: 'var(--alert-red)', bench: '#7d715d', unused: '#a89c86' }
+
+/** Each player's hold on his place as a card: the face on his club's colours, the security word as a stamp, a strip of
+ * his club's matches (filled for a start, half for off the bench), and the pundit's line. */
+function UsageCards({ rows, clubs }: { rows: Usage[]; clubs: Record<number, Club> }) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {rows.filter((u) => u.starts + u.bench_apps > 0).map((u) => {
+        const club = clubs[u.team_id]
+        const c = clubColors(club?.code ?? null)
+        const ink = SECURITY_INK[u.security] ?? '#7d715d'
+        const startShare = u.starts / Math.max(1, u.club_matches)
+        return (
+          <Link key={u.player_id} to={`/player/${u.player_id}`} className="group overflow-hidden rounded-lg bg-paper text-ink shadow-[0_10px_24px_-14px_rgba(0,0,0,0.7)] ring-1 ring-ink/10 transition-transform hover:-translate-y-1">
+            <div className="flex items-end gap-3 px-3 pt-2" style={{ background: `linear-gradient(150deg, ${c.primary}, color-mix(in srgb, ${c.primary} 45%, #0b0e0c))` }}>
+              <PlayerPhoto code={u.photo_code ?? null} teamCode={club?.code ?? null} isGkp={u.position === 'GKP'} className="h-20 w-16 shrink-0 drop-shadow-[0_6px_8px_rgba(0,0,0,0.6)] transition-transform group-hover:scale-105" />
+              <div className="min-w-0 flex-1 pb-2 text-paper">
+                <div className="truncate font-display text-[1.35rem] font-black uppercase leading-none">{u.name}</div>
+                <div className="text-[11px] text-paper/70">{u.position} · {club?.short}{u.in_squad === false ? ' · target' : ''}</div>
+              </div>
+              <div className="mb-2 shrink-0 -rotate-3 rounded px-2 py-0.5 font-display text-[13px] font-black uppercase text-paper shadow-[0_6px_12px_-4px_rgba(0,0,0,0.6)]" style={{ background: ink }}>{u.security}</div>
+            </div>
+            <div className="px-3 py-2">
+              <div className="flex items-baseline justify-between">
+                <span className="tabular font-display text-[1.6rem] font-black leading-none" style={{ color: ink }}>{Math.round(startShare * 100)}%</span>
+                <span className="text-[11px] text-text-faint">{u.starts} of {u.club_matches} started · {u.bench_apps} off the bench</span>
+              </div>
+              <div className="mt-1.5 flex gap-0.5" title="The club's matches this season: starts, then appearances off the bench, then the rest (counts, not in date order)">
+                {Array.from({ length: u.club_matches }, (_, i) => (
+                  <span key={i} className="h-2.5 flex-1 rounded-[1px]" style={{ background: i < u.starts ? ink : i < u.starts + u.bench_apps ? `color-mix(in srgb, ${ink} 35%, transparent)` : 'color-mix(in srgb, var(--ink) 10%, transparent)' }} />
+                ))}
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-x-3 text-[11.5px] text-text-muted">
+                <span><b className="tabular text-text">{u.full_90}</b> full 90s</span>
+                <span className={u.hooked_before_60 > 0 ? 'font-bold text-alert-red' : ''}><b className="tabular">{u.hooked_before_60}</b> off before 60</span>
+                {u.typical_off != null && <span>usually off <b className="tabular text-text">{u.typical_off}&apos;</b></span>}
+              </div>
+              {u.judgement && <div className="mt-1.5 line-clamp-2 text-[12.5px] font-semibold leading-snug text-text">{u.judgement}</div>}
+            </div>
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
 export function DugoutScreen() {
   const [team, setTeam] = useState<number | null>(null)
   const base = useFetch(() => getJson<Payload>('/api/dugout'), [])
@@ -223,7 +269,7 @@ export function DugoutScreen() {
           <div className="mt-1 font-display text-2xl font-black uppercase">
             {risky.length === 0 ? 'Every one nailed' : `${mine.length - risky.length} nailed · ${risky.map((u) => `${u.name} (${u.security})`).join(' · ')}`}
           </div>
-          <div className="mt-3 bg-paper p-3 text-ink"><UsageTable rows={d.squad_usage} clubs={byId} showClub /></div>
+          <div className="mt-4"><UsageCards rows={d.squad_usage} clubs={byId} /></div>
         </div>
       </section>
       <section className="px-10"><LeagueChanges /></section>
