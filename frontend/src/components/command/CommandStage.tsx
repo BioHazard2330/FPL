@@ -218,7 +218,14 @@ export function CommandStage({ plan }: { plan: WeekPlanPayload }) {
   const pundit = useFetch(() => getJson<{ status: string; event: number; squad_block?: WeekPlanPayload['action_squad'] }>('/api/punditcall'), [], 300000)
   const pBlock = pundit.status === 'ready' && pundit.data.status === 'ok' && pundit.data.event === plan.event ? pundit.data.squad_block : null
   const block = pBlock ?? plan.action_squad
-  const [floodlit, setFloodlit] = useState(false)
+  const [floodlit, setFloodlitState] = useState(() => {
+    try { return localStorage.getItem('fpl-stage-view') !== 'broadcast' } catch { return true }
+  })
+  const setFloodlit = (f: (v: boolean) => boolean) => setFloodlitState((v) => {
+    const n = f(v)
+    try { localStorage.setItem('fpl-stage-view', n ? '3d' : 'broadcast') } catch { /* storage unavailable */ }
+    return n
+  })
   if (!block || block.starting.length === 0) return null
   const moveIn: Record<number, string> = {}
   if (!pBlock) for (const m of plan.moves ?? []) moveIn[m.out.player_id] = m.into.name

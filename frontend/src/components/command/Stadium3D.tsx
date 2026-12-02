@@ -303,7 +303,7 @@ export function Stadium3D({ players, ticker, height = 560 }: { players: StadiumP
     controls.autoRotateSpeed = 0.35
 
     const from = new THREE.Vector3(-150, 140, -170)
-    const to = new THREE.Vector3(0, 52, 108)
+    const to = new THREE.Vector3(0, 40, 82)
     camera.position.copy(from)
     let t0: number | null = null
     let flying = true
