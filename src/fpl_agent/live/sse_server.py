@@ -29,6 +29,7 @@ import inspect
 import json
 import logging
 import queue
+import socket
 import subprocess
 import sys
 import threading
@@ -45,6 +46,10 @@ class _Server(ThreadingHTTPServer):
     # overflow outright, so the stylesheet could fail and the dashboard render unstyled (2026-12-02).
     request_queue_size = 256
     daemon_threads = True
+
+
+class _Server6(_Server):
+    address_family = socket.AF_INET6
 
 
 _POLL_INTERVAL_SECONDS = 1.5
@@ -733,6 +738,12 @@ class LiveServer:
         )
         self.httpd = _Server(("127.0.0.1", port), handler_cls)
         self.port = self.httpd.server_address[1]
+        # "localhost" resolves to ::1 first on Windows, and a refused IPv6 connect costs about two seconds before the
+        # fallback to 127.0.0.1 (measured 2.1s against 0.01s per request, 2026-12-02). Listen on the IPv6 loopback too.
+        try:
+            self.httpd6: _Server6 | None = _Server6(("::1", self.port), handler_cls)
+        except OSError:
+            self.httpd6 = None
         self._stop_event = threading.Event()
         self._tailer_thread: threading.Thread | None = None
         self._context_refresh_thread: threading.Thread | None = None
@@ -819,6 +830,8 @@ class LiveServer:
         self._tailer_thread.start()
         self._server_thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self._server_thread.start()
+        if self.httpd6 is not None:
+            threading.Thread(target=self.httpd6.serve_forever, daemon=True).start()
         # Real cache-warming + proactive refresh (2026-09-08, Phase 8.2 Stage
         # 2, extended Phase 9 - direct user requirement: "fix this lag...
         # I want it instantly"). The first `/api/<screen>` request after a
@@ -944,6 +957,9 @@ class LiveServer:
         self._stop_event.set()
         self.httpd.shutdown()
         self.httpd.server_close()
+        if self.httpd6 is not None:
+            self.httpd6.shutdown()
+            self.httpd6.server_close()
         if self._tailer_thread is not None:
             self._tailer_thread.join(timeout=5)
         if self._server_thread is not None:
