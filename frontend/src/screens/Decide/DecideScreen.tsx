@@ -5,6 +5,7 @@ import { Info } from '@/components/ui/Info'
 import { Masthead } from '@/components/shell/Masthead'
 import { ScreenError, Skel } from '@/components/shell/ScreenStates'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
+import { clubColors } from '@/lib/clubs'
 import { PunditCall } from '@/components/command/PunditCall'
 import { fetchPlayersIndex, getJson } from '@/lib/api'
 import { useFetch } from '@/lib/useFetch'
@@ -137,7 +138,9 @@ function OptionCard({ o, chosen, event, onDone }: { o: Option; chosen: boolean; 
         {faces.length === 0 && <div className="mt-2 font-display text-lg font-black uppercase text-text">Roll</div>}
         {faces.map((p) => (
           <div key={p.into.player_id} className="mt-2 flex items-center gap-2">
-            <PlayerPhoto code={p.into.photo_code} teamCode={p.into.team_code} className="h-10 w-8" />
+            <span className="flex h-14 w-12 shrink-0 items-end justify-center overflow-hidden rounded-md" style={{ background: `linear-gradient(160deg, ${clubColors(p.into.team_code).primary}, color-mix(in srgb, ${clubColors(p.into.team_code).primary} 50%, #0b0e0c))` }}>
+              <PlayerPhoto code={p.into.photo_code} teamCode={p.into.team_code} className="h-12 w-10" />
+            </span>
             <div className="min-w-0">
               <div className="truncate font-display text-[16px] font-black uppercase leading-tight text-text">{p.into.name} <VerdictTag id={p.into.player_id} /></div>
               <div className="truncate text-[12px] text-text-faint"><span className="line-through">{p.out.name}</span> <VerdictTag id={p.out.player_id} /></div>
@@ -234,11 +237,14 @@ function PersonSection({ title, kind, card, d, onDone, locked, tip, doubled }: {
     <Verdict title={title} tier={card.tier} chance={card.chance} left={chosen.name} right={runner?.name ?? ''} tip={tip}>
       <div className="flex items-stretch gap-3">
         {card.options.map((o) => (
-          <div key={o.player_id} className={`flex min-w-0 flex-1 flex-col items-center gap-1 border-2 border-ink p-2 ${o.player_id === card.call ? 'bg-paper shadow-[4px_4px_0_var(--spot)]' : 'bg-paper/60'}`}>
-            <PlayerPhoto code={o.photo_code} teamCode={o.team_code} className="h-16 w-12" />
-            <div className="w-full truncate text-center font-display text-[15px] font-black uppercase text-text">{o.name} <VerdictTag id={o.player_id} /></div>
-            <div className="tabular font-display text-xl font-black text-text">{((o.xp ?? 0) * (doubled ? 2 : 1)).toFixed(1)}</div>
-            {o.player_id !== card.call && <LockButton event={d.event} kind={kind} blob={o.lock} onDone={onDone} />}
+          <div key={o.player_id} className={`flex min-w-0 flex-1 flex-col items-center overflow-hidden rounded-lg bg-paper pb-2 transition-transform ${o.player_id === card.call ? 'shadow-[0_0_0_3px_var(--spot),0_18px_30px_-14px_rgba(0,0,0,0.7)]' : 'opacity-80 ring-1 ring-ink/15 hover:opacity-100'}`}>
+            <div className="relative flex w-full justify-center pt-2" style={{ background: `linear-gradient(160deg, ${clubColors(o.team_code).primary}, color-mix(in srgb, ${clubColors(o.team_code).primary} 50%, #0b0e0c))` }}>
+              {o.player_id === card.call && <span className="absolute left-2 top-2 rounded bg-spot px-1.5 font-display text-[11px] font-black uppercase text-ink">the call</span>}
+              <PlayerPhoto code={o.photo_code} teamCode={o.team_code} className="h-28 w-24 drop-shadow-[0_8px_10px_rgba(0,0,0,0.6)]" />
+            </div>
+            <div className="mt-1.5 w-full truncate px-2 text-center font-display text-[17px] font-black uppercase text-text">{o.name} <VerdictTag id={o.player_id} /></div>
+            <div className="tabular font-display text-[2rem] font-black leading-none text-text">{((o.xp ?? 0) * (doubled ? 2 : 1)).toFixed(1)}<span className="ml-0.5 text-[12px] text-text-faint">xP</span></div>
+            {o.player_id !== card.call && <div className="mt-1"><LockButton event={d.event} kind={kind} blob={o.lock} onDone={onDone} /></div>}
           </div>
         ))}
       </div>

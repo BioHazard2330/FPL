@@ -1199,3 +1199,7 @@ html[data-atmo] main::after { opacity: 1; }
 .radar-grow { animation: radar-grow 0.8s cubic-bezier(0.2, 1.1, 0.3, 1) both; }
 @keyframes radar-grow { from { transform: scale(0.1); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .radar-grow { animation: none; } }
+
+/* The season film pins its scenes with position: fixed; any animated transform on an ancestor (the page-entry rise)
+   turns that into "fixed to the ancestor" and the scene scrolls off black. The film makes its own entrance. */
+.screen-frame > * > .story, .screen-frame > .data-in:has(> .story) { animation: none !important; transform: none !important; }
