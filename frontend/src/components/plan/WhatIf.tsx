@@ -6,6 +6,8 @@ import { fetchPlayersIndex, fetchWhatIf } from '@/lib/api'
 import { useFetch } from '@/lib/useFetch'
 import type { PlayerIndexRow, WhatIfBrief } from '@/lib/types'
 import { MadeTheseButton } from '@/components/command/MadeTransfer'
+import { useVerdictMap } from '@/components/verdict/VerdictTag'
+import { LABEL_STYLE } from '@/components/verdict/VerdictCard'
 
 /** TRY YOUR OWN MOVES - up to three transfers typed in, priced the way the week
  * plan prices its own: best eleven, doubled captain, discounted bench, over the
@@ -97,6 +99,7 @@ export function WhatIf() {
   const key = pairs.map((p) => p.join(':')).join(',')
   const result = useFetch(() => (pairs.length ? fetchWhatIf(pairs) : Promise.resolve(null)), [key])
   const rows = index.status === 'ready' ? index.data.players : []
+  const verdicts = useVerdictMap()
 
   if (base.status !== 'ready' || base.data.status !== 'ok') return null
   const squad = base.data.squad ?? []
@@ -121,6 +124,34 @@ export function WhatIf() {
         Pick who goes out and who comes in. It checks the squad is legal and affordable, then compares the best eleven you could field after the moves with the one you have now, for each of the next five gameweeks.
       </Note>
 
+      <div className="mb-4 rounded-xl p-3" style={{ background: 'radial-gradient(ellipse 80% 120% at 50% 0%, #1f5d35, #0f2417 70%)' }}>
+        <div className="mb-2 flex items-baseline justify-between px-1">
+          <span className="font-display text-[13px] font-black uppercase tracking-[0.16em] text-paper/70">Tap who goes out</span>
+          <span className="text-[11.5px] text-paper/45">up to {MAX_MOVES}; tap again to put him back</span>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          {['GKP', 'DEF', 'MID', 'FWD'].flatMap((pos) => squad.filter((s) => s.position === pos)).map((s) => {
+            const at = outs.indexOf(s.player_id)
+            const out = at >= 0
+            const tap = () => {
+              if (out) { setOut(at, null); return }
+              const free = outs.indexOf(null)
+              if (free >= 0) setOut(free, s.player_id)
+              else if (outs.length < MAX_MOVES) { setOuts((o) => [...o, s.player_id]); setIns((o) => [...o, null]) }
+            }
+            return (
+              <button key={s.player_id} type="button" onClick={tap} title={`${s.name} · ${s.team_short} · £${s.price?.toFixed(1) ?? '?'}m`}
+                className={`group relative flex w-[4.6rem] flex-col items-center rounded-lg px-1 pb-1 pt-1.5 transition-all duration-150 ${out ? 'bg-alert-red/90 shadow-[0_0_24px_-4px_var(--alert-red)]' : 'hover:bg-white/10'}`}>
+                <PlayerPhoto code={s.photo_code ?? null} teamCode={s.team_code ?? null} isGkp={s.position === 'GKP'} className={`h-14 w-12 drop-shadow-[0_4px_6px_rgba(0,0,0,0.6)] transition-transform group-hover:-translate-y-0.5 ${out ? 'grayscale' : ''}`} />
+                <span className={`mt-0.5 w-full truncate rounded px-1 text-center font-display text-[11px] font-black uppercase ${out ? 'bg-ink text-paper line-through decoration-spot' : 'bg-paper text-ink'}`}>{s.name}</span>
+                <span className="tabular text-[10px] font-bold text-paper/60">£{s.price?.toFixed(1) ?? '–'}m</span>
+                {out && <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-paper font-display text-[11px] font-black text-alert-red">{at + 1}</span>}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       <div className="space-y-3">
         {outs.map((o, i) => (
           <div key={i} className="grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-center gap-3">
@@ -138,6 +169,32 @@ export function WhatIf() {
             </select>
             <span className="text-center font-display text-lg text-text-faint">→</span>
             <InPicker index={rows} exclude={taken} value={ins[i]} onPick={(p) => setIn(i, p)} />
+            {o !== null && !ins[i] && verdicts && (() => {
+              const leaving = squad.find((s) => s.player_id === o)
+              if (!leaving) return null
+              const budget = (leaving.price ?? 0) + (base.data.bank_tenths ?? 0) / 10
+              const picks = rows
+                .filter((p) => p.position === leaving.position && !taken.has(p.player_id) && p.status === 'a' && (p.price ?? 99) <= budget + 0.001 && p.team_short !== 'MUN')
+                .map((p) => ({ p, v: verdicts.get(p.player_id) }))
+                .filter((x) => x.v?.score != null)
+                .sort((a, b) => (b.v!.score ?? 0) - (a.v!.score ?? 0))
+                .slice(0, 7)
+              if (!picks.length) return null
+              return (
+                <div className="col-span-3 -mt-1 flex flex-wrap items-center gap-2 rounded-lg bg-raised/60 px-3 py-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">Best verdicts you can afford · £{budget.toFixed(1)}m</span>
+                  {picks.map(({ p, v }) => (
+                    <button key={p.player_id} type="button" onClick={() => setIn(i, p)}
+                      className="group flex items-center gap-1.5 rounded-full bg-paper py-0.5 pl-0.5 pr-2.5 shadow-[0_4px_10px_-6px_rgba(0,0,0,0.6)] ring-1 ring-ink/10 transition hover:-translate-y-0.5 hover:ring-spot">
+                      <span className="size-7 overflow-hidden rounded-full bg-raised"><PlayerPhoto code={p.photo_code ?? null} teamCode={p.team_code} isGkp={p.position === 'GKP'} className="h-8 w-7" /></span>
+                      <span className="font-display text-[13px] font-black uppercase text-text">{p.name}</span>
+                      <span className="text-[11px] text-text-faint">£{p.price?.toFixed(1)}</span>
+                      <span className={`rounded px-1 font-display text-[11px] font-black ${LABEL_STYLE[v!.label] ?? ''}`}>{v!.score}</span>
+                    </button>
+                  ))}
+                </div>
+              )
+            })()}
           </div>
         ))}
       </div>
