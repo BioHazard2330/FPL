@@ -6,6 +6,7 @@ import { Masthead } from '@/components/shell/Masthead'
 import { LiveCone } from '@/components/live/LiveCone'
 import { MatchCard } from '@/components/live/MatchCentre'
 import { LivePitch } from '@/components/live/LivePitch'
+import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
 import { MatchRail } from '@/components/live/MatchRail'
 import { SwingBoard } from '@/components/live/SwingBoard'
 import { fetchLiveSnapshot } from '@/lib/api'
@@ -467,6 +468,10 @@ function Scoreboard({ p, starting }: { p: LiveSnapshot; starting: LiveSquadPlaye
   const up = rank?.rank_gain != null ? rank.rank_gain > 0 : null
   const kicked = points && (points.played > 0 || points.live > 0)
   const next = (p.upcoming ?? [])[0]
+  const cap = starting.find((s) => s.is_captain)
+  const capStarted = points?.captain_play_state != null && points.captain_play_state !== 'yet_to_play'
+  const capMatch = cap ? (p.upcoming ?? []).find((u) => u.players.some((x) => x.player_id === cap.player_id)) : undefined
+  const capFixture = capMatch ? `${capMatch.home} v ${capMatch.away} · ${new Date(capMatch.kickoff_time).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : null
   return (
     <section className="px-10 pt-6">
       <div className="grid border-2 border-ink bg-ink text-paper shadow-[6px_6px_0_var(--spot)] md:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
@@ -477,15 +482,21 @@ function Scoreboard({ p, starting }: { p: LiveSnapshot; starting: LiveSquadPlaye
         </div>
         <div className="border-b-2 border-paper/15 p-5 md:border-b-0 md:border-r-2">
           <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">{kicked || (p.gw?.state && p.gw.state !== 'PRE_DEADLINE') ? `Live rank${rank?.precision ? ` · ${rank.precision}` : ''}` : `Rank after GW${(p.event ?? 1) - 1}`}</div>
-          <div className="tabular font-display text-4xl font-black">{rank?.estimated_rank != null ? `~${rank.estimated_rank.toLocaleString()}` : '-'}</div>
+          <div className="tabular font-display text-4xl font-black">{rank?.estimated_rank != null ? `${rank.precision === 'exact' ? '' : '~'}${rank.estimated_rank.toLocaleString()}` : '-'}</div>
           {up !== null && rank?.rank_gain != null && (
             <div className={`mt-1 font-display text-lg font-black ${up ? 'text-pitch-green' : 'text-alert-red'}`}>{up ? '▲' : '▼'} {Math.abs(rank.rank_gain).toLocaleString()}</div>
           )}
         </div>
-        <div className="border-b-2 border-paper/15 p-5 md:border-b-0 md:border-r-2">
-          <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">Armband</div>
-          <div className="tabular font-display text-4xl font-black text-broadcast-gold">{kicked && points?.captain_points != null ? points.captain_points : '-'}</div>
-          <div className="font-display text-lg font-black uppercase">{points?.captain_name ?? starting.find((s) => s.is_captain)?.web_name ?? ''}</div>
+        <div className="flex items-end justify-between gap-2 overflow-hidden border-b-2 border-paper/15 p-5 pb-0 md:border-b-0 md:border-r-2">
+          <div className="min-w-0 pb-5">
+            <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">Armband</div>
+            <div className="tabular font-display text-4xl font-black text-broadcast-gold">
+              {capStarted && points?.captain_points != null ? points.captain_points : cap?.xp != null ? <>{(cap.xp * 2).toFixed(1)}<span className="ml-1 text-[13px] text-paper/60">xP</span></> : '-'}
+            </div>
+            <div className="truncate font-display text-lg font-black uppercase">{points?.captain_name ?? cap?.web_name ?? ''}</div>
+            {!capStarted && capFixture && <div className="text-[12px] text-paper/70">{capFixture}</div>}
+          </div>
+          {cap && <div className="shrink-0"><PlayerPhoto code={cap.photo_code ?? null} teamCode={cap.team_code ?? null} className="h-28 w-24" /></div>}
         </div>
         <div className="p-5">
           <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">Your eleven</div>
