@@ -191,7 +191,7 @@ class DbTailer:
         already-small `match_events` LIMIT 10 read per match, at the same
         ~1.5s tailer cadence this class already runs at."""
         matches = data.get("active_matches") or []
-        if not matches:
+        if not matches or self.broadcaster.client_count == 0:
             return
         try:
             from fpl_agent.monitoring.dashboard.match_centre import _match_card_html
