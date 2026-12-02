@@ -43,6 +43,7 @@ const AlbumScreen = lazy(() => import('@/screens/Album/AlbumScreen').then((m) =>
 const ProgrammeScreen = lazy(() => import('@/screens/Programme/ProgrammeScreen').then((m) => ({ default: m.ProgrammeScreen })))
 const ProgrammeIntro = lazy(() => import('@/components/programme/ProgrammeIntro').then((m) => ({ default: m.ProgrammeIntro })))
 const StoryScreen = lazy(() => import('@/screens/Story/StoryScreen').then((m) => ({ default: m.StoryScreen })))
+const ArenaScreen = lazy(() => import('@/screens/Arena/ArenaScreen').then((m) => ({ default: m.ArenaScreen })))
 const TvScreen = lazy(() => import('@/screens/Tv/TvScreen').then((m) => ({ default: m.TvScreen })))
 const MapScreen = lazy(() => import('@/screens/Map/MapScreen').then((m) => ({ default: m.MapScreen })))
 const VersusScreen = lazy(() => import('@/screens/Versus/VersusScreen').then((m) => ({ default: m.VersusScreen })))
@@ -80,6 +81,9 @@ function sheen(e: React.PointerEvent) {
 function App() {
   const location = useLocation()
   const live = useLiveMeta()
+  if (location.pathname === '/arena') {
+    return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#0a0d14] font-display text-2xl font-black uppercase text-paper/60">Switching on the floodlights</div>}><ArenaScreen /></Suspense>
+  }
   if (location.pathname === '/tv') {
     return (
       <>

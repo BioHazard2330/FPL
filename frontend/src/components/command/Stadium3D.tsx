@@ -48,7 +48,7 @@ function pitchTexture(): THREE.CanvasTexture {
   return t
 }
 
-function plate(name: string, xp: number, captain: boolean): THREE.Sprite {
+export function plate(name: string, xp: number, captain: boolean): THREE.Sprite {
   const c = document.createElement('canvas')
   c.width = 512
   c.height = 128
@@ -72,7 +72,7 @@ function plate(name: string, xp: number, captain: boolean): THREE.Sprite {
   return s
 }
 
-function figure(primary: string, accent: string, keeper: boolean): THREE.Group {
+export function figure(primary: string, accent: string, keeper: boolean): THREE.Group {
   const g = new THREE.Group()
   const shirt = new THREE.MeshStandardMaterial({ color: keeper ? '#d1ff3c' : primary, roughness: 0.55 })
   const shorts = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.6 })
@@ -100,7 +100,7 @@ function figure(primary: string, accent: string, keeper: boolean): THREE.Group {
   return g
 }
 
-function spots(players: StadiumPlayer[]): Map<number, [number, number]> {
+export function spots(players: StadiumPlayer[]): Map<number, [number, number]> {
   const out = new Map<number, [number, number]>()
   for (const pos of ['GKP', 'DEF', 'MID', 'FWD']) {
     const row = players.filter((p) => p.position === pos)

@@ -1,4 +1,4 @@
-import { Armchair, ClipboardCheck, Cpu, Gavel, BookOpen, Clapperboard, Map as MapIcon, Target, Activity, BookImage, Eye, Shuffle, FileText, Medal, Crosshair, Goal, ListOrdered, Newspaper, Scale, ScanSearch, Swords, Telescope, LocateFixed, Radio, Receipt, SlidersHorizontal, Route, Search, Shield, Trophy, User, Users } from 'lucide-react'
+import { Armchair, Sparkles, ClipboardCheck, Cpu, Gavel, BookOpen, Clapperboard, Map as MapIcon, Target, Activity, BookImage, Eye, Shuffle, FileText, Medal, Crosshair, Goal, ListOrdered, Newspaper, Scale, ScanSearch, Swords, Telescope, LocateFixed, Radio, Receipt, SlidersHorizontal, Route, Search, Shield, Trophy, User, Users } from 'lucide-react'
 
 export const DESTINATIONS = [
   { to: '/', label: 'Command', icon: Crosshair, end: true },
@@ -11,6 +11,7 @@ export const DESTINATIONS = [
   { to: '/programme', label: 'Programme', icon: BookOpen },
   { to: '/eye', label: 'Eye journal', icon: Eye },
   { to: '/live', label: 'Live', icon: Radio },
+  { to: '/arena', label: 'The Arena', icon: Sparkles },
   { to: '/matchweek', label: 'League', icon: Trophy },
   { to: '/supercomputer', label: 'Supercomputer', icon: Cpu },
   { to: '/dugout', label: 'The Dugout', icon: Armchair },
@@ -36,7 +37,7 @@ export const DESTINATIONS = [
 /** Five groups, by the question each answers: what do I do this week, what is happening in the league, who should I buy,
  * how am I doing against everyone else, and is the machine healthy. Ordering inside a group runs from most to least used. */
 export const NAV_SECTIONS: { label: string; routes: string[] }[] = [
-  { label: 'This week', routes: ['/', '/verdict', '/decide', '/my-team', '/album', '/programme', '/eye', '/plan', '/war-room', '/live'] },
+  { label: 'This week', routes: ['/', '/verdict', '/decide', '/my-team', '/album', '/programme', '/eye', '/plan', '/war-room', '/live', '/arena'] },
   { label: 'The league', routes: ['/matchweek', '/dugout', '/supercomputer', '/map', '/table', '/previews', '/football', '/atlas'] },
   { label: 'Players', routes: ['/scout', '/compare', '/explorer', '/desk'] },
   { label: 'How I am doing', routes: ['/review', '/versus', '/story', '/leagues', '/field', '/audit', '/receipts'] },
