@@ -15,6 +15,7 @@ summary's own words. A rule over wording, not a fitted classifier: read the sent
 import re
 import sqlite3
 import unicodedata
+from datetime import datetime, timezone
 
 CLASSES = [
     ("out", r"\b(miss(es|ing)? out|set to miss|will miss|ruled out|sidelined|remains? out|won'?t feature|absent|out for (the|a|several|weeks|months)|long-term absentee)\b"),
@@ -36,6 +37,25 @@ def _sentences(text: str) -> list[str]:
     return [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[A-Z£\"'])", text.replace("\n", " ")) if x.strip()]
 
 
+def _spent(conn: sqlite3.Connection, team_id: int, fetched: str | None) -> bool:
+    """A presser speaks for the club's next match; once that has kicked off it is history."""
+    if not fetched:
+        return False
+    try:
+        at = datetime.fromisoformat(str(fetched).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    row = conn.execute(
+        "SELECT MIN(kickoff_time) FROM fixtures WHERE (team_h = ? OR team_a = ?) AND kickoff_time > ?",
+        (team_id, team_id, at.strftime("%Y-%m-%dT%H:%M:%SZ"))).fetchone()
+    if not row or not row[0]:
+        return False
+    kickoff = datetime.fromisoformat(str(row[0]).replace("Z", "+00:00"))
+    return datetime.now(timezone.utc) >= kickoff
+
+
 def reads(conn: sqlite3.Connection, team_ids: list[int] | None = None) -> dict[int, list[dict]]:
     """Per player id: the reads from his club's latest press summary, with label, sentence and when it was fetched."""
     rows = conn.execute(
@@ -45,7 +65,10 @@ def reads(conn: sqlite3.Connection, team_ids: list[int] | None = None) -> dict[i
     for team_id, text, fetched, short in rows:
         if team_ids is not None and team_id not in team_ids:
             continue
+        if _spent(conn, team_id, fetched):
+            continue
         players = conn.execute("SELECT id, web_name, first_name, second_name FROM players WHERE team_id = ?", (team_id,)).fetchall()
+        banned = {pid for (pid,) in conn.execute("SELECT id FROM players WHERE team_id = ? AND status = 's'", (team_id,))}
         keys = []
         for pid, web, first, second in players:
             names = {_fold(web or "")}
@@ -84,6 +107,10 @@ def reads(conn: sqlite3.Connection, team_ids: list[int] | None = None) -> dict[i
                 for pid in named:
                     lab = "dropped" if pid in replaced else label
                     if lab is None:
+                        continue
+                    # A suspended player "replaced" or "out" is the ban talking; FPL's date already says when it ends
+                    # (Bogle, 2026-12-02: "contenders to come in for Bogle" was held against him for the week after).
+                    if pid in banned and lab in ("dropped", "out"):
                         continue
                     out.setdefault(pid, []).append({"label": lab, "sentence": sent[:400], "team": short, "fetched_at": fetched})
     return out

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type CSSProperties } from 'react'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppSidebar } from '@/components/shell/AppSidebar'
 import { ContextHeader } from '@/components/shell/ContextHeader'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -105,6 +105,8 @@ function App() {
             <Route path="/verdict" element={<VerdictsScreen />} />
             <Route path="/eye" element={<EyeScreen />} />
             <Route path="/leagues" element={<LeaguesScreen />} />
+            <Route path="/market" element={<Navigate to="/scout" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           </Suspense>
           </div>

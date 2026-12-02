@@ -40,6 +40,13 @@ from urllib.parse import parse_qs
 
 _logger = logging.getLogger("fpl_agent.live_server")
 
+class _Server(ThreadingHTTPServer):
+    # The default listen backlog is 5. A cold page load asks for 60+ module chunks at once and Windows refuses the
+    # overflow outright, so the stylesheet could fail and the dashboard render unstyled (2026-12-02).
+    request_queue_size = 256
+    daemon_threads = True
+
+
 _POLL_INTERVAL_SECONDS = 1.5
 _KEEPALIVE_SECONDS = 15
 
@@ -724,7 +731,7 @@ class LiveServer:
         handler_cls = make_handler(
             self.broadcaster, data_dir, conn_factory=self.conn_factory, activity=self.activity,
         )
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", port), handler_cls)
+        self.httpd = _Server(("127.0.0.1", port), handler_cls)
         self.port = self.httpd.server_address[1]
         self._stop_event = threading.Event()
         self._tailer_thread: threading.Thread | None = None
