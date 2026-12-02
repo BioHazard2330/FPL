@@ -40,14 +40,14 @@ export function Pulse() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} title="Everything the system took in or changed in the last day"
-        className="hidden max-w-[30rem] items-center gap-2 border-2 border-ink bg-paper px-2 py-1 text-left hover:bg-raised xl:flex">
+        className="hidden max-w-[30rem] items-center gap-2 rounded-md bg-white/[0.06] px-2.5 py-1.5 text-left ring-1 ring-white/10 transition hover:bg-white/10 xl:flex">
         <span className="relative flex size-2.5 shrink-0">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-pitch-green opacity-60" />
-          <span className="relative inline-flex size-2.5 rounded-full bg-pitch-green" />
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#3ddc84] opacity-60" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-[#3ddc84]" />
         </span>
-        <span className="font-display text-[12px] font-black uppercase tracking-[0.1em] text-text">Pulse</span>
-        <span key={cur.at + cur.text} className="data-in min-w-0 truncate text-[12.5px] text-text-muted">
-          <span className="font-bold text-text-faint">{ago(cur.at)}</span> · {cur.text}
+        <span className="font-display text-[12px] font-black uppercase tracking-[0.1em] text-paper">Pulse</span>
+        <span key={cur.at + cur.text} className="data-in min-w-0 truncate text-[12.5px] text-paper/65">
+          <span className="font-bold text-paper/40">{ago(cur.at)}</span> · {cur.text}
         </span>
       </button>
       <Sheet open={open} onOpenChange={setOpen}>

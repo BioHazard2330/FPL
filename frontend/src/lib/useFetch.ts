@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { onDataChange } from './liveStore'
 
 export type FetchState<T> =
   | { status: 'loading' }
@@ -50,10 +51,18 @@ export function useFetch<T>(fn: () => Promise<T>, deps: unknown[] = [], pollMs?:
     }
 
     run()
-    const id = pollMs ? setInterval(run, pollMs) : null
+    // A hidden tab skips its polls; a panel that polls also refetches when the live stream reports a change, so news,
+    // flags and plan rebuilds land without waiting for the next tick (2026-12-02).
+    const tick = () => { if (!document.hidden) run() }
+    const id = pollMs ? setInterval(tick, pollMs) : null
+    const off = pollMs ? onDataChange(tick) : null
+    const onShow = () => { if (!document.hidden && pollMs) run() }
+    document.addEventListener('visibilitychange', onShow)
     return () => {
       cancelled = true
       if (id !== null) clearInterval(id)
+      off?.()
+      document.removeEventListener('visibilitychange', onShow)
     }
     // Deliberate: `deps` IS the real dependency list (caller-supplied), this
     // hook intentionally re-runs only when it changes, not on every render.

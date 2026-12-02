@@ -24,18 +24,23 @@ export function useScreenTab<K extends string>(screen: string, fallback: K, keys
 export function ScreenTabs<K extends string>({ tabs, active, onChange }: { tabs: ScreenTab<K>[]; active: K; onChange: (k: K) => void }) {
   return (
     <>
-      <nav className="bare -mb-4 flex flex-wrap items-end gap-2 border-b-[3px] border-ink" aria-label="Sections">
+      <nav className="bare -mb-3 flex flex-wrap items-stretch gap-1.5 rounded-xl bg-black/30 p-1.5 ring-1 ring-white/10 backdrop-blur" aria-label="Sections">
         {tabs.map((t, i) => (
           <button key={t.key} type="button" onClick={() => onChange(t.key)}
-            className={`relative -mb-[3px] border-[3px] border-b-0 px-6 pb-2.5 pt-2 text-left transition-transform ${
-              active === t.key ? 'border-ink bg-ink text-paper' : 'border-ink/25 bg-paper text-text-muted hover:-translate-y-1 hover:border-ink hover:text-ink'}`}>
-            <span className={`absolute -top-3 left-3 font-display text-[13px] font-black ${active === t.key ? 'text-spot' : 'text-text-faint'}`}>{String(i + 1).padStart(2, '0')}</span>
-            <span className="block font-display text-[1.6rem] font-black uppercase leading-none">{t.label}</span>
-            {t.note && <span className={`voice block text-[15px] ${active === t.key ? 'text-paper/70' : 'text-text-faint'}`}>{t.note}</span>}
+            className={`group relative min-w-[10rem] flex-1 rounded-lg px-5 pb-2.5 pt-2 text-left transition-all duration-200 ${
+              active === t.key
+                ? 'bg-paper text-ink shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)]'
+                : 'text-paper/60 hover:bg-white/[0.07] hover:text-paper'}`}>
+            <span className="flex items-baseline gap-2">
+              <span className={`font-display text-[12px] font-black ${active === t.key ? 'text-spot' : 'text-paper/30'}`}>{String(i + 1).padStart(2, '0')}</span>
+              <span className="font-display text-[1.45rem] font-black uppercase leading-none">{t.label}</span>
+            </span>
+            {t.note && <span className={`voice block pl-6 text-[14px] ${active === t.key ? 'text-text-faint' : 'text-paper/40'}`}>{t.note}</span>}
+            {active === t.key && <span className="absolute inset-x-4 bottom-0 h-[3px] rounded-full bg-spot" />}
           </button>
         ))}
       </nav>
-      <p className="bare voice -mt-3 px-1 text-[16px] text-text-muted">{tabs.find((t) => t.key === active)?.blurb}</p>
+      <p className="bare voice -mt-2 px-1 text-[16px] text-paper/60">{tabs.find((t) => t.key === active)?.blurb}</p>
     </>
   )
 }

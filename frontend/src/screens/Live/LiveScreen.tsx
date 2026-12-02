@@ -9,10 +9,9 @@ import { LivePitch } from '@/components/live/LivePitch'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
 import { MatchRail } from '@/components/live/MatchRail'
 import { SwingBoard } from '@/components/live/SwingBoard'
-import { fetchLiveSnapshot } from '@/lib/api'
+import { useLiveState } from '@/lib/liveStore'
 import { describeChange, eventLabel } from '@/lib/text'
 import { relativeTime } from '@/lib/time'
-import { useFetch } from '@/lib/useFetch'
 import { useCrowd } from '@/lib/crowd'
 import { CHART_COLORS, areaFade, barFill, baseChart, formatRank, intAxisLabels, lastPoint, rankAxisLabels } from '@/lib/chartTheme'
 import { ScreenError } from '@/components/shell/ScreenStates'
@@ -73,7 +72,7 @@ function LiveSkeleton() {
 export function LiveScreen() {
   const pbpMatches = useLiveMatches()
   const [tab, setTab] = useScreenTab<LiveTab>('live', 'eleven', LIVE_TAB_KEYS)
-  const state = useFetch(fetchLiveSnapshot, [], 10000)
+  const state = useLiveState()
   const ready = state.status === 'ready' ? state.data : null
   const crowd = useCrowd(ready?.match_events ?? [], ready?.squad?.find((s) => s.is_captain)?.player_id ?? null)
 

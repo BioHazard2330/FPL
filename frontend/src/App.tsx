@@ -6,6 +6,8 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { CommandScreen } from '@/screens/Command/CommandScreen'
 import { CommandPalette } from '@/components/shell/CommandPalette'
 import { GoalFlash } from '@/components/shell/GoalFlash'
+import { Wire } from '@/components/shell/Wire'
+import { useLiveMeta } from '@/lib/useLiveMeta'
 import { RouteStinger } from '@/components/shell/RouteStinger'
 import { Skel, SkelMasthead } from '@/components/shell/ScreenStates'
 
@@ -60,6 +62,7 @@ function RouteFallback() {
 
 function App() {
   const location = useLocation()
+  const live = useLiveMeta()
   if (location.pathname === '/tv') {
     return <Suspense fallback={<div className="fixed inset-0 bg-[#07090d]" />}><TvScreen /></Suspense>
   }
@@ -68,7 +71,7 @@ function App() {
       <AppSidebar />
       <SidebarInset className="min-w-0">
         <ContextHeader />
-        <main className="flex-1 overflow-auto">
+        <main className={`flex-1 overflow-auto ${(live?.active_matches ?? []).length ? 'is-live' : ''}`}>
           <div className="screen-frame">
           <Suspense fallback={<RouteFallback />}>
           <Routes>
@@ -115,6 +118,7 @@ function App() {
       <CommandPalette />
       <RouteStinger />
       <GoalFlash />
+      <Wire />
       {location.pathname === '/' && <Suspense fallback={null}><ProgrammeIntro /></Suspense>}
     </SidebarProvider>
   )

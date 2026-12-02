@@ -931,3 +931,155 @@ main { view-transition-name: page; }
 }
 @keyframes tv-ring { from { opacity: 0.9; transform: scale(0.9); } to { opacity: 0; transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .tv-live-ring::after { animation: none; } }
+
+/* ===================================================================
+   FLOODLIT (2026-12-02, the manager: "still looks very amateur, all aspects of it ... blow my mind")
+   The programme is no longer a newsprint page under a desk lamp: it is the matchday programme held up in the ground
+   at night. The canvas is the stadium - floodlight cones from both stands, the glow of the pitch beneath, the haze -
+   and every band is a printed page lifted into the light with real depth, a soft edge and the spot rule along its top.
+   The hard black offset shadows that made every block look like a template are replaced by light falling on paper.
+   Text set straight on the canvas (mastheads, tab rows, captions) prints in floodlight white.
+   =================================================================== */
+:root {
+  --night: #0b0e0c;
+  --night-2: #111612;
+  --glow-green: #3ddc84;
+  --glow-red: #ff6b55;
+  --sidebar: #0a0d0b;
+  --sidebar-accent: #161b17;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+}
+html, body { background: var(--night); }
+main {
+  position: relative;
+  background-color: var(--night);
+  background-image:
+    radial-gradient(ellipse 55% 42% at 6% -6%, rgba(255, 244, 214, 0.16), transparent 70%),
+    radial-gradient(ellipse 55% 42% at 94% -6%, rgba(255, 244, 214, 0.16), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 50% 0%, color-mix(in srgb, var(--spot) 10%, transparent), transparent 72%),
+    radial-gradient(ellipse 90% 55% at 50% 118%, rgba(29, 116, 55, 0.42), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 90px, transparent 90px 180px),
+    radial-gradient(rgba(255, 255, 255, 0.05) 0.7px, transparent 1.2px),
+    linear-gradient(180deg, #0f1411 0%, var(--night) 55%, #0a0f0b 100%);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 5px 5px, 100% 100%;
+  background-attachment: fixed;
+}
+main.is-live {
+  background-image:
+    radial-gradient(ellipse 55% 42% at 6% -6%, rgba(255, 244, 214, 0.24), transparent 70%),
+    radial-gradient(ellipse 55% 42% at 94% -6%, rgba(255, 244, 214, 0.24), transparent 70%),
+    radial-gradient(ellipse 70% 30% at 50% 0%, color-mix(in srgb, var(--alert-red) 16%, transparent), transparent 72%),
+    radial-gradient(ellipse 90% 55% at 50% 118%, rgba(29, 140, 60, 0.55), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 90px, transparent 90px 180px),
+    radial-gradient(rgba(255, 255, 255, 0.06) 0.7px, transparent 1.2px),
+    linear-gradient(180deg, #101611 0%, var(--night) 55%, #0a110c 100%);
+}
+/* Floodlight beams: two soft cones falling from the stands, drifting a little, as haze does. */
+main::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    conic-gradient(from 152deg at 4% -8%, transparent 0deg, rgba(255, 246, 220, 0.055) 10deg, transparent 22deg),
+    conic-gradient(from 186deg at 96% -8%, transparent 0deg, rgba(255, 246, 220, 0.055) 12deg, transparent 24deg);
+  animation: beam-drift 14s ease-in-out infinite alternate;
+}
+@keyframes beam-drift { from { opacity: 0.7; transform: translateX(-6px); } to { opacity: 1; transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { main::before { animation: none; } }
+.screen-frame { position: relative; z-index: 1; padding-top: 34px; }
+
+/* Pages in the light. */
+.screen-frame > * > *:not(.bare) {
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  border-radius: 12px;
+  background-color: var(--panel);
+  background-image:
+    linear-gradient(90deg, var(--spot) 0, var(--spot) 96px, color-mix(in srgb, var(--ink) 88%, transparent) 96px, color-mix(in srgb, var(--ink) 88%, transparent) 100%),
+    radial-gradient(ellipse 120% 60% at 50% -10%, rgba(255, 255, 255, 0.55), transparent 60%);
+  background-size: 100% 4px, 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 1px 0 0 rgba(255, 255, 255, 0.6) inset,
+    0 34px 70px -30px rgba(0, 0, 0, 0.9),
+    0 10px 24px -14px rgba(0, 0, 0, 0.7);
+  transition: transform 260ms var(--ease-broadcast), box-shadow 260ms var(--ease-broadcast);
+}
+.screen-frame > * > *:not(.bare):hover {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 1px 0 0 rgba(255, 255, 255, 0.6) inset,
+    0 40px 80px -30px rgba(0, 0, 0, 0.95),
+    0 12px 28px -14px rgba(0, 0, 0, 0.75);
+}
+.screen-frame > * > .no-tab, .screen-frame > * > details { background-image: none; }
+.screen-frame > * > *:not(.bare)::after {
+  border-radius: 0 0 6px 6px;
+  background: var(--ink);
+  color: color-mix(in srgb, var(--paper) 80%, transparent);
+  font-size: 11.5px;
+  right: 26px;
+}
+.screen-frame > * { gap: 30px; }
+
+/* Text on the canvas prints in floodlight white. */
+.screen-frame > * > .bare {
+  --text: #f3ecdc;
+  --text-muted: rgba(243, 236, 220, 0.74);
+  --text-faint: rgba(243, 236, 220, 0.5);
+  --divider: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+.screen-frame > * > .bare .paper-scope,
+.screen-frame > * > .bare [class*="bg-paper"],
+.screen-frame > * > .bare [class*="bg-panel"],
+.screen-frame > * > .bare [class*="bg-raised"] {
+  --text: #17130e;
+  --text-muted: #463e32;
+  --text-faint: #7d715d;
+  --divider: #c7b99c;
+}
+.masthead-q { text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6), 0 0 60px rgba(255, 246, 220, 0.08); letter-spacing: 0.005em; }
+
+/* Depth instead of hard offset blocks, everywhere inside the pages. */
+.screen-frame [class*="shadow-[2px_2px_0"],
+.screen-frame [class*="shadow-[3px_3px_0"],
+.screen-frame [class*="shadow-[4px_4px_0"],
+.screen-frame [class*="shadow-[5px_5px_0"],
+.screen-frame [class*="shadow-[6px_6px_0"],
+.screen-frame .slab {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 14px 30px -16px rgba(23, 19, 14, 0.55), 0 3px 8px -4px rgba(23, 19, 14, 0.35) !important;
+}
+.screen-frame .slab { border-radius: 10px; }
+.screen-frame [class*="border-2"][class*="border-ink"],
+.screen-frame [class*="border-[3px]"][class*="border-ink"] { border-radius: 8px; }
+.screen-frame .rounded-xl, .screen-frame .rounded-lg { border-radius: 10px !important; }
+.screen-frame .rounded-md { border-radius: 6px !important; }
+@layer base {
+  [class*="bg-raised"], [class*="bg-pitch-green"], [class*="bg-broadcast-gold"], [class*="bg-broadcast-blue"],
+  [class*="bg-alert-red"], [class*="bg-panel"] { border-radius: 4px; }
+}
+.screen-frame table { border-radius: 8px; overflow: hidden; }
+.screen-frame table thead th { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+/* Section chyrons keep the angled slash; the rule beneath glows a little. */
+.screen-frame h2.font-display::before, .slab h2.font-display::before { box-shadow: 0 0 14px color-mix(in srgb, var(--spot) 60%, transparent); }
+
+/* Buttons lift toward the light. */
+.screen-frame button:not(:disabled):hover { filter: brightness(1.04); }
+
+/* The wire's countdown bar. */
+.wire-card { animation: wire-in 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.wire-timer { transform-origin: left; animation: wire-time 9s linear both; }
+@keyframes wire-in { from { opacity: 0; transform: translateX(40px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes wire-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .wire-card, .wire-timer { animation: none; } }
+
+/* The matchday strip scrolls sideways without a bar. */
+.match-strip { scrollbar-width: none; }
+.match-strip::-webkit-scrollbar { display: none; }
+
+/* Skeletons on the dark canvas. */
+.screen-frame .animate-pulse > div:first-child { opacity: 0.6; }

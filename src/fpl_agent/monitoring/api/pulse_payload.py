@@ -56,6 +56,7 @@ def _build(conn) -> dict:
     last = conn.execute("SELECT MAX(event) FROM my_team_picks").fetchone()[0]
     mine = {r[0] for r in conn.execute("SELECT player_id FROM my_team_picks WHERE event = ?", (last,))}
     items = []
+    seen: set[tuple[str, str]] = set()
     for r in conn.execute(
         "SELECT event_type, entity, entity_id, old_value, new_value, detected_at, severity, fpl_impact FROM change_events "
         "WHERE detected_at > ? ORDER BY detected_at DESC LIMIT 120", (since,)):
@@ -66,7 +67,7 @@ def _build(conn) -> dict:
         if kind == "lineup_confirmed" and who:
             text = f"{who}: {str(new).replace('confirmed_', '').replace('_', ' ')}"
         elif impact:
-            text = impact
+            text = impact if not who or who in impact else f"{who}: {impact}"
         elif kind == "price_change" and who:
             text = f"{who} £{_money(old)} → £{_money(new)}"
         elif who and old is not None and new is not None:
@@ -75,11 +76,18 @@ def _build(conn) -> dict:
             text = f"{who}: {new}"
         else:
             text = f"{new or ''}"
-        items.append({"at": _iso(at), "kind": LABEL.get(kind, kind.replace("_", " ")), "text": text[:180], "player_id": eid if who else None,
+        label = LABEL.get(kind, kind.replace("_", " "))
+        if (label, text) in seen:
+            continue
+        seen.add((label, text))
+        items.append({"at": _iso(at), "kind": label, "text": text[:180], "player_id": eid if who else None,
                       "yours": eid in mine if who else False, "high": sev == "HIGH"})
     for title, source, at in conn.execute(
         "SELECT title, source, COALESCE(published_at, retrieved_at) FROM news_items WHERE COALESCE(published_at, retrieved_at) > ? "
         "ORDER BY COALESCE(published_at, retrieved_at) DESC LIMIT 25", (since,)):
+        if ("read", title) in seen:
+            continue
+        seen.add(("read", title))
         items.append({"at": _iso(at), "kind": "read", "text": f"{title} ({source.split('_')[0].upper()})"[:180], "player_id": None, "yours": False, "high": False})
     for started, secs, status, errors in conn.execute(
         "SELECT started_at, seconds, status, errors FROM pipeline_run WHERE started_at > ? ORDER BY started_at DESC LIMIT 20", (since,)):

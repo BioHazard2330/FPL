@@ -6,7 +6,8 @@ import { Odometer } from '@/components/ui/Odometer'
 import { Flap } from '@/components/ui/Flap'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
 import { DepartureBoard } from '@/components/live/DepartureBoard'
-import { crestUrl, fetchLiveSnapshot, getJson } from '@/lib/api'
+import { crestUrl, getJson } from '@/lib/api'
+import { useLiveState } from '@/lib/liveStore'
 import { useCrowd } from '@/lib/crowd'
 import { aheadWord } from '@/lib/say'
 import { useFetch } from '@/lib/useFetch'
@@ -84,7 +85,7 @@ function PitchPlayer({ s, pts, state, events, dc }: { s: LiveSquadPlayer; pts: n
 }
 
 export function TvScreen() {
-  const state = useFetch(fetchLiveSnapshot, [], 10000)
+  const state = useLiveState()
   const swingState = useFetch(() => getJson<Swing>('/api/swing'), [], 15000)
   const pbpMatches = useLiveMatches()
   const snap: LiveSnapshot | null = state.status === 'ready' ? state.data : null

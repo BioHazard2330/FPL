@@ -114,7 +114,7 @@ export function SyncButton() {
       type="button"
       onClick={start}
       disabled={phase === 'starting'}
-      className="shrink-0 border-2 border-ink bg-ink px-3 py-1 font-display text-[15px] font-black uppercase text-paper shadow-[3px_3px_0_var(--spot)] hover:-translate-y-px"
+      className="shrink-0 rounded-md bg-spot px-3.5 py-1.5 font-display text-[15px] font-black uppercase text-ink shadow-[0_6px_18px_-6px_var(--spot)] transition hover:-translate-y-px hover:brightness-110"
       title="Run the full sync now: FPL data, news, lineups, odds, then rebuild the plan"
     >
       Sync now
