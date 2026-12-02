@@ -3,7 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { disposeStadium, figure, spots, stadiumRenderer, stadiumScene } from '@/components/command/Stadium3D'
-import { getJson } from '@/lib/api'
+import { getJson, playerPhotoUrl } from '@/lib/api'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { clubColors } from '@/lib/clubs'
 import { formatCountdown, useCountdown } from '@/lib/clock'
 import { useLive, useWire, type WireItem } from '@/lib/liveStore'
@@ -25,28 +29,69 @@ interface Fx { fixture_id: number; status: string; minute: number | null; score:
 
 const LIVE = new Set(['LIVE', 'HALFTIME', 'IN_PLAY', 'FIRST_HALF', 'SECOND_HALF'])
 
-function livePlate(name: string, value: string, sub: string, captain: boolean, state: string): THREE.CanvasTexture {
+function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  g.beginPath()
+  g.moveTo(x + r, y)
+  g.arcTo(x + w, y, x + w, y + h, r)
+  g.arcTo(x + w, y + h, x, y + h, r)
+  g.arcTo(x, y + h, x, y, r)
+  g.arcTo(x, y, x + w, y, r)
+  g.closePath()
+}
+
+/** A broadcast lower third: dark glass with a club-colour edge, the name, and the figure in its own lit box. */
+function livePlate(name: string, value: string, sub: string, captain: boolean, state: string, club: string): THREE.CanvasTexture {
   const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 160
+  c.width = 1024
+  c.height = 256
   const g = c.getContext('2d')!
-  g.fillStyle = state === 'live' ? '#d82b17' : '#17130e'
-  g.fillRect(0, 20, 360, 100)
-  g.fillStyle = state === 'yet_to_play' ? '#3a3f4a' : '#0b7d40'
-  g.fillRect(360, 20, 152, 100)
-  if (captain) { g.fillStyle = '#e8a800'; g.fillRect(0, 20, 16, 100) }
-  g.fillStyle = '#f6f0e2'
+  g.shadowColor = 'rgba(0,0,0,0.6)'
+  g.shadowBlur = 24
+  g.shadowOffsetY = 8
+  roundRect(g, 24, 40, 976, 168, 26)
+  const bg = g.createLinearGradient(0, 40, 0, 208)
+  bg.addColorStop(0, 'rgba(22,26,32,0.94)')
+  bg.addColorStop(1, 'rgba(8,10,14,0.94)')
+  g.fillStyle = bg
+  g.fill()
+  g.shadowColor = 'transparent'
+  g.save()
+  roundRect(g, 24, 40, 976, 168, 26)
+  g.clip()
+  g.fillStyle = club
+  g.fillRect(24, 40, 22, 168)
+  const box = state === 'live' ? ['#ff5a3c', '#c41f0e'] : state === 'played' ? ['#2f3846', '#1c222b'] : captain ? ['#ffcf3a', '#c98a00'] : ['#24a35a', '#0b6e37']
+  const bx = g.createLinearGradient(0, 40, 0, 208)
+  bx.addColorStop(0, box[0])
+  bx.addColorStop(1, box[1])
+  g.fillStyle = bx
+  g.fillRect(720, 40, 280, 168)
+  g.fillStyle = 'rgba(255,255,255,0.10)'
+  g.fillRect(24, 40, 976, 4)
+  g.restore()
   g.textBaseline = 'middle'
-  g.font = '900 56px "Big Shoulders Display", Impact, sans-serif'
-  g.fillText(name.toUpperCase().slice(0, 12), captain ? 32 : 20, 72)
+  g.fillStyle = '#f6f0e2'
+  g.font = '900 104px "Big Shoulders Display", Impact, sans-serif'
+  g.fillText(name.toUpperCase().slice(0, 13), 76, 128)
+  if (captain) {
+    g.fillStyle = '#ffcf3a'
+    g.beginPath(); g.arc(660, 124, 34, 0, Math.PI * 2); g.fill()
+    g.fillStyle = '#17130e'
+    g.font = '900 52px "Big Shoulders Display", Impact, sans-serif'
+    g.textAlign = 'center'
+    g.fillText('C', 660, 128)
+  }
   g.textAlign = 'center'
-  g.font = '900 64px "Big Shoulders Display", Impact, sans-serif'
-  g.fillText(value, 436, 66)
-  g.font = '700 22px "IBM Plex Sans", sans-serif'
-  g.fillStyle = 'rgba(246,240,226,0.75)'
-  g.fillText(sub, 436, 106)
+  g.fillStyle = captain && state === 'yet_to_play' ? '#17130e' : '#ffffff'
+  g.font = '900 120px "Big Shoulders Display", Impact, sans-serif'
+  g.fillText(value, 860, 116)
+  g.font = '800 30px "IBM Plex Sans", sans-serif'
+  g.globalAlpha = 0.8
+  g.fillText(sub, 860, 182)
+  g.globalAlpha = 1
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
   return t
 }
 
@@ -147,7 +192,70 @@ export function ArenaScreen() {
     const renderer = stadiumRenderer(el, w, h)
     const { scene, ledTex } = stadiumScene(['The Arena'])
     const ledCanvas = ledTex.image as HTMLCanvasElement
-    const camera = new THREE.PerspectiveCamera(42, w / h, 0.5, 700)
+    const camera = new THREE.PerspectiveCamera(38, w / h, 0.5, 900)
+    renderer.toneMappingExposure = 1.18
+
+    // The night: a sky that fades from the glow over the stands to black, haze, and the crowd as fine points of light.
+    const sky = document.createElement('canvas')
+    sky.width = 16
+    sky.height = 512
+    const sg = sky.getContext('2d')!
+    const grad = sg.createLinearGradient(0, 0, 0, 512)
+    grad.addColorStop(0, '#020306')
+    grad.addColorStop(0.55, '#0a1020')
+    grad.addColorStop(0.78, '#1a2238')
+    grad.addColorStop(1, '#0c0f16')
+    sg.fillStyle = grad
+    sg.fillRect(0, 0, 16, 512)
+    const skyTex = new THREE.CanvasTexture(sky)
+    skyTex.colorSpace = THREE.SRGBColorSpace
+    scene.background = skyTex
+    scene.fog = new THREE.FogExp2('#0b1018', 0.0042)
+    scene.traverse((o) => {
+      if ((o as THREE.Points).isPoints) {
+        const m = (o as THREE.Points).material as THREE.PointsMaterial
+        m.size = 0.42
+        m.sizeAttenuation = true
+      }
+    })
+
+    // Floodlight beams: a soft cone of light from each tower to the pitch, seen through the haze.
+    const beams: THREE.Mesh[] = []
+    const beamTex = (() => {
+      const c = document.createElement('canvas')
+      c.width = 4
+      c.height = 256
+      const g2 = c.getContext('2d')!
+      const gr = g2.createLinearGradient(0, 0, 0, 256)
+      gr.addColorStop(0, 'rgba(255,246,220,1)')
+      gr.addColorStop(1, 'rgba(255,246,220,0)')
+      g2.fillStyle = gr
+      g2.fillRect(0, 0, 4, 256)
+      const t = new THREE.CanvasTexture(c)
+      return t
+    })()
+    ;[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
+      const top = new THREE.Vector3(sx * (34 + 22), 47, sz * (52.5 + 22))
+      const aim = new THREE.Vector3(sx * 8, 0, sz * 12)
+      const len = top.distanceTo(aim)
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(20, len, 64, 1, true), new THREE.MeshBasicMaterial({
+        map: beamTex, color: '#fff3dc', transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      }))
+      cone.userData.phase = i
+      cone.position.copy(top.clone().lerp(aim, 0.5))
+      cone.lookAt(aim)
+      cone.rotateX(-Math.PI / 2)
+      scene.add(cone)
+      beams.push(cone)
+    })
+
+    // Bloom: the floodlights, LED boards, rings and fireworks glow the way they do on television.
+    const composer = new EffectComposer(renderer)
+    composer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
+    composer.setSize(w, h)
+    composer.addPass(new RenderPass(scene, camera))
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.55, 0.6, 0.78))
+    composer.addPass(new OutputPass())
 
     // The jumbotron over the north stand.
     const jumboCanvas = document.createElement('canvas')
@@ -166,6 +274,21 @@ export function ArenaScreen() {
     glow.position.set(0, 30, -80)
     scene.add(glow)
 
+    // A photo is cut at the chest; fade its lower edge into the turf so he stands in the light rather than floats.
+    const fadeMap = (() => {
+      const c = document.createElement('canvas')
+      c.width = 4
+      c.height = 256
+      const g3 = c.getContext('2d')!
+      const gr = g3.createLinearGradient(0, 0, 0, 256)
+      gr.addColorStop(0, '#ffffff')
+      gr.addColorStop(0.72, '#ffffff')
+      gr.addColorStop(1, '#000000')
+      g3.fillStyle = gr
+      g3.fillRect(0, 0, 4, 256)
+      return new THREE.CanvasTexture(c)
+    })()
+
     // Players, their plates and rings.
     const at = spots(starting.map((s) => ({ player_id: s.player_id, name: s.web_name, position: s.position, team_code: s.team_code ?? null, xp: s.xp ?? 0, captain: s.is_captain, vice: s.is_vice })))
     const figs = new Map<number, THREE.Group>()
@@ -176,16 +299,37 @@ export function ArenaScreen() {
       const p = at.get(s.player_id)
       if (!p) continue
       const club = clubColors(s.team_code)
+      // The player himself, as the broadcast stands him on the pitch: his cut-out on a billboard that always faces the
+      // camera, a club-colour glow at his feet. The modelled figure stays only until the photo arrives.
+      const holder = new THREE.Group()
+      holder.position.set(p[0], 0, p[1])
       const fig = figure(club.primary, club.accent, s.position === 'GKP')
-      fig.position.set(p[0], 0, p[1])
       fig.rotation.y = Math.PI
-      fig.traverse((o) => { o.userData.player_id = s.player_id })
-      clickable.push(fig)
-      scene.add(fig)
-      figs.set(s.player_id, fig)
+      holder.add(fig)
+      if (s.photo_code) {
+        const photo = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, opacity: 0, alphaMap: fadeMap }))
+        photo.center.set(0.5, 0.02)
+        photo.scale.set(10.5, 10.5, 1)
+        holder.add(photo)
+        new THREE.TextureLoader().load(`/img?u=${encodeURIComponent(playerPhotoUrl(s.photo_code, 'hero'))}`, (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace
+          photo.material.map = tex
+          photo.material.opacity = 1
+          photo.material.needsUpdate = true
+          fig.visible = false
+        })
+      }
+      const halo = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40), new THREE.MeshBasicMaterial({ color: club.accent, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }))
+      halo.rotation.x = -Math.PI / 2
+      halo.position.y = 0.05
+      holder.add(halo)
+      holder.traverse((o) => { o.userData.player_id = s.player_id })
+      clickable.push(holder)
+      scene.add(holder)
+      figs.set(s.player_id, holder)
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }))
-      sprite.scale.set(13, 4, 1)
-      sprite.position.set(p[0], 7.2, p[1])
+      sprite.scale.set(14, 3.5, 1)
+      sprite.position.set(p[0], 12.4, p[1])
       sprite.renderOrder = 10
       scene.add(sprite)
       plates.set(s.player_id, { sprite, key: '' })
@@ -361,7 +505,7 @@ export function ArenaScreen() {
         const key = `${value}|${sub}|${s.is_captain}`
         if (key !== pl.key) {
           const old = pl.sprite.material.map
-          pl.sprite.material.map = livePlate(s.web_name, value, sub, s.is_captain, state)
+          pl.sprite.material.map = livePlate(s.web_name, value, sub, s.is_captain, state, clubColors(s.team_code).accent)
           pl.sprite.material.needsUpdate = true
           old?.dispose()
           pl.key = key
@@ -375,7 +519,7 @@ export function ArenaScreen() {
         ring.rotation.z = now / 900
         const celebrating = swoop && swoop.pid === s.player_id && now < swoop.until
         fig.position.y = celebrating ? Math.abs(Math.sin(now / 160)) * 2.2 : state === 'live' ? Math.abs(Math.sin(now / 420 + s.player_id)) * 0.25 : 0
-        fig.rotation.y = celebrating ? Math.PI + now / 140 : Math.PI
+        fig.rotation.y = celebrating ? now / 140 : 0
       }
 
       // Crowd flashes: more while football is on, a storm after a goal.
@@ -480,7 +624,8 @@ export function ArenaScreen() {
       } else {
         controls.update()
       }
-      renderer.render(scene, camera)
+      for (const b of beams) (b.material as THREE.MeshBasicMaterial).opacity = (anyLive ? 0.032 : 0.022) + Math.sin(now / 1700 + (b.userData.phase as number)) * 0.006
+      composer.render()
     }
     raf = requestAnimationFrame(tick)
 
@@ -488,6 +633,7 @@ export function ArenaScreen() {
       const W = el.clientWidth
       const H = el.clientHeight
       renderer.setSize(W, H)
+      composer.setSize(W, H)
       camera.aspect = W / H
       camera.updateProjectionMatrix()
     }
@@ -498,6 +644,7 @@ export function ArenaScreen() {
       renderer.domElement.removeEventListener('pointerdown', onDown)
       renderer.domElement.removeEventListener('pointerup', onUp)
       controls.dispose()
+      composer.dispose()
       disposeStadium(renderer, scene)
       el.removeChild(renderer.domElement)
     }
