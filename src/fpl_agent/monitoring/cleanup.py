@@ -90,6 +90,12 @@ def daily_maintenance(conn: sqlite3.Connection) -> dict:
     path = create_compressed_backup()
     thinned = thin_momentum(conn)
     freed = _vacuum(conn) if thinned > 20000 else 0.0
+    # The write-ahead log only shrinks when nothing is reading; long background jobs had let it reach 148MB
+    # (2026-12-02). Fold it back into the database once a day.
+    try:
+        conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    except sqlite3.OperationalError:
+        pass
     return {"backup": path.name, "backup_mb": round(path.stat().st_size / 1e6, 1), "momentum_rows_thinned": thinned, "freed_mb": freed}
 
 

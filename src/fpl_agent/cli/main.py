@@ -2778,6 +2778,22 @@ def _maybe_refresh_live_rank(conn) -> dict | None:
 _STRATEGIC_PLAN_AUTO_STALE_MINUTES = 15  # generous upper bound above the documented 2-10min real cost - a lock older than this is treated as an abandoned/crashed run, never a permanent deadlock
 
 
+def _strategic_plan_running() -> bool:
+    """Is an `fpl strategic-plan` process alive on this machine?"""
+    try:
+        import psutil
+    except ImportError:
+        return False
+    for p in psutil.process_iter(["cmdline"]):
+        try:
+            cmd = p.info.get("cmdline") or []
+        except (psutil.Error, OSError):
+            continue
+        if any("strategic-plan" == part for part in cmd) and p.pid != os.getpid():
+            return True
+    return False
+
+
 def _maybe_trigger_strategic_plan_recompute(conn) -> str | None:
     """Fires the real `fpl strategic-plan` command as a DETACHED background
     subprocess (never awaited) when a real material change has happened
@@ -2881,6 +2897,10 @@ def _maybe_trigger_strategic_plan_recompute(conn) -> str | None:
     fpl_exe = Path(sys.executable).parent / ("fpl.exe" if sys.platform == "win32" else "fpl")
     if not fpl_exe.exists():
         return None  # real dev/test environment without an installed console script - a genuine no-op, not an error
+    # A run still alive is never doubled, however long it has taken: the search grew past the 15-minute lock above and
+    # each cycle started another (2026-12-02: four running at once, about 1.6GB of memory each).
+    if _strategic_plan_running():
+        return None
 
     conn.execute(
         "INSERT INTO app_meta (key, value, updated_at) VALUES ('strategic_plan_auto_started_at', ?, ?) "

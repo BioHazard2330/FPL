@@ -42,6 +42,27 @@ class _FakePopenCall:
         return object()
 
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _no_real_strategic_plan_running(monkeypatch):
+    """The guard looks at this machine's real processes; a background run of the daemon must not change these tests."""
+    monkeypatch.setattr(main_mod, "_strategic_plan_running", lambda: False)
+
+
+def test_a_run_still_alive_is_never_doubled(db_conn, monkeypatch, tmp_path):
+    monkeypatch.setattr(locked_squad_mod, "get_locked_squad", lambda conn: _locked())
+    monkeypatch.setattr(main_mod, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(main_mod, "LOGS_DIR", tmp_path / "logs")
+    monkeypatch.setattr(main_mod, "_strategic_plan_running", lambda: True)
+    fake_popen = _FakePopenCall()
+    monkeypatch.setattr(subprocess, "Popen", fake_popen)
+
+    assert main_mod._maybe_trigger_strategic_plan_recompute(db_conn) is None
+    assert fake_popen.calls == []
+
+
 def test_no_locked_squad_is_a_real_noop(db_conn, monkeypatch):
     monkeypatch.setattr(locked_squad_mod, "get_locked_squad", lambda conn: None)
     fake_popen = _FakePopenCall()
