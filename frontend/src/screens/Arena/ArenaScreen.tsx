@@ -193,7 +193,7 @@ export function ArenaScreen() {
     const { scene, ledTex } = stadiumScene(['The Arena'])
     const ledCanvas = ledTex.image as HTMLCanvasElement
     const camera = new THREE.PerspectiveCamera(38, w / h, 0.5, 900)
-    renderer.toneMappingExposure = 1.18
+    renderer.toneMappingExposure = 1.02
 
     // The night: a sky that fades from the glow over the stands to black, haze, and the crowd as fine points of light.
     const sky = document.createElement('canvas')
@@ -254,7 +254,7 @@ export function ArenaScreen() {
     composer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
     composer.setSize(w, h)
     composer.addPass(new RenderPass(scene, camera))
-    composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.55, 0.6, 0.78))
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.42, 0.55, 0.9))
     composer.addPass(new OutputPass())
 
     // The jumbotron over the north stand.
@@ -309,7 +309,7 @@ export function ArenaScreen() {
       if (s.photo_code) {
         const photo = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, opacity: 0, alphaMap: fadeMap }))
         photo.center.set(0.5, 0.02)
-        photo.scale.set(10.5, 10.5, 1)
+        photo.scale.set(7.6, 7.6, 1)
         holder.add(photo)
         new THREE.TextureLoader().load(`/img?u=${encodeURIComponent(playerPhotoUrl(s.photo_code, 'hero'))}`, (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace
@@ -319,7 +319,7 @@ export function ArenaScreen() {
           fig.visible = false
         })
       }
-      const halo = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40), new THREE.MeshBasicMaterial({ color: club.accent, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }))
+      const halo = new THREE.Mesh(new THREE.CircleGeometry(3.2, 40), new THREE.MeshBasicMaterial({ color: club.accent, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }))
       halo.rotation.x = -Math.PI / 2
       halo.position.y = 0.05
       holder.add(halo)
@@ -328,8 +328,9 @@ export function ArenaScreen() {
       scene.add(holder)
       figs.set(s.player_id, holder)
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }))
-      sprite.scale.set(14, 3.5, 1)
-      sprite.position.set(p[0], 12.4, p[1])
+      sprite.scale.set(10.5, 2.63, 1)
+      sprite.position.set(p[0], 0.4, p[1] + 2.2)
+      sprite.center.set(0.5, 1)
       sprite.renderOrder = 10
       scene.add(sprite)
       plates.set(s.player_id, { sprite, key: '' })
@@ -432,13 +433,15 @@ export function ArenaScreen() {
     controls.addEventListener('start', () => { userUntil = performance.now() + 20000 })
 
     const shots = [
-      { pos: new THREE.Vector3(0, 34, 96), look: new THREE.Vector3(0, 2, 4) },
-      { pos: new THREE.Vector3(-92, 26, 40), look: new THREE.Vector3(0, 2, 0) },
-      { pos: new THREE.Vector3(0, 5, 78), look: new THREE.Vector3(0, 3, 20) },
-      { pos: new THREE.Vector3(88, 46, -60), look: new THREE.Vector3(0, 0, 10) },
+      { pos: new THREE.Vector3(0, 36, 96), look: new THREE.Vector3(0, 0, 8) },
+      { pos: new THREE.Vector3(-64, 24, 18), look: new THREE.Vector3(4, 0, 6) },
+      { pos: new THREE.Vector3(10, 6, 62), look: new THREE.Vector3(0, 3, 30) },
+      { pos: new THREE.Vector3(52, 28, -52), look: new THREE.Vector3(-4, 0, 8) },
       { pos: new THREE.Vector3(0, 120, 2), look: new THREE.Vector3(0, 0, 0) },
     ]
-    camera.position.set(0, 70, 170)
+    camera.position.copy(shots[0].pos)
+    controls.target.copy(shots[0].look)
+    camera.lookAt(controls.target)
     let shot = 0
     let shotAt = performance.now()
     let swoop: { pid: number; until: number; name: string } | null = null

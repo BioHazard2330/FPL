@@ -171,41 +171,114 @@ export function stadiumScene(ticker: string[]): { scene: THREE.Scene; ledTex: TH
     scene.add(goal)
   }
 
-  const standMat = new THREE.MeshStandardMaterial({ color: '#1a1f2b', roughness: 0.9 })
-  const crowd: number[] = []
-  const crowdColors: number[] = []
-  const palette = [new THREE.Color('#f6f0e2'), new THREE.Color('#ff4614'), new THREE.Color('#1c3fd1'), new THREE.Color('#e8a800'), new THREE.Color('#0b7d40')]
+  // The stands: two raked tiers of seats filled with a painted crowd, a concrete front wall, a fascia between the tiers
+  // carrying a light strip, a back wall, and a glass roof whose leading edge is lit. One crowd texture per stand so the
+  // repeats do not line up across the ground.
+  const crowdTex = (seed: number) => {
+    const c = document.createElement('canvas')
+    c.width = 1024
+    c.height = 512
+    const g = c.getContext('2d')!
+    let s = seed * 9973 + 7
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
+    g.fillStyle = '#141820'
+    g.fillRect(0, 0, 1024, 512)
+    const rows = 16
+    const rowH = 512 / rows
+    const shirts = ['#d8d8d8', '#c8102e', '#1c3fd1', '#f0f0f0', '#2a2a2a', '#e8a800', '#0b7d40', '#6cabdd', '#7b003c', '#ff4614', '#3a3a3a', '#ffffff']
+    const skins = ['#f1c7a5', '#d9a47e', '#b5825e', '#8d5a3b', '#5e3a25', '#e7b896']
+    for (let r = 0; r < rows; r++) {
+      const y = r * rowH
+      g.fillStyle = r % 2 ? '#1a1e27' : '#171b23'
+      g.fillRect(0, y, 1024, rowH)
+      g.fillStyle = 'rgba(0,0,0,0.45)'
+      g.fillRect(0, y + rowH - 3, 1024, 3)
+      const seatW = 15 + rnd() * 3
+      for (let x = rnd() * 6; x < 1024; x += seatW) {
+        if (rnd() < 0.07) {
+          g.fillStyle = '#2a2f3a'
+          g.fillRect(x + 2, y + rowH * 0.45, seatW - 4, rowH * 0.45)
+          continue
+        }
+        const stand = rnd() < 0.12 ? -4 : 0
+        g.fillStyle = shirts[Math.floor(rnd() * shirts.length)]
+        g.beginPath()
+        g.ellipse(x + seatW / 2, y + rowH * 0.78 + stand, seatW * 0.42, rowH * 0.36, 0, Math.PI, 0)
+        g.fill()
+        g.fillStyle = skins[Math.floor(rnd() * skins.length)]
+        g.beginPath()
+        g.arc(x + seatW / 2, y + rowH * 0.36 + stand, seatW * 0.22, 0, Math.PI * 2)
+        g.fill()
+        if (rnd() < 0.3) {
+          g.fillStyle = rnd() < 0.5 ? '#111111' : '#5a3a22'
+          g.beginPath()
+          g.arc(x + seatW / 2, y + rowH * 0.3 + stand, seatW * 0.22, Math.PI, 0)
+          g.fill()
+        }
+      }
+    }
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.wrapS = THREE.RepeatWrapping
+    t.wrapT = THREE.RepeatWrapping
+    t.anisotropy = 8
+    return t
+  }
+  const slope = (len: number, z0: number, y0: number, z1: number, y1: number, mat: THREE.Material) => {
+    const geo = new THREE.BufferGeometry()
+    const h = len / 2
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([-h, y0, z0, h, y0, z0, -h, y1, z1, h, y1, z1], 3))
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2))
+    geo.setIndex([0, 1, 2, 2, 1, 3])
+    geo.computeVertexNormals()
+    const m = new THREE.Mesh(geo, mat)
+    m.receiveShadow = true
+    return m
+  }
+  const concrete = new THREE.MeshStandardMaterial({ color: '#2b2f37', roughness: 0.95 })
+  const steel = new THREE.MeshStandardMaterial({ color: '#3b414c', roughness: 0.5, metalness: 0.6 })
+  const stripMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff4dc', emissiveIntensity: 2.2 })
   const stands: [number, number, number, number, number][] = [
     [0, -LENGTH / 2 - 16, WIDTH + 30, 0, 0], [0, LENGTH / 2 + 16, WIDTH + 30, 0, Math.PI],
     [-WIDTH / 2 - 16, 0, LENGTH + 30, 0, Math.PI / 2], [WIDTH / 2 + 16, 0, LENGTH + 30, 0, -Math.PI / 2],
   ]
-  for (const [x, z, len, , rot] of stands) {
+  stands.forEach(([x, z, len, , rot], si) => {
     const stand = new THREE.Group()
-    for (let k = 0; k < 7; k++) {
-      const step = new THREE.Mesh(new THREE.BoxGeometry(len, 1.6 + k * 1.7, 2.6), standMat)
-      step.position.set(0, (1.6 + k * 1.7) / 2, 8 - k * 2.6)
-      step.receiveShadow = true
-      stand.add(step)
-      for (let i = 0; i < 150; i++) {
-        const v = new THREE.Vector3((Math.random() - 0.5) * len, 1.6 + k * 1.7 + 0.4, 8 - k * 2.6 + (Math.random() - 0.5) * 2)
-          .applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(new THREE.Vector3(x, 0, z))
-        crowd.push(v.x, v.y, v.z)
-        const col = palette[Math.floor(Math.random() * palette.length)]
-        crowdColors.push(col.r, col.g, col.b)
-      }
+    const lower = crowdTex(si * 2 + 1)
+    lower.repeat.set(len / 26, 1.6)
+    const upper = crowdTex(si * 2 + 2)
+    upper.repeat.set(len / 26, 1.4)
+    const seatsLow = new THREE.MeshStandardMaterial({ map: lower, roughness: 0.9, emissive: '#ffffff', emissiveMap: lower, emissiveIntensity: 0.12, side: THREE.DoubleSide })
+    const seatsHigh = new THREE.MeshStandardMaterial({ map: upper, roughness: 0.9, emissive: '#ffffff', emissiveMap: upper, emissiveIntensity: 0.1, side: THREE.DoubleSide })
+    stand.add(slope(len, 9, 1.6, -12, 13.5, seatsLow))
+    const front = new THREE.Mesh(new THREE.BoxGeometry(len, 1.7, 0.6), concrete)
+    front.position.set(0, 0.85, 9.2)
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(len, 2.6, 1), concrete)
+    fascia.position.set(0, 14.8, -12.6)
+    const fasciaStrip = new THREE.Mesh(new THREE.BoxGeometry(len, 0.22, 0.2), stripMat)
+    fasciaStrip.position.set(0, 15.9, -12.05)
+    stand.add(front, fascia, fasciaStrip)
+    stand.add(slope(len, -13, 16.2, -31, 27.5, seatsHigh))
+    const back = new THREE.Mesh(new THREE.BoxGeometry(len, 30, 1), concrete)
+    back.position.set(0, 15, -31.8)
+    stand.add(back)
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(len, 0.5, 38), new THREE.MeshStandardMaterial({ color: '#9fb4ff', roughness: 0.15, metalness: 0.5, transparent: true, opacity: 0.1, depthWrite: false }))
+    roof.position.set(0, 33, -13)
+    roof.rotation.x = -0.06
+    const roofEdge = new THREE.Mesh(new THREE.BoxGeometry(len, 0.7, 0.7), steel)
+    roofEdge.position.set(0, 34.1, 5.8)
+    const roofLight = new THREE.Mesh(new THREE.BoxGeometry(len - 4, 0.18, 0.18), stripMat)
+    roofLight.position.set(0, 33.6, 5.6)
+    stand.add(roof, roofEdge, roofLight)
+    for (let px = -len / 2 + 6; px <= len / 2 - 6; px += 16) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 34, 0.5), steel)
+      post.position.set(px, 17, -31.2)
+      stand.add(post)
     }
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(len, 0.6, 22), new THREE.MeshStandardMaterial({ color: '#9fb4ff', roughness: 0.2, metalness: 0.4, transparent: true, opacity: 0.12, depthWrite: false }))
-    roof.position.set(0, 17, -1)
-    stand.add(roof)
     stand.position.set(x, 0, z)
     stand.rotation.y = rot
     scene.add(stand)
-  }
-  const crowdGeo = new THREE.BufferGeometry()
-  crowdGeo.setAttribute('position', new THREE.Float32BufferAttribute(crowd, 3))
-  crowdGeo.setAttribute('color', new THREE.Float32BufferAttribute(crowdColors, 3))
-  const crowdPts = new THREE.Points(crowdGeo, new THREE.PointsMaterial({ size: 0.7, vertexColors: true, transparent: true, opacity: 0.85 }))
-  scene.add(crowdPts)
+  })
 
   const ledCanvas = document.createElement('canvas')
   ledCanvas.width = 2048
@@ -303,7 +376,7 @@ export function Stadium3D({ players, ticker, height = 560 }: { players: StadiumP
     controls.autoRotateSpeed = 0.35
 
     const from = new THREE.Vector3(-150, 140, -170)
-    const to = new THREE.Vector3(0, 40, 82)
+    const to = new THREE.Vector3(0, 26, 66)
     camera.position.copy(from)
     let t0: number | null = null
     let flying = true
