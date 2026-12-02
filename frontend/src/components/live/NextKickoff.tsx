@@ -6,7 +6,7 @@ import { useLiveMeta } from '@/lib/useLiveMeta'
 
 /** NEXT KICKOFF: the next match of the gameweek with your players in it, inside the next eighteen hours, as a
  * stadium board - both crests, the clock running down, and each of your players in it with his projection. */
-export function NextKickoff() {
+export function NextKickoff({ compact = false }: { compact?: boolean }) {
   const live = useLiveMeta()
   const now = Date.now()
   const next = (live?.upcoming ?? [])
@@ -23,7 +23,7 @@ export function NextKickoff() {
       <div className="pointer-events-none absolute inset-0 opacity-30" style={{ background: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 60px, transparent 60px 120px)' }} />
       <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-[#fff6dc]/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#fff6dc]/10 blur-3xl" />
-      <div className="relative grid items-center gap-6 px-8 py-6 lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div className={`relative grid items-center gap-6 ${compact ? 'px-5 py-5' : 'px-8 py-6 lg:grid-cols-[auto_minmax(0,1fr)]'}`}>
         <div>
           <div className="text-[11px] font-bold uppercase tracking-[0.22em] text-spot">Next kickoff · your players</div>
           <div className="mt-2 flex items-center gap-4">
@@ -36,7 +36,7 @@ export function NextKickoff() {
             {crestUrl(next.away_code) && <img src={crestUrl(next.away_code)!} alt="" className="size-16 drop-shadow-[0_6px_12px_rgba(0,0,0,0.6)]" />}
           </div>
         </div>
-        <div className="flex flex-wrap items-end justify-end gap-3">
+        <div className={`flex flex-wrap items-end gap-3 ${compact ? 'justify-center' : 'justify-end'}`}>
           {players.map((p) => {
             const s = squad.get(p.player_id)
             return (

@@ -81,7 +81,12 @@ function App() {
   const location = useLocation()
   const live = useLiveMeta()
   if (location.pathname === '/tv') {
-    return <Suspense fallback={<div className="fixed inset-0 bg-[#07090d]" />}><TvScreen /></Suspense>
+    return (
+      <>
+        <Suspense fallback={<div className="fixed inset-0 bg-[#07090d]" />}><TvScreen /></Suspense>
+        <GoalTakeover />
+      </>
+    )
   }
   return (
     <SidebarProvider style={{ '--sidebar-width': '13rem' } as CSSProperties}>

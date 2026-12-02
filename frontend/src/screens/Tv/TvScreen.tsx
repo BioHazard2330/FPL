@@ -6,6 +6,7 @@ import { Odometer } from '@/components/ui/Odometer'
 import { Flap } from '@/components/ui/Flap'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
 import { DepartureBoard } from '@/components/live/DepartureBoard'
+import { NextKickoff } from '@/components/live/NextKickoff'
 import { crestUrl, getJson } from '@/lib/api'
 import { useLiveState } from '@/lib/liveStore'
 import { useCrowd } from '@/lib/crowd'
@@ -344,7 +345,10 @@ export function TvScreen() {
               })}
             </div>
           ) : (snap?.upcoming ?? []).length > 0 ? (
-            <DepartureBoard matches={snap!.upcoming!} compact />
+            <div className="space-y-4">
+              <NextKickoff compact />
+              <DepartureBoard matches={snap!.upcoming!} compact />
+            </div>
           ) : (
             <div className="flex h-full items-center justify-center font-display text-3xl font-black uppercase text-paper/30">no matches on</div>
           )}
