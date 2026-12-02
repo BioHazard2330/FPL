@@ -46,7 +46,19 @@ export function ProgrammeIntro() {
         <div className={`prog-cover ${phase === 'open' ? 'prog-cover-open' : ''}`} style={{ width: 'min(46vw, 64vh)' }}>
           {plan.status === 'ready'
             ? <ProgrammeCover plan={plan.data} deadline={live?.gw?.next_deadline_time ?? null} />
-            : <div className="aspect-[1/1.414] w-full bg-[#f3ead6]" />}
+            : (
+              <div className="relative flex aspect-[1/1.414] w-full flex-col justify-between overflow-hidden bg-spot p-[6%] text-ink">
+                <div className="absolute inset-0 opacity-20 [background-image:repeating-linear-gradient(115deg,#000_0_2px,transparent_2px_16px)]" />
+                <div className="relative flex items-stretch">
+                  <span className="bg-ink px-3 font-display text-[clamp(1.6rem,3.4vw,3rem)] font-black leading-none text-spot">FPL</span>
+                  <span className="ml-2 font-display text-[clamp(1.6rem,3.4vw,3rem)] font-black uppercase leading-none">Agent</span>
+                </div>
+                <div className="relative">
+                  <div className="font-display text-[clamp(2.4rem,6vw,5rem)] font-black uppercase leading-[0.85]">The matchday programme</div>
+                  <div className="mt-3 font-display text-[clamp(1rem,1.6vw,1.4rem)] font-black uppercase tracking-[0.2em] opacity-70">{live?.gw?.event ? `GW${live.gw.event}` : ''} · printing…</div>
+                </div>
+              </div>
+            )}
         </div>
       </div>
       <button type="button" onClick={open} className="absolute bottom-8 right-10 font-display text-[13px] font-black uppercase tracking-[0.2em] text-paper/70 hover:text-paper">
