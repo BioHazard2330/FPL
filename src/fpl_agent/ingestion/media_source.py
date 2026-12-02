@@ -52,7 +52,7 @@ VIDEO_CHANNELS = (
     ("youtube_fpl_mate", "FPL Mate", "UCweDAlFm2LnVcOqaFU4_AGA"),
 )
 REDDIT_SOURCE = "reddit_fantasypl"
-REDDIT_URL = "https://www.reddit.com/r/FantasyPL/hot.rss"
+REDDIT_URL = "https://www.reddit.com/r/FantasyPL/hot/.rss"  # "/hot.rss" is a 404; Reddit also rate-limits or blocks unauthenticated feed reads (2026-12-02), which fails soft
 _MAX_PER_FEED = 15
 
 _TRIVIAL_POST = re.compile(r"^(rate my team|daily discussion|gameweek \d+ (discussion|thread)|gw ?\d+ (discussion|thread))", re.I)

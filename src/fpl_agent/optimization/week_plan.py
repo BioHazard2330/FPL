@@ -50,6 +50,7 @@ Assumptions, stated rather than discovered later:
 import json
 import logging
 import sqlite3
+import time
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 
@@ -1796,7 +1797,17 @@ def refresh_week_plan_if_needed(conn: sqlite3.Connection) -> str | None:
     plan = build_week_plan(conn)
     if plan is None:
         return None
-    persist_week_plan(conn, plan)
+    # A minutes-long solve must not be lost to another process holding the write lock past the connection's 30s wait
+    # (2026-12-02: one rebuild died at this line with "database is locked"). Three more tries, 20s apart.
+    for attempt in range(4):
+        try:
+            persist_week_plan(conn, plan)
+            break
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc) or attempt == 3:
+                raise
+            conn.rollback()
+            time.sleep(20)
     try:
         announce_plan_change(conn, stored[0] if stored else None, plan, reason)
     except Exception:
