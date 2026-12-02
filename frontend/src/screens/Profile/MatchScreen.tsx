@@ -2,6 +2,8 @@ import { PlayByPlay } from '@/components/match/PlayByPlay'
 import { Link, useParams } from 'react-router-dom'
 import Chart from 'react-apexcharts'
 import { Masthead } from '@/components/shell/Masthead'
+import { AtmosphereTint } from '@/components/shell/Atmosphere'
+import { clubColors } from '@/lib/clubs'
 import { Skel, SkelMasthead, ScreenError } from '@/components/shell/ScreenStates'
 import { crestUrl, fetchMatchReport } from '@/lib/api'
 import { useFetch } from '@/lib/useFetch'
@@ -332,36 +334,39 @@ export function MatchScreen() {
 
       {p.review && <TheStory review={p.review} />}
 
-      {/* THE SCORELINE */}
-      <div className="border-b border-divider px-10 py-8">
-        <div className="flex items-center justify-center gap-6">
-          <Link to={`/club/${m.home.team_id}`} className="flex flex-1 items-center justify-end gap-3 hover:opacity-80">
-            <span className="truncate font-display text-2xl font-bold text-text">{m.home.name}</span>
-            {homeCrest && <img src={homeCrest} alt="" className="h-12 w-12 shrink-0" />}
+      {/* THE SCORELINE: both clubs' colours meeting at a slant, the crests large, the score at stadium size. */}
+      <AtmosphereTint color={clubColors(m.home.code).accent} />
+      <div className="no-tab relative overflow-hidden !border-0 text-paper" style={{ background: `linear-gradient(105deg, ${clubColors(m.home.code).primary} 0%, color-mix(in srgb, ${clubColors(m.home.code).primary} 55%, #0b0e0c) 48%, color-mix(in srgb, ${clubColors(m.away.code).primary} 55%, #0b0e0c) 52%, ${clubColors(m.away.code).primary} 100%)` }}>
+        <div className="absolute inset-0 opacity-[0.12] [background-image:repeating-linear-gradient(105deg,#fff_0_1px,transparent_1px_12px)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_80%_at_50%_50%,rgba(0,0,0,0.55),transparent_70%)]" />
+        {homeCrest && <img src={homeCrest} alt="" className="pointer-events-none absolute -left-16 top-1/2 size-80 -translate-y-1/2 opacity-[0.12]" />}
+        {awayCrest && <img src={awayCrest} alt="" className="pointer-events-none absolute -right-16 top-1/2 size-80 -translate-y-1/2 opacity-[0.12]" />}
+        <div className="relative flex items-center justify-center gap-8 px-10 py-10">
+          <Link to={`/club/${m.home.team_id}`} className="flex flex-1 items-center justify-end gap-5 transition hover:brightness-110">
+            <span className="truncate text-right font-display text-[clamp(1.8rem,3vw,3rem)] font-black uppercase leading-none [text-shadow:0_4px_20px_rgba(0,0,0,0.5)]">{m.home.name}</span>
+            {homeCrest && <img src={homeCrest} alt="" className="size-24 shrink-0 drop-shadow-[0_10px_18px_rgba(0,0,0,0.6)]" />}
           </Link>
           <div className="shrink-0 text-center">
-            <div className="tabular font-display text-6xl font-bold leading-none text-text">
-              {m.home.score ?? 0}<span className="mx-2 text-text-faint">-</span>{m.away.score ?? 0}
+            <div className="tabular rounded-xl bg-black/45 px-6 py-2 font-display text-[clamp(4rem,7vw,6.5rem)] font-black leading-none ring-1 ring-white/15 backdrop-blur">
+              {m.home.score ?? 0}<span className="mx-3 text-paper/40">–</span>{m.away.score ?? 0}
             </div>
-            <div className="mt-2 flex items-center justify-center gap-1.5">
-              {live && <span className="size-1.5 animate-pulse-live rounded-full bg-alert-red" />}
-              <span className="text-[12px] font-bold text-text-muted">
+            <div className="mt-3 flex items-center justify-center gap-2">
+              {live && <span className="size-2 animate-pulse-live rounded-full bg-alert-red" />}
+              <span className={`rounded px-2 py-0.5 font-display text-[14px] font-black uppercase tracking-[0.12em] ${live ? 'bg-alert-red text-paper' : 'bg-paper text-ink'}`}>
                 {live ? (m.live_minute !== null ? `${m.live_minute}'` : m.status) : 'Full time'}
               </span>
             </div>
+            {(hs?.formation || as?.formation) && (
+              <div className="mt-2 flex items-center justify-center gap-4 font-display text-[13px] font-black text-paper/70">
+                <span>{hs?.formation ?? ''}</span><span className="text-[10px] uppercase tracking-[0.16em] text-paper/40">shape</span><span>{as?.formation ?? ''}</span>
+              </div>
+            )}
           </div>
-          <Link to={`/club/${m.away.team_id}`} className="flex flex-1 items-center gap-3 hover:opacity-80">
-            {awayCrest && <img src={awayCrest} alt="" className="h-12 w-12 shrink-0" />}
-            <span className="truncate font-display text-2xl font-bold text-text">{m.away.name}</span>
+          <Link to={`/club/${m.away.team_id}`} className="flex flex-1 items-center gap-5 transition hover:brightness-110">
+            {awayCrest && <img src={awayCrest} alt="" className="size-24 shrink-0 drop-shadow-[0_10px_18px_rgba(0,0,0,0.6)]" />}
+            <span className="truncate font-display text-[clamp(1.8rem,3vw,3rem)] font-black uppercase leading-none [text-shadow:0_4px_20px_rgba(0,0,0,0.5)]">{m.away.name}</span>
           </Link>
         </div>
-        {(hs?.formation || as?.formation) && (
-          <div className="mt-4 flex items-center justify-center gap-6 text-[13px] font-bold text-text-faint">
-            <span>{hs?.formation ?? ''}</span>
-            <span className="text-text-faint">formation</span>
-            <span>{as?.formation ?? ''}</span>
-          </div>
-        )}
       </div>
 
       <Storylines insights={p.insights} home={m.home.team_id} away={m.away.team_id} />
