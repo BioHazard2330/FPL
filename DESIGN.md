@@ -731,3 +731,11 @@ a hard black offset shadow on a dotted beige ground, the template look of neo-br
   spot, the rest dark glass).
 - **Live by push.** The header, rail and Live read one shared stream (`lib/liveStore.ts`, `/events`), so numbers
   move the moment the poller writes them; change and match events land as wire cards bottom-right (`Wire.tsx`).
+- **Atmosphere and motion (same day, second pass).** A canvas behind every screen draws dust in the floodlight
+  beams and an occasional light sweep (`Atmosphere.tsx`, 30fps cap, stops while hidden). Player, club and match pages
+  tint the stands' floodlights in the club's colour (`AtmosphereTint`). The page under the pointer catches a sheen;
+  bands reveal on a scroll timeline; masthead figures count up (`CountUp`). A starter's goal takes over the screen for
+  four seconds (`GoalTakeover`, also on TV; `fplRehearse(id)` in the console plays one). Any element that pins with
+  `position: fixed` must not sit under an animated transform (the season film is exempted for this reason).
+- **Player cards everywhere a list used to be text:** Market's boards, squad news (availability ring), verdict cards
+  (club colours, score ring, the six lenses as a hexagon), Decide's options, the Try-your-own squad strip.
