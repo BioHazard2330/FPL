@@ -1,5 +1,6 @@
 import { SquadVerdict } from '@/components/verdict/SquadVerdict'
 import { SinceLastVisit } from '@/components/command/SinceLastVisit'
+import { NextKickoff } from '@/components/live/NextKickoff'
 import { CaptainFaceOff } from '@/components/command/CaptainFaceOff'
 import { DeadlineChecklist } from '@/components/command/DeadlineChecklist'
 import { DeskStrip } from '@/components/command/DeskStrip'
@@ -208,6 +209,7 @@ export function CommandScreen() {
     return (
       <div className="data-in">
         <SinceLastVisit />
+        <NextKickoff />
         {live?.gw?.state === 'LIVE' || (live?.active_matches?.length ?? 0) > 0 ? <LiveStrip /> : null}
         <MatchdayHeader plan={plan} />
         <CommandStage plan={plan} />

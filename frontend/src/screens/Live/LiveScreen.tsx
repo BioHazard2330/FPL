@@ -7,6 +7,7 @@ import { LiveCone } from '@/components/live/LiveCone'
 import { MatchCard } from '@/components/live/MatchCentre'
 import { LivePitch } from '@/components/live/LivePitch'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
+import { NextKickoff } from '@/components/live/NextKickoff'
 import { MatchRail } from '@/components/live/MatchRail'
 import { SwingBoard } from '@/components/live/SwingBoard'
 import { useLiveState } from '@/lib/liveStore'
@@ -141,6 +142,7 @@ export function LiveScreen() {
       )}
 
       <Scoreboard p={p} starting={starting} />
+      <NextKickoff />
 
       <ScreenTabs tabs={LIVE_TABS} active={tab} onChange={setTab} />
       {tab === 'eleven' && (

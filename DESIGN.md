@@ -706,3 +706,28 @@ removed or changed, as rules for what comes next:
 ## Signed numbers say what they are (2026-11-27)
 
 The manager: "+0.2, -0.6 ... just doesn't make sense when I see it." A signed figure is never shown bare. It carries its unit and what it is measured against, in words where there is room ("1.1 pts behind the top 10k", "if they score: +2.9 pts gained on the 10k", "1.6 pts more than rolling over 5 gameweeks") and at least "pts" plus a caption where there is not. Helpers in `frontend/src/lib/say.ts` (`vsTop10k`, `aheadWord`, `pts`, `gainVsRoll`).
+
+## Floodlit (2026-12-02) - supersedes the canvas and elevation parts of sections 2 and 4
+
+The manager, after the programme look had been in place a month: "still looks very amateur, all aspects of it".
+What read as amateur was the canvas and the edges, not the paper: every band and chip was a 2px black outline with
+a hard black offset shadow on a dotted beige ground, the template look of neo-brutalist dashboards.
+
+- **The canvas is the ground at night.** `main` is near-black green (`--night` #0B0E0C) with floodlight cones from
+  both stands, the pitch glowing beneath, faint haze and grain (`main::before` drifts the beams). While a match is
+  live (`main.is-live`) the lights brighten and the top takes a red wash. The canvas is fixed; pages scroll over it.
+- **Pages in the light.** Each band is still the programme's paper (`--panel`), now with a 12px corner, a 1px dark
+  edge, the spot rule along its top and real depth (a long soft drop plus a lit inner top edge). Inside pages, every
+  hard offset shadow (`shadow-[Npx_Npx_0...]`) is rendered as soft depth by one rule, and outlined boxes get a 8px
+  corner. Components keep writing their old classes; the frame translates them.
+- **Text on the canvas is floodlight white.** `.bare` children of the frame (mastheads, tab rows, captions) get
+  light `--text`, `--text-muted`, `--text-faint`; any paper, panel or raised block inside them restores the ink
+  values. On the canvas, good and bad tones use the lit variants (#3DDC84, #FF6B55), never pitch-green on black.
+- **Chrome.** The header is a dark glass bar (screen, deadline clock, live stream state, pulse, sync) with the
+  gameweek's fixtures running beneath it on every screen (`MatchStrip`: live ones lit with the minute, your eleven's
+  matches marked with a count). The rail carries the gameweek as a live card (points or projection, rank, a
+  played/live/to-play bar). Screen tabs are a glass segmented control; the active tab is paper with a spot underline.
+- **Masthead.** Kicker in spot, the question at stadium size in white, lead figures as a scoreboard strip (first cell
+  spot, the rest dark glass).
+- **Live by push.** The header, rail and Live read one shared stream (`lib/liveStore.ts`, `/events`), so numbers
+  move the moment the poller writes them; change and match events land as wire cards bottom-right (`Wire.tsx`).
