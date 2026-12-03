@@ -13,6 +13,18 @@ teach` setup still outstanding before the new frontend-design skills are
 usable. No application code changed as part of that pass except two new
 project-local skill files.
 
+## Where things stand (updated 2026-12-03)
+
+Floodlit redesign across every screen (night-stadium canvas, paper pages with depth, glass header with the gameweek's
+fixtures, live rail card; DESIGN.md "Floodlit"), one SSE live store on the client (`lib/liveStore.ts`; polling panels
+refetch on change events), the wire and the goal takeover, The Arena (`/arena`: live 3D stadium with photo players,
+jumbotron, LED scores, live shot flights; `fplRehearse` / `fplRehearseShot` in the console), player cards on Market,
+squad news, verdict (lens hexagon), Decide, Dugout and Try-your-own. Server: listen backlog 256 and an IPv6 loopback
+listener (both were real bugs), presser reads expire at the next kickoff. Daemon: strategic-plan runs no longer stack
+(psutil guard), raw payloads gzipped (973MB to 38MB), WAL checkpointed daily, Reddit feed path fixed (unverified:
+Reddit is blocking this machine), plan persist retries on a lock. Next: watch the Arena's live shot orientation on a
+real match; Reddit feed once unblocked.
+
 ## Where things stand (updated 2026-10-27, late)
 
 Scouting reports on every player (`models/scouting.py`: percentiles within position on chances, chance quality, placement, creation, defensive work, rating, a keeper's goals prevented; style and profile labels; on player pages, transfer cards and Compare), a style-against-opponent lens on the fixture board, the week plan replayed over five past seasons (`fpl plan-replay`: ahead of a single swap and of holding in 5 of 5, +639 and +842), and heavy screens served from snapshots (`live/payload_snapshots.py`). Account: `docs/history/65-...`. Next candidates: test whether the style fit predicts anything once a second season of FotMob shots exists; second-half chips from GW20.
