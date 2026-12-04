@@ -54,6 +54,7 @@ from fpl_agent.monitoring.api.table_payload import build_table_payload
 from fpl_agent.monitoring.api.viewplan_payload import build_view_plan
 from fpl_agent.monitoring.api.weekplan_payload import build_week_plan_payload
 from fpl_agent.monitoring.api.punditcall_payload import build_punditcall_payload
+from fpl_agent.monitoring.api.punditboard_payload import build_punditboard_payload
 from fpl_agent.monitoring.api.supercomputer_payload import build_supercomputer_payload
 from fpl_agent.monitoring.api.dugout_payload import build_dugout_payload
 from fpl_agent.monitoring.api.roles_payload import build_roles_payload
@@ -113,6 +114,7 @@ API_BUILDERS = {
     "gwfixtures": build_gwfixtures_payload,
     "verdicts": build_verdicts_payload,
     "punditcall": build_punditcall_payload,
+    "punditboard": build_punditboard_payload,
     "whatif": build_whatif_payload,
     "viewplan": build_view_plan,
     "squadnews": build_squad_news,

@@ -6,6 +6,7 @@
 // forwards `/api/*` to the real `fpl live-server` process; in prod the
 // built app is served from the same origin as that server.
 import type {
+  PunditBoardPayload,
   ComponentsPayload,
   ReviewPayload,
   PricesPayload,
@@ -144,6 +145,10 @@ export function fetchTablePayload(): Promise<TablePayload> {
 
 export function fetchLiveStory(matchId: number): Promise<{ story: MatchStory; minute: number; provisional: boolean }> {
   return getJson<{ story: MatchStory; minute: number; provisional: boolean }>(`/api/livestory?id=${matchId}`)
+}
+
+export function fetchPunditBoard(): Promise<PunditBoardPayload> {
+  return getJson<PunditBoardPayload>('/api/punditboard')
 }
 
 export function fetchSquadNews(): Promise<SquadNewsPayload> {

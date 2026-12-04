@@ -30,6 +30,7 @@ import { DeadlineWatch } from '@/components/command/DeadlineWatch'
 import { Council } from '@/components/command/Council'
 import { PunditCall } from '@/components/command/PunditCall'
 import { PunditDesk } from '@/components/command/PunditDesk'
+import { PunditBoard } from '@/components/command/PunditBoard'
 import { TenKWeek } from '@/components/command/TenKWeek'
 import { LastReport } from '@/components/command/LastReport'
 import { MatchdayHeader } from '@/components/command/MatchdayHeader'
@@ -219,6 +220,7 @@ export function CommandScreen() {
         {tab === 'week' && (
           <>
             <DeadlineWatch />
+            <PunditBoard />
             <div className="bare"><PunditCall /></div>
             <DecisionSheet plan={plan} chips={p?.bar.chips_available ?? []} />
             <Council />

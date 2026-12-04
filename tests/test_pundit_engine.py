@@ -71,6 +71,34 @@ def test_value_rule_needs_two_cheaper_rivals():
     assert players[1]["approved"]
 
 
+def test_freeze_stores_the_board_for_the_next_deadline(db_conn):
+    import json
+
+    _seed(db_conn)
+    db_conn.execute("INSERT INTO events (id,name,deadline_time,deadline_time_epoch,finished,is_previous,is_current,is_next,updated_at) "
+                    "VALUES (7,'GW7','2026-08-20T10:00:00Z',1,0,0,0,1,'t')")
+    db_conn.commit()
+    assert pe.freeze_for_next(db_conn) == 7
+    stored = json.loads(db_conn.execute("SELECT value FROM app_meta WHERE key='pundit_board_gw7'").fetchone()[0])
+    assert stored["source"] == "deadline" and stored["players"]["1"][1] == 1 and stored["players"]["2"][1] == 0
+
+
+def test_ledger_scores_signed_against_refused(db_conn):
+    import json
+
+    _seed(db_conn)
+    frozen = {"events": [1], "source": "deadline", "players": {"1": [80, 1, 1, "Flying"], "2": [20, 0, 1, "Out of it"]}}
+    db_conn.execute("INSERT INTO app_meta (key, value, updated_at) VALUES ('pundit_board_gw6', ?, 't')", (json.dumps(frozen),))
+    for pid, pm, ap in ((1, 4.0, 9), (2, 4.0, 1)):
+        db_conn.execute("INSERT INTO prediction_outcomes (player_id, event, season, predicted_median, actual_points, predicted_at, model_version) "
+                        "VALUES (?, 6, '2026-27', ?, ?, 't', 'v')", (pid, pm, ap))
+    db_conn.commit()
+    out = pe.ledger(db_conn)
+    week = out["weeks"][0]
+    assert week["signed"]["vs_projection"] == 5.0 and week["refused"]["vs_projection"] == -3.0
+    assert out["total"]["weeks_signed_ahead"] == 1
+
+
 @pytest.mark.parametrize("n,expected", [(1, "1st"), (2, "2nd"), (3, "3rd"), (11, "11th"), (12, "12th"), (21, "21st")])
 def test_ordinal(n, expected):
     assert pe._ordinal(n) == expected

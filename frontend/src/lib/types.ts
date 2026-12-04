@@ -2790,3 +2790,45 @@ export interface PlanChanges {
   standing_bonus: number
   captain: { from: string | null; to: string | null } | null
 }
+
+export interface PunditCard {
+  player_id: number
+  name: string
+  position: 'GKP' | 'DEF' | 'MID' | 'FWD'
+  price: number | null
+  label: 'Flying' | 'Good' | 'Ticking over' | 'Quiet' | 'Out of it' | 'Not playing'
+  score: number | null
+  form: number | null
+  unit: number | null
+  starts: number
+  team_matches: number
+  playing: boolean
+  approved: boolean
+  reasons: string[]
+  photo_code: number | null
+  team_code: number | null
+  team_short: string | null
+  xp: number | null
+  is_captain?: boolean
+}
+
+export interface PunditLedgerGroup {
+  n: number
+  points: number | null
+  vs_projection: number | null
+}
+
+export interface PunditBoardPayload {
+  status: 'ready' | 'empty'
+  events: number[]
+  event: number | null
+  squad: PunditCard[]
+  moves: { event: number; out: PunditCard; into: PunditCard }[]
+  armband: PunditCard[]
+  signings: Record<'GKP' | 'DEF' | 'MID' | 'FWD', PunditCard[]>
+  ledger: {
+    weeks: ({ event: number; source: string } & Record<'signed' | 'refused' | 'not playing', PunditLedgerGroup>)[]
+    total: Record<'signed' | 'refused' | 'not playing', PunditLedgerGroup> & { weeks_signed_ahead: number; weeks: number }
+  }
+  method: string
+}

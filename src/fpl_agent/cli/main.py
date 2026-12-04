@@ -949,6 +949,26 @@ def pundit_board_cmd(position, player_name, top):
                        f"form {j['player']:5.1f}  unit {j['unit']:5.1f}  starts {j['starts']}/{j['team_matches']}")
 
 
+@cli.command("pundit-ledger")
+def pundit_ledger_cmd():
+    """The pundit's signings and refusals each gameweek against what they then scored."""
+    from fpl_agent.models.pundit_engine import backfill_ledger, freeze_for_next, ledger
+
+    conn = get_connection()
+    try:
+        freeze_for_next(conn)
+        backfill_ledger(conn)
+        out = ledger(conn)
+    finally:
+        conn.close()
+    for w in out["weeks"]:
+        parts = "  ".join(f"{g} {w[g]['vs_projection']:+.2f} (n {w[g]['n']})" for g in ("signed", "refused", "not playing") if w[g]["n"])
+        click.echo(f"GW{w['event']:>2} [{w['source']}]  {parts}")
+    t = out["total"]
+    click.echo(f"total vs frozen projection: signed {t['signed']['vs_projection']}, refused {t['refused']['vs_projection']}, "
+               f"not playing {t['not playing']['vs_projection']}; signed ahead of refused in {t['weeks_signed_ahead']} of {t['weeks']} weeks")
+
+
 @cli.command("week-plan-refresh")
 def week_plan_refresh_cmd():
     """Rebuild the stored week plan if anything (a result, a squad change, news, the clock) says it is out of date."""
@@ -2355,6 +2375,14 @@ def _run_scheduled_cycle(gated: bool):
             logger.info("run-scheduled match analyst: %d unreviewed full-time analyses written", auto)
     except Exception:
         logger.exception("run-scheduled match analyst failed - not fatal to the sync itself")
+
+    try:
+        from fpl_agent.models.pundit_engine import backfill_ledger, freeze_for_next
+
+        freeze_for_next(conn)
+        backfill_ledger(conn)
+    except Exception:
+        logger.exception("run-scheduled pundit board freeze failed - not fatal to the sync itself")
 
     try:
         from fpl_agent.ingestion.match_detail import sync_details

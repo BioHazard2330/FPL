@@ -9,9 +9,11 @@ replays it as of any finished gameweek so it can be checked against what approve
 """
 from __future__ import annotations
 
+import json
 import sqlite3
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 
 WINDOW = 6
 DECAY = 0.65
@@ -274,6 +276,87 @@ def _apply_value_rule(players: dict[int, dict]) -> None:
             j["outplayed_by"] = [r["player_id"] for r in rivals[:3]]
             names = ", ".join(f"{r['name']} (£{r['price']}m)" for r in rivals[:3])
             j["reasons"].append(f"outplayed for less by {names}")
+
+
+LEDGER_KEY = "pundit_board_gw{}"
+LEDGER_TOP = 150
+
+
+def _frozen(board: dict, source: str) -> str:
+    rows = {str(p): [j["score"], int(j["approved"]), int(j["playing"]), j["label"]]
+            for p, j in board["players"].items() if j["score"] is not None or j["approved"]}
+    return json.dumps({"events": board["events"], "source": source, "at": datetime.now(timezone.utc).isoformat(), "players": rows})
+
+
+def freeze_for_next(conn: sqlite3.Connection) -> int | None:
+    """Store the board for the next deadline, rewritten every cycle until that deadline passes, after which it stands."""
+    row = conn.execute("SELECT id FROM events WHERE is_next = 1").fetchone()
+    if not row:
+        return None
+    event = row[0]
+    conn.execute(
+        "INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, ?) "
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+        (LEDGER_KEY.format(event), _frozen(build_board(conn), "deadline"), datetime.now(timezone.utc).isoformat()),
+    )
+    conn.commit()
+    return event
+
+
+def backfill_ledger(conn: sqlite3.Connection, first: int = 7) -> list[int]:
+    """Replayed boards for finished gameweeks with none stored (marked source 'replay': prices and flags are today's)."""
+    done = []
+    last = conn.execute("SELECT MAX(event) FROM player_gw_stats").fetchone()[0] or 0
+    for event in range(first, last + 1):
+        key = LEDGER_KEY.format(event)
+        if conn.execute("SELECT 1 FROM app_meta WHERE key = ?", (key,)).fetchone():
+            continue
+        conn.execute("INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, ?)",
+                     (key, _frozen(build_board(conn, upto=event - 1), "replay"), datetime.now(timezone.utc).isoformat()))
+        done.append(event)
+    conn.commit()
+    return done
+
+
+def ledger(conn: sqlite3.Connection) -> dict:
+    """Each frozen board against the settled gameweek: among the top projections that week (players above
+    ENABLER_PRICE), what the pundit's signings and refusals scored against their frozen projections."""
+    season = conn.execute("SELECT MAX(season) FROM prediction_outcomes").fetchone()[0]
+    weeks = []
+    for key, value in conn.execute("SELECT key, value FROM app_meta WHERE key LIKE 'pundit_board_gw%'"):
+        event = int(key.rsplit("gw", 1)[1])
+        frozen = json.loads(value)
+        preds = conn.execute(
+            "SELECT po.player_id, po.predicted_median, po.actual_points FROM prediction_outcomes po "
+            "JOIN player_price_history pr ON pr.player_id = po.player_id AND pr.valid_until IS NULL "
+            "WHERE po.season = ? AND po.event = ? AND po.predicted_median IS NOT NULL AND po.actual_points IS NOT NULL "
+            "AND pr.value_tenths > ? ORDER BY po.predicted_median DESC LIMIT ?",
+            (season, event, int(ENABLER_PRICE * 10), LEDGER_TOP),
+        ).fetchall()
+        if not preds:
+            continue
+        groups = {"signed": [], "refused": [], "not playing": []}
+        for pid, pm, ap in preds:
+            f = frozen["players"].get(str(pid))
+            if not f:
+                continue
+            g = "signed" if f[1] else ("refused" if f[2] else "not playing")
+            groups[g].append((pm, ap))
+        row = {"event": event, "source": frozen.get("source")}
+        for g, v in groups.items():
+            row[g] = {"n": len(v), "points": round(sum(a for _, a in v) / len(v), 2) if v else None,
+                      "vs_projection": round(sum(a - p for p, a in v) / len(v), 2) if v else None}
+        weeks.append(row)
+    weeks.sort(key=lambda r: r["event"])
+    total = {}
+    for g in ("signed", "refused", "not playing"):
+        n = sum(w[g]["n"] for w in weeks)
+        total[g] = {"n": n, "vs_projection": round(sum(w[g]["vs_projection"] * w[g]["n"] for w in weeks if w[g]["n"]) / n, 2) if n else None,
+                    "points": round(sum(w[g]["points"] * w[g]["n"] for w in weeks if w[g]["n"]) / n, 2) if n else None}
+    edge = [w for w in weeks if w["signed"]["n"] and w["refused"]["n"]]
+    total["weeks_signed_ahead"] = sum(1 for w in edge if w["signed"]["vs_projection"] > w["refused"]["vs_projection"])
+    total["weeks"] = len(edge)
+    return {"weeks": weeks, "total": total}
 
 
 def judge(conn: sqlite3.Connection, player_id: int) -> dict | None:
