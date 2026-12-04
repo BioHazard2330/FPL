@@ -124,7 +124,7 @@ from fpl_agent.models.team_strength_dc import fit_dixon_coles, load_matches_for_
 
 MODEL_VERSION = "calibrated-v3"
 # Bumped when a projection input changes without a new model version, so stored plans are rebuilt (week_plan.calibration_id).
-PROJECTION_REVISION = "start-blend-0.7-10"
+PROJECTION_REVISION = "share-prior-11"
 
 _CEILING_GOAL_UPSIDE = 4.0
 _ROTATION_DAMPING_PER_EXTRA_MATCH = 0.9
@@ -758,6 +758,35 @@ _HIERARCHICAL_PRIOR_STAT_COLUMNS = {"goals": "goals_scored", "xa": "expected_ass
 _MIN_MATCHES_FOR_HIERARCHICAL_PRIOR = 4
 CARDS_OWN_PRIOR_STRENGTH = 60
 
+# Past four matches the share of the team's xG / xA used to be this season's alone. Walk-forward on Understat
+# 2022-23 to 2026-27 (2,272 player-cuts after a club's 5th/8th/11th/14th/20th/26th match, players with 900+ minutes
+# at the same club last season, target his xG/xA over the club's next five), blending last season's per-90 share at
+# k matches against this season's n: goals share, this season alone 0.3085, k 3 0.2692, k 10 0.2855; defenders alone
+# best at k 10 (0.1474 -> 0.1126), midfielders and forwards at 3. xA share best at 5 everywhere (0.2068 -> 0.1688).
+# Better than this season alone in 2026-27 too (goals 0.2393 -> 0.1880 at k 5). Found when Gabriel's 13-match share
+# (0.113) doubled five seasons of 0.047-0.059 and drove repeated buy calls (2026-12-04).
+SHARE_PRIOR_MATCHES_GOALS = {"GKP": 10.0, "DEF": 10.0, "MID": 3.0, "FWD": 3.0}
+SHARE_PRIOR_MATCHES_ASSISTS = 5.0
+_SHARE_PRIOR_MIN_MINUTES = 900
+
+
+def _same_club_share_per90(
+    conn: sqlite3.Connection, player_id: int, market_team_id: int, season: str, share_fn,
+) -> float | None:
+    before = prior_season(season) if season else None
+    if not before:
+        return None
+    rows = conn.execute(
+        "SELECT market_team_id, SUM(minutes) AS m FROM player_match_stats_history WHERE player_id=? AND season=? "
+        "GROUP BY market_team_id", (player_id, before),
+    ).fetchall()
+    if len(rows) != 1 or rows[0]["market_team_id"] != market_team_id or (rows[0]["m"] or 0) < _SHARE_PRIOR_MIN_MINUTES:
+        return None
+    fraction = _historical_minutes_fraction(conn, player_id, market_team_id, before, None)
+    if fraction <= 0:
+        return None
+    return min(share_fn(conn, player_id, market_team_id, before, as_of_date=None) / fraction, 1.0)
+
 
 def _cards_toward_own_record(conn: sqlite3.Connection, player_id: int, season: str | None, current):
     """Booking rate: this season's yellows shrunk toward his own last-season rate (itself shrunk toward the position
@@ -1015,6 +1044,11 @@ def _player_match_rates(
                 / (current_matches + PRIOR_STRENGTH_MATCHES),
                 1.0,
             )
+        else:
+            own = _same_club_share_per90(conn, player_id, team_market_id, season, player_share_of_team_xg)
+            if own is not None:
+                k = SHARE_PRIOR_MATCHES_GOALS.get(position, PRIOR_STRENGTH_MATCHES)
+                share_per90 = min((current_matches * share_per90 + k * own) / (current_matches + k), 1.0)
 
         # Real counterpart to the goals-share block above (2026-09-13, "make
         # the optimizer smarter" pass) - identical real hierarchical-share
@@ -1053,6 +1087,11 @@ def _player_match_rates(
                 / (current_matches + PRIOR_STRENGTH_MATCHES),
                 1.0,
             )
+        else:
+            own = _same_club_share_per90(conn, player_id, team_market_id, season, player_share_of_team_assists)
+            if own is not None:
+                k = SHARE_PRIOR_MATCHES_ASSISTS
+                assist_share_per90 = min((current_matches * assist_share_per90 + k * own) / (current_matches + k), 1.0)
         goals_source = "understat"
     else:
         # player_match_stats_history has zero rows for this player+season - a real,

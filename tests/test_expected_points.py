@@ -1277,6 +1277,41 @@ def test_hierarchical_share_prior_blends_when_team_unchanged(db_conn):
     assert prior_share > 0
 
 
+def _seed_share_seasons(db_conn, cur_share_xg=0.5, prior_matches=12):
+    season, arsenal, _ = _seed_two_team_world(db_conn, with_player_stats=False)
+    for i in range(prior_matches):
+        _insert_match_stat(db_conn, "2025-26", f"p{i}", 1, arsenal, f"2025-09-{i + 1:02d}", xg=0.1)
+        _insert_match_stat(db_conn, "2025-26", f"p{i}", None, arsenal, f"2025-09-{i + 1:02d}", xg=0.9)
+    for i in range(6):
+        _insert_match_stat(db_conn, season, f"c{i}", 1, arsenal, f"2026-08-{i + 10:02d}", xg=cur_share_xg)
+        _insert_match_stat(db_conn, season, f"c{i}", None, arsenal, f"2026-08-{i + 10:02d}", xg=1.0 - cur_share_xg)
+    return season, arsenal
+
+
+def test_same_club_share_per90_reads_last_season(db_conn):
+    from fpl_agent.models.expected_points import _same_club_share_per90
+    from fpl_agent.models.player_regression import player_share_of_team_xg
+
+    season, arsenal = _seed_share_seasons(db_conn)
+    assert _same_club_share_per90(db_conn, 1, arsenal, season, player_share_of_team_xg) == pytest.approx(0.1)
+
+
+def test_same_club_share_per90_needs_900_minutes(db_conn):
+    from fpl_agent.models.expected_points import _same_club_share_per90
+    from fpl_agent.models.player_regression import player_share_of_team_xg
+
+    season, arsenal = _seed_share_seasons(db_conn, prior_matches=9)
+    assert _same_club_share_per90(db_conn, 1, arsenal, season, player_share_of_team_xg) is None
+
+
+def test_a_hot_current_share_is_pulled_toward_last_season_after_four_matches(db_conn):
+    from fpl_agent.models.expected_points import _player_match_rates
+
+    _seed_share_seasons(db_conn, cur_share_xg=0.5)
+    rates = _player_match_rates(db_conn, 1)
+    assert 0.1 < rates["player_share_per90"] < 0.5
+
+
 def test_hierarchical_share_prior_none_when_player_changed_teams(db_conn):
     """A real transfer since last season - last season's real share was
     against a DIFFERENT club's total xG, meaningless carried over. Must
