@@ -100,14 +100,15 @@ def _ordinal_minutes(start: int, end: int) -> str:
 
 
 def dedupe_events(events: list[dict]) -> tuple[list[dict], int]:
-    """FotMob lists some substitutions twice, a minute apart. Keep the first."""
+    """FotMob lists some substitutions twice, a minute apart, and some goals twice in the same minute. Keep the first."""
     kept: list[dict] = []
     seen: dict[tuple, int] = {}
     dropped = 0
+    window = {"Substitution": 2, "Goal": 0}
     for e in sorted(events, key=lambda e: (e["minute"] or 0, e.get("id") or 0)):
         key = (e["type"], e["team_id"], _norm(e["description"]))
         last = seen.get(key)
-        if e["type"] == "Substitution" and last is not None and (e["minute"] or 0) - last <= 2:
+        if e["type"] in window and last is not None and (e["minute"] or 0) - last <= window[e["type"]]:
             dropped += 1
             continue
         seen[key] = e["minute"] or 0
@@ -567,7 +568,7 @@ def _uncertainties(ctx: dict, dropped: int) -> str:
     if own:
         parts.append(f"{len(own)} own goal(s) count in the score and carry no xG.")
     if dropped:
-        parts.append(f"{dropped} duplicate substitution event(s) were counted once.")
+        parts.append(f"{dropped} duplicate goal or substitution event(s) were counted once.")
     ts = ctx.get("team_state_xg") or {}
     diffs = [f"{ctx['names'][tid]} {_fmt(ctx['metrics'][side]['xg'])} against FotMob's team figure {_fmt(ts[tid])}" for side, tid in ctx["sides"].items()
              if ts.get(tid) is not None and abs(ts[tid] - ctx["metrics"][side]["xg"]) >= 0.15]

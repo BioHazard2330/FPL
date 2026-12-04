@@ -84,6 +84,25 @@ def test_duplicate_substitutions_a_minute_apart_count_once():
     assert dropped == 1 and [e["id"] for e in kept] == [1, 3]
 
 
+def test_a_goal_listed_twice_in_the_same_minute_counts_once():
+    events = [
+        _event(21, "Goal", AWAY, 13, "Goal - Muniz (assist by Robinson)", eid=1),
+        _event(21, "Goal", AWAY, 13, "Goal - Muniz (assist by Robinson)", eid=2),
+        _event(60, "Goal", HOME, 3, "Goal - Bergvall", eid=3),
+    ]
+    kept, dropped = dedupe_events(events)
+    assert dropped == 1 and [e["id"] for e in kept] == [1, 3]
+
+
+def test_two_goals_by_one_player_minutes_apart_both_count():
+    events = [
+        _event(21, "Goal", AWAY, 13, "Goal - Muniz", eid=1),
+        _event(23, "Goal", AWAY, 13, "Goal - Muniz", eid=2),
+    ]
+    kept, dropped = dedupe_events(events)
+    assert dropped == 0 and len(kept) == 2
+
+
 def test_an_own_goal_is_credited_to_the_other_side_and_carries_no_shot():
     events = [_event(4, "Goal", HOME, 13, "Goal - Stopper")]
     inputs = {"match": _match(1, 0), "shots": [_shot(4, AWAY, 13, None, outcome="Goal", x=3.0)], "events": events,
