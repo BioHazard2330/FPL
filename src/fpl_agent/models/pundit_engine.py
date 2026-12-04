@@ -3,8 +3,9 @@ functioning the most, only then the math"). Every player is judged on his last s
 against his position (points, chances, box presence, defensive work, bonus points), and his club's relevant unit over the
 same matches against the other nineteen (the defence for keepers and defenders, the attack for midfielders and
 forwards). A player is a buy only when he is playing, playing well, and his unit is working; the week plan's solver then
-chooses among those players only (`week_plan.eye_gates`). A judgement, not a fitted model: every week it is scored
-against what the approved and refused players then scored.
+chooses among those players only (`week_plan.eye_gates`). A judgement, not a fitted model; `build_board(upto=N)`
+replays it as of any finished gameweek so it can be checked against what approved and refused players then scored
+(no stored weekly ledger yet).
 """
 from __future__ import annotations
 
