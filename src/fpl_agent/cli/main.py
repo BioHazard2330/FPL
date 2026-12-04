@@ -918,6 +918,37 @@ def signal_reliability_cmd():
         click.echo(f"  {m['label']:<42} r={r} {ci:<16} n={m['n']:<6} {m['verdict']:<10} {m['source']}")
 
 
+@cli.command("pundit-board")
+@click.option("--position", type=click.Choice(["GKP", "DEF", "MID", "FWD"]), default=None)
+@click.option("--player", "player_name", default=None, help="one player's read by web name")
+@click.option("--top", default=12, show_default=True)
+def pundit_board_cmd(position, player_name, top):
+    """The pundit's first look: how each player is doing and how his team is functioning, and who he would sign."""
+    from fpl_agent.models.pundit_engine import build_board
+
+    conn = get_connection()
+    try:
+        board = build_board(conn)
+    finally:
+        conn.close()
+    players = list(board["players"].values())
+    click.echo(f"last {len(board['events'])} gameweeks: GW{board['events'][0]}-{board['events'][-1]}, newest weighted most")
+    if player_name:
+        for j in (p for p in players if p["name"].lower() == player_name.lower()):
+            verdict = "would sign" if j["approved"] else "would not sign"
+            click.echo(f"{j['name']} {j['position']} £{j['price']}m  {j['label']} ({j['score']})  {verdict}")
+            for r in j["reasons"]:
+                click.echo(f"  - {r}")
+        return
+    for pos in [position] if position else ["GKP", "DEF", "MID", "FWD"]:
+        group = sorted((p for p in players if p["position"] == pos and p["score"] is not None), key=lambda p: -p["score"])
+        click.echo(f"\n{pos}")
+        for j in group[:top]:
+            mark = "sign" if j["approved"] else "no  "
+            click.echo(f"  {mark} {j['name']:<16} £{j['price'] or 0:<5} {j['label']:<13} {j['score']:5.1f}  "
+                       f"form {j['player']:5.1f}  unit {j['unit']:5.1f}  starts {j['starts']}/{j['team_matches']}")
+
+
 @cli.command("week-plan-refresh")
 def week_plan_refresh_cmd():
     """Rebuild the stored week plan if anything (a result, a squad change, news, the clock) says it is out of date."""

@@ -455,6 +455,24 @@ def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: l
         if p not in squad and v["label"] in ("Weak", "Avoid"):
             buy[p] = EYE_PENALTY
 
+    # The pundit's first look (models/pundit_engine, 2026-12-04, user: "look at how a player is actually doing + how the
+    # team is functioning first, only then the math"): only a player who is starting, playing well over his last six
+    # gameweeks (newest weighted most) in a unit that is working, and not outplayed for much less in his position, may
+    # be bought; the solver chooses among those. Replayed GW7-13 on the top 150 projections a week: approved players beat
+    # their frozen projection by +0.17, those refused on form, team or value fell 0.25 short, non-starters 0.73.
+    # An owned player Flying and starting is held at twice the eye gate; one Quiet or worse loses protection.
+    try:
+        from fpl_agent.models.pundit_engine import buy_blocks, squad_reads
+
+        for p in buy_blocks(conn, [c.player_id for c in pool], squad):
+            buy[p] = max(buy.get(p, 0.0), MANAGER_BLOCK)
+        keep, release = squad_reads(conn, squad)
+        for p in keep:
+            sell[p] = max(sell.get(p, 0.0), 2 * EYE_PENALTY)
+        for p in release - keep:
+            sell.pop(p, None)
+    except Exception:
+        _logger.exception("pundit engine failed - the other gates stand")
     # The manager's own eye (models/eye_journal) overrides the read: rated +1 or better protects, -1 or worse unprotects
     # an owned player and gates a target.
     try:
@@ -1490,6 +1508,22 @@ def build_week_plan(
             f"SELECT id, web_name FROM players WHERE id IN ({','.join('?' * len(in_force))})", [v[0] for v in in_force])}
         notes.append("Pundit views applied: " + "; ".join(f"{names_v.get(pid, pid)} x{f:g} GW{s}-{e}" for pid, s, e, f in in_force)
                      + ("" if view_trust == 1.0 else f" (halved: past views have not helped)") + ".")
+    try:
+        from fpl_agent.models.pundit_engine import judge, squad_reads
+
+        def _read(pid: int) -> str:
+            j = judge(conn, pid)
+            return f"{j['name']} ({j['label']}: {'; '.join(j['reasons'])})" if j else str(pid)
+
+        road_pairs = [(w["event"], m["out_id"], m["in_id"]) for w in (road_ahead or {}).get("weeks", [])
+                      for m in w.get("moves", []) if w["event"] != event and m.get("out_id") and m.get("in_id")]
+        for ev, o, i in [(event, o, i) for o, i in chosen_pairs] + road_pairs:
+            notes.append(f"Pundit, GW{ev}: in {_read(i)}; out {_read(o)}.")
+        keep_p, release_p = squad_reads(conn, squad_ids)
+        if release_p:
+            notes.append("Pundit would let go: " + ", ".join(_read(p) for p in sorted(release_p)) + ".")
+    except Exception:
+        _logger.exception("pundit notes failed - the plan itself is unaffected")
     for joint in selection.joints:
         names = {r["id"]: r["web_name"] for r in conn.execute(
             f"SELECT id, web_name FROM players WHERE id IN ({','.join('?' * (2 * len(joint['moves'])))})",
