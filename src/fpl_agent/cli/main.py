@@ -3807,6 +3807,7 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
     tracked_squad_ids = resolve_tracked_squad_ids(conn)
     stop_at = time.monotonic() + max_hours * 3600
     consecutive_failures = 0
+    fotmob_retry_at = 0.0
     pre_kickoff_interval = max(interval * 4, 60)
     max_backoff_seconds = 120
 
@@ -3870,7 +3871,12 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
             # transition specifically (never every tick a match stays live),
             # so this stays exactly as rare/cheap as the FULL_TIME case.
             any_new_live_transition = False
-            for row in rows:
+            # A refusing FotMob is backed off on its own (2026-12-05): the loop, and with it the live snapshot of FPL's
+            # points, bonus and rank, keeps its pace; only the FotMob calls wait.
+            fotmob_skipped = time.monotonic() < fotmob_retry_at
+            if fotmob_skipped:
+                any_failure = True
+            for row in ([] if fotmob_skipped else rows):
                 if not row["kickoff_utc"]:
                     continue
                 try:
@@ -3908,6 +3914,18 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
                         "(async enhancement only, does not block recommendations) - "
                         "run `fpl analysis-queue` in a Claude Code session to process it."
                     )
+
+            # FotMob refusing (2026-12-05, HTTP 401): status, score and minute from FPL's own fixtures for any match whose
+            # FotMob read has gone stale, so live views still know what is in play.
+            if any_failure:
+                try:
+                    from fpl_agent.ingestion.fpl_live_fixtures import apply_fpl_fixture_state
+
+                    if apply_fpl_fixture_state(conn):
+                        any_live = any_live or conn.execute(
+                            "SELECT 1 FROM match_intelligence WHERE status IN ('LIVE','HALFTIME')").fetchone() is not None
+                except Exception as e:
+                    click.echo(f"live-match-poll: FPL fixture fallback failed this tick ({e}) - continuing", err=True)
 
             # Real gap found + fixed 2026-08-22, tonight's-matches pass: this
             # loop already re-syncs live match data every `interval` seconds,
@@ -3999,10 +4017,11 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
             except Exception as e:
                 click.echo(f"live-match-poll: live snapshot write failed this tick ({e}) - continuing", err=True)
 
-            consecutive_failures = consecutive_failures + 1 if any_failure else 0
-            if consecutive_failures:
-                sleep_for = min(interval * (2 ** min(consecutive_failures, 4)), max_backoff_seconds)
-            elif any_live:
+            if not fotmob_skipped:
+                consecutive_failures = consecutive_failures + 1 if any_failure else 0
+                if consecutive_failures:
+                    fotmob_retry_at = time.monotonic() + min(interval * (2 ** min(consecutive_failures, 4)), max_backoff_seconds)
+            if any_live:
                 sleep_for = interval
             else:
                 sleep_for = pre_kickoff_interval
