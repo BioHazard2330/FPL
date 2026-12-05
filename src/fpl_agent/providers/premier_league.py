@@ -252,7 +252,34 @@ class PremierLeagueProvider:
             momentum = _get(f"/v1/matches/{pl_id}/momentum")
         except Exception:
             momentum = {}
+        url = pitch_url(momentum)
+        if url:
+            store_pitch_url(self._conn, match_id, url)
         return translate(match, stats, momentum, events, lineups, match_id, home, away, _espn_shots(day, home, away))
+
+
+PITCH_KEY = "pitch_url_{}"
+
+
+def pitch_url(momentum: dict) -> str | None:
+    """FotMob's public animated pitch (the same page Live and Matchday TV embed) addressed by Opta's match, competition
+    and season ids, which the Premier League's feed carries; FotMob's own match API is no longer needed to find it."""
+    info = (momentum or {}).get("matchInfo") or {}
+    mid = info.get("id")
+    comp = (info.get("competition") or {}).get("id")
+    season = (info.get("tournamentCalendar") or {}).get("id")
+    if not (mid and comp and season):
+        return None
+    return f"https://pub.fotmob.com/prod/news/api/law?matchid={mid}&competition={comp}&season={season}&version=v4w"
+
+
+def store_pitch_url(conn: sqlite3.Connection, match_id: str, url: str) -> None:
+    conn.execute(
+        "INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, datetime('now')) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        (PITCH_KEY.format(match_id), url),
+    )
+    conn.commit()
 
 
 def _espn_shots(day: date_cls, home: str, away: str) -> dict:

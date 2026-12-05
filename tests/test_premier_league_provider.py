@@ -64,6 +64,14 @@ def test_lineups_minutes_goals_and_shots_from_espn_names():
     assert states["Unused Sub"].minutes == 0
 
 
+def test_pitch_url_from_opta_ids():
+    from fpl_agent.providers.premier_league import pitch_url
+
+    info = {"matchInfo": {"id": "abc", "competition": {"id": "comp"}, "tournamentCalendar": {"id": "season"}}}
+    assert pitch_url(info) == "https://pub.fotmob.com/prod/news/api/law?matchid=abc&competition=comp&season=season&version=v4w"
+    assert pitch_url({"matchInfo": {"id": "abc"}}) is None
+
+
 def test_momentum_rescaled_home_positive():
     points = parse_momentum(_payload())
     assert [(p.minute, p.value) for p in points] == [(10, 100), (11, -50)]

@@ -152,8 +152,56 @@ def match_live(match_id: str, now: float | None = None, fetch=None) -> dict | No
         return hit[1]
     try:
         state = parse_live_state((fetch or fetch_match_details)(match_id))
+        if state.get("pitch_url"):
+            _remember_pitch(match_id, state["pitch_url"])
     except (FotMobFetchError, AttributeError, TypeError, KeyError) as exc:
         _logger.info("live state for %s unavailable: %s", match_id, exc)
-        state = hit[1] if hit is not None else None
+        state = hit[1] if hit is not None and hit[1] else None
+    if state is None or not state.get("pitch_url"):
+        # FotMob's match API refuses unsigned requests since 2026-12-02 and an in-memory copy dies with the server: the
+        # pitch URL is kept in the database (from FotMob when it answered, or built from the Premier League feed's Opta
+        # ids) and the match state read from the stored match.
+        state = _stored_live_state(match_id) or state
     _LIVE_STATE[match_id] = (now, state)
     return state
+
+
+def _remember_pitch(match_id: str, url: str) -> None:
+    try:
+        from fpl_agent.database.connection import get_connection
+        from fpl_agent.providers.premier_league import store_pitch_url
+
+        conn = get_connection()
+        try:
+            store_pitch_url(conn, match_id, url)
+        finally:
+            conn.close()
+    except Exception:
+        _logger.exception("could not store the pitch url for %s", match_id)
+
+
+def _stored_live_state(match_id: str) -> dict | None:
+    from fpl_agent.database.connection import get_connection
+    from fpl_agent.providers.premier_league import PITCH_KEY
+
+    conn = get_connection()
+    try:
+        url = conn.execute("SELECT value FROM app_meta WHERE key = ?", (PITCH_KEY.format(match_id),)).fetchone()
+        mi = conn.execute(
+            "SELECT mi.status, mi.home_score, mi.away_score, mi.live_minute, th.name, ta.name FROM match_intelligence mi "
+            "JOIN teams th ON th.id = mi.home_team_id JOIN teams ta ON ta.id = mi.away_team_id WHERE mi.fotmob_match_id = ?",
+            (match_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+    if mi is None:
+        return None
+    status = mi[0]
+    started = status in ("LIVE", "HALFTIME", "FULL_TIME")
+    finished = status == "FULL_TIME"
+    return {
+        "pitch_url": url[0] if url and started and not finished else None,
+        "score": [mi[1], mi[2]], "names": [mi[4], mi[5]],
+        "minute": re.sub(r"[^0-9+]", "", mi[3] or "") or None,
+        "started": started, "finished": finished,
+    }
