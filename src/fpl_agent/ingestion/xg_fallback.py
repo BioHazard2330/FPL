@@ -31,6 +31,24 @@ def fotmob_scales(conn: sqlite3.Connection, season: str) -> tuple[float, float]:
     return min(hi, max(lo, r["ux"] / r["fx"])), min(hi, max(lo, r["ua"] / r["fa"]))
 
 
+def fpl_scales(conn: sqlite3.Connection, season: str) -> tuple[float, float]:
+    """(xG, xA) factors from FPL's own per-gameweek xG to Understat, on single-match gameweeks both cover. Used for matches
+    read from ESPN (2026-12-05), whose player xG is FPL's."""
+    r = conn.execute(
+        "SELECT COUNT(*) AS n, SUM(u.xg) AS ux, SUM(g.xg) AS fx, SUM(u.xa) AS ua, SUM(g.xa) AS fa FROM player_gw_stats g "
+        "JOIN events e ON e.id = g.event "
+        "JOIN (SELECT player_id, match_date, SUM(xg) AS xg, SUM(xa) AS xa FROM player_match_stats_history "
+        f"      WHERE season = ? AND understat_match_id NOT LIKE '{PREFIX}%' GROUP BY player_id, match_date) u "
+        "  ON u.player_id = g.player_id AND u.match_date >= substr(e.deadline_time, 1, 10) "
+        "  AND u.match_date < (SELECT substr(MIN(e2.deadline_time), 1, 10) FROM events e2 WHERE e2.id > e.id) "
+        "WHERE g.season = ? AND g.fixtures = 1 AND g.minutes > 0", (season, season),
+    ).fetchone()
+    if not r["n"] or r["n"] < MIN_OVERLAP or not r["fx"] or not r["fa"]:
+        return 1.0, 1.0
+    lo, hi = SCALE_BOUNDS
+    return min(hi, max(lo, r["ux"] / r["fx"])), min(hi, max(lo, r["ua"] / r["fa"]))
+
+
 def _market_teams(conn: sqlite3.Connection, season: str) -> dict[int, int]:
     """FPL club to the id the history table uses for it, from who has played for whom."""
     return {r["team_id"]: r["market_team_id"] for r in conn.execute(
@@ -46,14 +64,20 @@ def fill_from_fotmob(conn: sqlite3.Connection, season: str) -> dict:
     ).fetchone()["d"]
     if last is None:
         return {"matches": 0, "rows": 0}
-    xg_scale, xa_scale = fotmob_scales(conn, season)
+    fotmob_scale = fotmob_scales(conn, season)
+    fpl_scale = None
     teams = _market_teams(conn, season)
     now = datetime.now(timezone.utc).isoformat()
     matches = rows = 0
     for m in conn.execute(
-        "SELECT id, fotmob_match_id, substr(kickoff_utc, 1, 10) AS day FROM match_intelligence WHERE status = 'FULL_TIME' AND substr(kickoff_utc, 1, 10) > ?",
+        "SELECT id, fotmob_match_id, source, substr(kickoff_utc, 1, 10) AS day FROM match_intelligence WHERE status = 'FULL_TIME' AND substr(kickoff_utc, 1, 10) > ?",
         (last,),
     ).fetchall():
+        if (m["source"] or "fotmob") == "espn":
+            fpl_scale = fpl_scale or fpl_scales(conn, season)
+            xg_scale, xa_scale = fpl_scale
+        else:
+            xg_scale, xa_scale = fotmob_scale
         match_key = f"{PREFIX}{m['fotmob_match_id']}"
         if conn.execute("SELECT 1 FROM player_match_stats_history WHERE understat_match_id = ? LIMIT 1", (match_key,)).fetchone():
             continue
@@ -77,7 +101,8 @@ def fill_from_fotmob(conn: sqlite3.Connection, season: str) -> dict:
             matches += 1
             rows += wrote
     conn.commit()
-    return {"matches": matches, "rows": rows, "xg_scale": round(xg_scale, 3), "xa_scale": round(xa_scale, 3)}
+    return {"matches": matches, "rows": rows, "fotmob_scale": [round(x, 3) for x in fotmob_scale],
+            "fpl_scale": [round(x, 3) for x in fpl_scale] if fpl_scale else None}
 
 
 def clear_provisional(conn: sqlite3.Connection, season: str) -> int:

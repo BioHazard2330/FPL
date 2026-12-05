@@ -292,6 +292,7 @@ def sync_match(
     from fpl_agent.providers.football import FotMobProvider
 
     provider = provider or FotMobProvider()
+    source = getattr(provider, "source_name", _SOURCE_NAME)
     try:
         fotmob_match_id = provider.find_match(day, home_team_name, away_team_name)
         if fotmob_match_id is None:
@@ -300,10 +301,10 @@ def sync_match(
             )
         payload = provider.fetch_match_details(fotmob_match_id)
     except FotMobFetchError as exc:
-        update_source_health(conn, _SOURCE_NAME, success=False, error=str(exc))
+        update_source_health(conn, source, success=False, error=str(exc))
         raise
 
-    raw_path = save_raw(f"{_SOURCE_NAME}_match_{fotmob_match_id}", payload)
+    raw_path = save_raw(f"{source}_match_{fotmob_match_id}", payload)
 
     prior_status_row = conn.execute(
         "SELECT status FROM match_intelligence WHERE fotmob_match_id=?", (fotmob_match_id,)
@@ -332,10 +333,10 @@ def sync_match(
         "home_team_id=excluded.home_team_id, away_team_id=excluded.away_team_id, status=excluded.status, "
         "home_score=excluded.home_score, away_score=excluded.away_score, retrieved_at=excluded.retrieved_at, "
         "raw_source_reference=excluded.raw_source_reference, live_minute=excluded.live_minute, "
-        "lineup_type=excluded.lineup_type",
+        "lineup_type=excluded.lineup_type, source=excluded.source",
         (match.fotmob_match_id, fpl_fixture_id, match.competition, match.kickoff_utc,
          home_fpl_team_id, away_fpl_team_id, match.status, match.home_score, match.away_score,
-         _SOURCE_NAME, now, "high", str(raw_path), match.live_minute, match.lineup_type),
+         source, now, "high", str(raw_path), match.live_minute, match.lineup_type),
     )
     match_id = conn.execute(
         "SELECT id FROM match_intelligence WHERE fotmob_match_id=?", (fotmob_match_id,)
@@ -359,7 +360,7 @@ def sync_match(
         _event_bus.publish(Event(
             event_type=EventType.MATCH_FINISHED, entity="match", entity_id=match_id, occurred_at=now,
             payload={"match_id": match_id, "home_score": match.home_score, "away_score": match.away_score},
-            source=_SOURCE_NAME,
+            source=source,
         ))
     else:
         # Real bug found + fixed while writing this milestone's own
@@ -375,7 +376,7 @@ def sync_match(
         if transition_type is not None:
             _event_bus.publish(Event(
                 event_type=transition_type, entity="match", entity_id=match_id,
-                occurred_at=now, payload={"match_id": match_id, "live_minute": match.live_minute}, source=_SOURCE_NAME,
+                occurred_at=now, payload={"match_id": match_id, "live_minute": match.live_minute}, source=source,
             ))
 
     team_name_to_fpl_id = {match.home_team_name: home_fpl_team_id, match.away_team_name: away_fpl_team_id}
@@ -411,7 +412,7 @@ def sync_match(
             (match_id, player_id, ps.fotmob_player_id, fpl_team_id, int(ps.started), ps.minutes, ps.position,
              ps.rating, ps.goals, ps.assists, ps.shots, ps.key_passes, ps.xg, ps.xa, ps.touches_box,
              ps.substituted_on_minute, ps.substituted_off_minute, ps.penalty_shots, ps.penalty_goals,
-             _SOURCE_NAME, now, "medium"),
+             source, now, "medium"),
         )
 
     if player_states:
@@ -471,7 +472,7 @@ def sync_match(
             (match_id, fpl_team_id, ts.formation, ts.possession_pct, ts.shots, ts.shots_on_target, ts.xg,
              ts.corners, ts.big_chances, ts.big_chances_missed, ts.touches_opp_box, ts.accurate_passes,
              ts.pass_accuracy_pct, ts.tackles, ts.interceptions, ts.blocks, ts.clearances, ts.duels_won,
-             ts.yellow_cards, ts.red_cards, ts.distance_covered_m, ts.sprints, _SOURCE_NAME, now, "medium"),
+             ts.yellow_cards, ts.red_cards, ts.distance_covered_m, ts.sprints, source, now, "medium"),
         )
 
     # Real live match-feed incidents (goals/cards/subs/shots) - separate
@@ -507,7 +508,7 @@ def sync_match(
         # table (migration 0025) - reused here, not a second definition.
         already_known = conn.execute(
             "SELECT 1 FROM match_events WHERE match_id=? AND source=? AND source_event_id=?",
-            (match_id, _SOURCE_NAME, me.source_event_id),
+            (match_id, source, me.source_event_id),
         ).fetchone() is not None
         conn.execute(
             "INSERT INTO match_events "
@@ -516,7 +517,7 @@ def sync_match(
             "ON CONFLICT(match_id, source, source_event_id) DO UPDATE SET "
             "minute=excluded.minute, event_type=excluded.event_type, team_id=excluded.team_id, player_id=excluded.player_id, "
             "description=excluded.description, retrieved_at=excluded.retrieved_at",
-            (match_id, _SOURCE_NAME, me.source_event_id, me.minute, me.event_type,
+            (match_id, source, me.source_event_id, me.minute, me.event_type,
              event_team_id, event_player_id, me.description, now),
         )
         if already_known:
@@ -533,11 +534,11 @@ def sync_match(
             if assist_player_id is not None:
                 _event_bus.publish(Event(
                     event_type=EventType.ASSIST, entity="player", entity_id=assist_player_id, occurred_at=now,
-                    payload={"match_id": match_id, "minute": me.minute, "team_id": event_team_id}, source=_SOURCE_NAME,
+                    payload={"match_id": match_id, "minute": me.minute, "team_id": event_team_id}, source=source,
                 ))
         _event_bus.publish(Event(
             event_type=bus_type, entity="player", entity_id=event_player_id, occurred_at=now,
-            payload=payload_extra, source=_SOURCE_NAME,
+            payload=payload_extra, source=source,
         ))
 
     # Real per-minute momentum + per-shot x/y/xG storage (2026-08-29, "live
@@ -549,7 +550,7 @@ def sync_match(
         conn.execute(
             "INSERT OR REPLACE INTO match_momentum (match_id, minute, value, source, retrieved_at) "
             "VALUES (?,?,?,?,?)",
-            (match_id, mp.minute, mp.value, _SOURCE_NAME, now),
+            (match_id, mp.minute, mp.value, source, now),
         )
     for shot in parse_shot_map(payload):
         # Real team-id resolution via the same fotmob_player_id crosswalk
@@ -577,7 +578,7 @@ def sync_match(
             (match_id, shot.fotmob_shot_id, shot_team_id, shot_player_id, shot.fotmob_player_id, shot.player_name,
              shot.minute, shot.x, shot.y, shot.xg, int(shot.is_on_target) if shot.is_on_target is not None else None,
              shot.outcome, shot.shot_type, shot.situation, shot.period, shot.xgot, shot.goal_crossed_y,
-             shot.goal_crossed_z, _SOURCE_NAME, now),
+             shot.goal_crossed_z, source, now),
         )
 
     # Real storylines + editorial review (2026-09-10) - both confirmed live
@@ -612,7 +613,7 @@ def sync_match(
             "team_id=excluded.team_id, player_id=excluded.player_id, priority=excluded.priority, "
             "text=excluded.text, color=excluded.color, retrieved_at=excluded.retrieved_at",
             (match_id, insight.fotmob_insight_key, insight_team_id, insight_player_id, insight.priority,
-             insight.text, insight.color, _SOURCE_NAME, now),
+             insight.text, insight.color, source, now),
         )
 
     for review in parse_reviews(payload):
@@ -624,11 +625,11 @@ def sync_match(
             "image_url=excluded.image_url, content_url=excluded.content_url, published_at=excluded.published_at, "
             "retrieved_at=excluded.retrieved_at",
             (match_id, review.kind, review.fotmob_review_id, review.title, review.description,
-             review.image_url, review.content_url, review.published_at, _SOURCE_NAME, now),
+             review.image_url, review.content_url, review.published_at, source, now),
         )
 
     conn.commit()
-    update_source_health(conn, _SOURCE_NAME, success=True, error=None)
+    update_source_health(conn, source, success=True, error=None)
 
     result = {
         "match_id": match_id,

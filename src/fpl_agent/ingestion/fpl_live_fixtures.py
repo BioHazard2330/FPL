@@ -50,7 +50,7 @@ def recover_after_outage(conn: sqlite3.Connection, limit: int = 4, now: datetime
     now = now or datetime.now(timezone.utc)
     since = (now - timedelta(days=RECOVER_DAYS)).isoformat()
     rows = conn.execute(
-        "SELECT mi.id, mi.kickoff_utc, mi.retrieved_at, ht.name AS home_name, at.name AS away_name FROM match_intelligence mi "
+        "SELECT mi.id, mi.kickoff_utc, mi.retrieved_at, mi.source, ht.name AS home_name, at.name AS away_name FROM match_intelligence mi "
         "JOIN teams ht ON ht.id = mi.home_team_id JOIN teams at ON at.id = mi.away_team_id "
         "WHERE mi.status = 'FULL_TIME' AND mi.kickoff_utc >= ? ORDER BY mi.kickoff_utc DESC", (since,),
     ).fetchall()
@@ -61,17 +61,29 @@ def recover_after_outage(conn: sqlite3.Connection, limit: int = 4, now: datetime
             read = datetime.fromisoformat(r["retrieved_at"].replace("Z", "+00:00")) if r["retrieved_at"] else None
         except ValueError:
             continue
-        if read is None or read < kickoff + timedelta(minutes=FULL_READ_MINUTES):
+        if read is None or read < kickoff + timedelta(minutes=FULL_READ_MINUTES) or (r["source"] or "fotmob") != "fotmob":
             due.append((r, kickoff))
-    out = {"due": len(due), "recovered": 0, "refused": False}
+    out = {"due": len(due), "recovered": 0, "refused": False, "espn": 0}
     squad = resolve_tracked_squad_ids(conn) if due else None
+    fotmob_ok = True
     for r, kickoff in due[:limit]:
+        if fotmob_ok:
+            try:
+                sync_match(conn, r["home_name"], r["away_name"], kickoff.date(), squad)
+                out["recovered"] += 1
+                continue
+            except FotMobFetchError:
+                out["refused"] = True
+                fotmob_ok = False
+        if (r["source"] or "fotmob") == "espn":
+            continue
+        from fpl_agent.providers.espn import EspnProvider
+
         try:
-            sync_match(conn, r["home_name"], r["away_name"], kickoff.date(), squad)
-            out["recovered"] += 1
+            sync_match(conn, r["home_name"], r["away_name"], kickoff.date(), squad, provider=EspnProvider(conn))
+            out["espn"] += 1
         except FotMobFetchError:
-            out["refused"] = True
-            break
+            continue
     return out
 
 

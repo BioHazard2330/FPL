@@ -54,14 +54,15 @@ def test_recovery_retries_a_match_finished_without_a_full_time_read(db_conn, mon
     _seed(db_conn, "2026-12-05T12:27:00+00:00", status="FULL_TIME")
     calls = []
 
-    def refuse(conn, home, away, day, squad=None):
+    def refuse(conn, home, away, day, squad=None, provider=None):
         calls.append((home, away, day))
         raise FotMobFetchError("401")
 
     monkeypatch.setattr("fpl_agent.ingestion.fotmob_source.sync_match", refuse)
     monkeypatch.setattr("fpl_agent.ingestion.my_team.resolve_tracked_squad_ids", lambda conn: set())
     out = flf.recover_after_outage(db_conn, now=NOW)
-    assert out == {"due": 1, "recovered": 0, "refused": True} and calls[0][:2] == ("Alpha", "Beta")
+    assert out["due"] == 1 and out["recovered"] == 0 and out["refused"] is True and calls[0][:2] == ("Alpha", "Beta")
+    assert len(calls) == 2  # FotMob refused, then the same match through ESPN (also refused here)
 
 
 def test_recovery_skips_a_match_read_after_full_time(db_conn):

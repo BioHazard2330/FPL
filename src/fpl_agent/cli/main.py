@@ -3,7 +3,7 @@ import subprocess
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import click
@@ -3888,24 +3888,54 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
             # A match already in play keeps the live pace whether or not FotMob answers this tick.
             if any(r["prior_status"] in ("LIVE", "HALFTIME") for r in rows):
                 any_live = True
-            for row in ([] if fotmob_skipped else rows):
+            from fpl_agent.providers.espn import EspnProvider, fill_xg_from_fpl
+
+            espn = EspnProvider(conn)
+
+            def _from_espn(row, kickoff):
+                # ESPN stands in while FotMob refuses (2026-12-05), from 90 minutes before kickoff.
+                if datetime.now(timezone.utc) < kickoff - timedelta(minutes=90):
+                    return None
+                try:
+                    res = sync_match(conn, row["home_name"], row["away_name"], kickoff.date(), tracked_squad_ids, provider=espn)
+                except FotMobFetchError as e:
+                    click.echo(f"live-match-poll: {row['home_name']} v {row['away_name']} - ESPN failed too ({e})", err=True)
+                    return None
+                try:
+                    fill_xg_from_fpl(conn, res["match_id"], maybe_fetch_live_payload(conn))
+                except Exception as e:
+                    click.echo(f"live-match-poll: FPL xG fill failed ({e}) - continuing", err=True)
+                return res
+
+            for row in rows:
                 if not row["kickoff_utc"]:
                     continue
                 try:
                     kickoff = datetime.fromisoformat(row["kickoff_utc"].replace("Z", "+00:00"))
                 except ValueError:
                     continue
+                fotmob_error = None
                 try:
-                    result = sync_match(conn, row["home_name"], row["away_name"], kickoff.date(), tracked_squad_ids)
+                    if fotmob_skipped:
+                        result = _from_espn(row, kickoff)
+                        if result is None:
+                            continue
+                    else:
+                        result = sync_match(conn, row["home_name"], row["away_name"], kickoff.date(), tracked_squad_ids)
                 except FotMobFetchError as e:
                     any_failure = True
+                    fotmob_error = str(e)
+                    result = _from_espn(row, kickoff)
+                    if result is not None:
+                        click.echo(f"live-match-poll: {row['home_name']} v {row['away_name']} - FotMob refused, read from ESPN")
+                if result is None and not fotmob_skipped:
                     last_success_row = conn.execute(
                         "SELECT last_success FROM source_health WHERE source_name='fotmob'"
                     ).fetchone()
                     last_success = last_success_row["last_success"] if last_success_row else None
                     click.echo(
                         f"live-match-poll: {row['home_name']} v {row['away_name']} - Live data delayed "
-                        f"({e}) - last known state kept, last real update {last_success or 'unknown'}", err=True,
+                        f"({fotmob_error}) - last known state kept, last real update {last_success or 'unknown'}", err=True,
                     )
                     continue
                 if result["status"] in ("LIVE", "HALFTIME"):

@@ -37,6 +37,12 @@ def _isolated_live_poll_lock(tmp_path, monkeypatch):
     monkeypatch.setattr(process_lock_mod, "DEFAULT_LOCK_PATH", tmp_path / "live_poll.lock")
     monkeypatch.setattr(main_mod, "DATA_DIR", tmp_path)
 
+    # The ESPN stand-in (2026-12-05) must never reach the network from a test.
+    def no_network(url):
+        raise FotMobFetchError("espn disabled in tests")
+
+    monkeypatch.setattr("fpl_agent.providers.espn._get", no_network)
+
 
 def _live_payload(minute=17, home_score=0, away_score=0):
     payload = copy.deepcopy(_DETAILS_PAYLOAD)

@@ -85,7 +85,9 @@ def picks_synced(conn, now):
     if not past:
         return True, "season not started"
     have = conn.execute("SELECT MAX(event) AS e FROM my_team_picks").fetchone()["e"]
-    return have == max(past), f"your picks are synced to GW{have}, last deadline GW{max(past)}"
+    # Synced ahead of the grace window is fine (2026-12-05: GW14's picks were in an hour after the deadline and the
+    # check, which only counts a deadline as due six hours after it, called that a failure).
+    return (have or 0) >= max(past), f"your picks are synced to GW{have}, last deadline due GW{max(past)}"
 
 
 def gameweek_stats(conn, now):
@@ -130,17 +132,23 @@ def fotmob_up(conn, now):
 
     lo = (now - timedelta(days=RECOVER_DAYS)).isoformat()
     rows = conn.execute(
-        "SELECT kickoff_utc, retrieved_at FROM match_intelligence WHERE status = 'FULL_TIME' AND kickoff_utc >= ?", (lo,),
+        "SELECT kickoff_utc, retrieved_at, source FROM match_intelligence WHERE status = 'FULL_TIME' AND kickoff_utc >= ?", (lo,),
     ).fetchall()
-    missing = 0
+    missing = espn = 0
     for r in rows:
         k, read = _parse(r["kickoff_utc"]), _parse(r["retrieved_at"])
-        if k is not None and (read is None or read < k + timedelta(minutes=FULL_READ_MINUTES)):
+        if (r["source"] or "fotmob") == "espn":
+            espn += 1
+        elif k is not None and (read is None or read < k + timedelta(minutes=FULL_READ_MINUTES)):
             missing += 1
-    if missing == 0:
+    if missing == 0 and espn == 0:
         return True, "FotMob answering: every finished match has its full-time read"
-    return False, (f"FotMob is refusing: {missing} finished match(es) without line-ups, shots or stats; scores and minutes "
-                   "come from FPL until it answers")
+    parts = []
+    if espn:
+        parts.append(f"{espn} finished match(es) read from ESPN (line-ups, events, team stats; no shot map, xG from FPL)")
+    if missing:
+        parts.append(f"{missing} with no full-time read at all (score and minute from FPL)")
+    return False, "FotMob is refusing: " + "; ".join(parts) + ". Retried every cycle."
 
 
 def match_detail(conn, now):
@@ -170,7 +178,7 @@ def ownership_sample(conn, now):
     if not past:
         return True, "season not started"
     got = conn.execute("SELECT MAX(event) AS e FROM player_sample_ownership_history").fetchone()["e"]
-    return got == max(past), f"top-10k ownership sampled to GW{got}, last deadline GW{max(past)}"
+    return (got or 0) >= max(past), f"top-10k ownership sampled to GW{got}, last deadline due GW{max(past)}"
 
 
 def backup_recent(conn, now):
