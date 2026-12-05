@@ -148,10 +148,11 @@ def detect_cup_events(conn: sqlite3.Connection, watched_ids: set[int], squad_ids
 
 
 def sync_midweek(conn: sqlite3.Connection, watched_ids: set[int], squad_ids: set[int], now: datetime | None = None, fetch=None) -> dict:
-    """Reads every due cup or European match and raises the events. `fetch(match_id) -> payload` defaults to FotMob."""
-    from fpl_agent.ingestion.fotmob_source import fetch_match_details
+    """Reads every due cup or European match and raises the events. `fetch(match_id) -> payload` defaults to FotMob, with
+    ESPN standing in when FotMob refuses (2026-12-05)."""
+    from fpl_agent.providers.espn import cup_fetch
 
-    fetch = fetch or fetch_match_details
+    fetch = fetch or cup_fetch(conn)
     now = now or datetime.now(timezone.utc)
     read, players, failed = 0, 0, 0
     for fx in due_matches(conn, now):
@@ -213,9 +214,9 @@ def midweek_block(conn: sqlite3.Connection, player_ids: set[int], now: datetime 
 def backfill_cups(conn: sqlite3.Connection, days: int = 75, limit: int = 60, fetch=None) -> dict:
     """Reads finished cup and European matches older than the watch window (to `days` back) that were never read, so
     the workload view carries the whole run of a club's matches. No events are raised for them."""
-    from fpl_agent.ingestion.fotmob_source import fetch_match_details
+    from fpl_agent.providers.espn import cup_fetch
 
-    fetch = fetch or fetch_match_details
+    fetch = fetch or cup_fetch(conn)
     now = datetime.now(timezone.utc)
     lo = (now - timedelta(days=days)).isoformat()
     hi = (now - timedelta(hours=3)).isoformat()

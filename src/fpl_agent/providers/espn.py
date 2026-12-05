@@ -243,6 +243,107 @@ class EspnProvider:
         return translate(_get(f"{BASE}/summary?event={event_id}"), match_id, home, away)
 
 
+CUP_LEAGUES = ("uefa.champions", "uefa.europa", "uefa.europa.conf", "eng.fa", "eng.league_cup")
+CUP_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/{league}"
+
+
+def cup_fetch(conn: sqlite3.Connection):
+    """`fetch(match_id)` for the midweek watch: FotMob first, else the same tie on ESPN's cup and European scoreboards,
+    in FotMob's shape (line-ups, substitution minutes, goals, assists). ESPN carries no absence list, so a player left
+    out reads as not in the squad rather than as injured."""
+    from fpl_agent.ingestion.fotmob_source import FotMobFetchError, fetch_match_details
+    from fpl_agent.ingestion.market_identity import normalize_common_team_name as norm
+
+    def fetch(match_id: str) -> dict:
+        try:
+            return fetch_match_details(match_id)
+        except FotMobFetchError:
+            pass
+        fx = conn.execute(
+            "SELECT f.*, t.name AS club FROM team_other_competition_fixtures f JOIN teams t ON t.id = f.team_id "
+            "WHERE f.fotmob_match_id = ? LIMIT 1", (match_id,),
+        ).fetchone()
+        if fx is None or not fx["kickoff_utc"]:
+            raise FotMobFetchError(f"no fixture row for {match_id}")
+        day = fx["kickoff_utc"][:10].replace("-", "")
+        club = norm(fx["club"])
+        for league in CUP_LEAGUES:
+            try:
+                sb = _get(f"{CUP_BASE.format(league=league)}/scoreboard?dates={day}")
+            except FotMobFetchError:
+                continue
+            for e in sb.get("events") or []:
+                comp = (e.get("competitions") or [{}])[0]
+                sides = {c.get("homeAway"): ((c.get("team") or {}).get("displayName") or "") for c in comp.get("competitors") or []}
+                if club not in (norm(sides.get("home", "")), norm(sides.get("away", ""))):
+                    continue
+                summary = _get(f"{CUP_BASE.format(league=league)}/summary?event={e.get('id')}")
+                home = fx["club"] if norm(sides.get("home", "")) == club else sides.get("home", "")
+                away = fx["club"] if norm(sides.get("away", "")) == club else sides.get("away", "")
+                return translate(summary, match_id, home, away)
+        raise FotMobFetchError(f"tie {match_id} not found on ESPN")
+
+    return fetch
+
+
+COMPETITION_NAME = {"uefa.champions": "Champions League", "uefa.europa": "Europa League",
+                    "uefa.europa.conf": "Conference League", "eng.fa": "FA Cup", "eng.league_cup": "EFL Cup"}
+
+
+def sync_cup_fixtures(conn: sqlite3.Connection, days_back: int = 2, days_ahead: int = 21) -> int:
+    """Premier League clubs' cup and European ties from ESPN's scoreboards into `team_other_competition_fixtures`
+    (2026-12-05: FotMob's team fixture lists refuse). A tie already stored for that club on that day is left alone;
+    new ones are keyed `espn:<event id>`."""
+    from datetime import datetime, timedelta, timezone
+
+    from fpl_agent.ingestion.market_identity import normalize_common_team_name as norm
+
+    clubs = {norm(r[1]): r[0] for r in conn.execute("SELECT id, name FROM teams")}
+    now = datetime.now(timezone.utc)
+    written = 0
+    # ESPN's football scoreboards take one date at a time, not a range.
+    days = [(now + timedelta(days=d)).strftime("%Y%m%d") for d in range(-days_back, days_ahead + 1)]
+    boards = []
+    for league in CUP_LEAGUES:
+        for day in days:
+            try:
+                boards.append((league, _get(f"{CUP_BASE.format(league=league)}/scoreboard?dates={day}")))
+            except Exception:
+                continue
+    for league, sb in boards:
+        for e in sb.get("events") or []:
+            comp = (e.get("competitions") or [{}])[0]
+            sides = {c.get("homeAway"): c for c in comp.get("competitors") or []}
+            kind = ((e.get("status") or {}).get("type") or {})
+            for side, c in sides.items():
+                team_id = clubs.get(norm(((c.get("team") or {}).get("displayName")) or ""))
+                if team_id is None:
+                    continue
+                other = sides.get("away" if side == "home" else "home") or {}
+                day = (e.get("date") or "")[:10]
+                if conn.execute("SELECT 1 FROM team_other_competition_fixtures WHERE team_id = ? AND substr(kickoff_utc, 1, 10) = ?",
+                                (team_id, day)).fetchone():
+                    continue
+                score = {s: _int_or_none((sides.get(s) or {}).get("score")) for s in ("home", "away")}
+                conn.execute(
+                    "INSERT OR IGNORE INTO team_other_competition_fixtures (team_id, fotmob_match_id, competition, opponent_name, "
+                    "is_home, kickoff_utc, finished, home_score, away_score, source, retrieved_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (team_id, f"espn:{e.get('id')}", COMPETITION_NAME.get(league, league), (other.get("team") or {}).get("displayName"),
+                     int(side == "home"), (e.get("date") or "").replace("Z", ":00.000Z") if len(e.get("date") or "") == 17 else e.get("date"),
+                     int(bool(kind.get("completed"))), score["home"], score["away"], "espn", now.isoformat()),
+                )
+                written += 1
+    conn.commit()
+    return written
+
+
+def _int_or_none(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
 def commentary_for(day: date_cls, home_team_name: str, away_team_name: str) -> list[dict]:
     """ESPN's written commentary for a Premier League match, oldest first: [{minute, type, text}]; [] when not found."""
     from fpl_agent.ingestion.market_identity import normalize_common_team_name as norm

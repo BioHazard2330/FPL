@@ -125,8 +125,19 @@ def sync_details(conn: sqlite3.Connection, limit: int = 40, pause: float = 0.4) 
         try:
             rows = parse(fetch_match_details(str(m["fotmob_match_id"])))
         except Exception:
-            logger.warning("match detail fetch failed for %s", m["fotmob_match_id"], exc_info=True)
-            failed += 1
+            # FotMob refuses unsigned requests since 2026-12-02: slots and minutes from the Premier League's feed.
+            try:
+                from fpl_agent.providers.premier_league import store_role_details
+
+                stored = store_role_details(conn, m["id"])
+            except Exception:
+                logger.warning("match detail fetch failed for %s", m["fotmob_match_id"], exc_info=True)
+                stored = 0
+            if stored:
+                players += stored
+                done += 1
+            else:
+                failed += 1
             continue
         if rows:
             players += store(conn, m["id"], rows)

@@ -195,6 +195,16 @@ def sync_all_teams_other_competition_fixtures(conn: sqlite3.Connection, force: b
         except CrossCompetitionFetchError:
             failed += 1
 
+    espn = 0
+    if failed:
+        # FotMob's team fixture lists refuse since 2026-12-02: ESPN's cup and European scoreboards add new ties.
+        try:
+            from fpl_agent.providers.espn import sync_cup_fixtures
+
+            espn = sync_cup_fixtures(conn)
+        except Exception:
+            espn = 0
+
     no_fotmob_id = conn.execute("SELECT COUNT(*) c FROM teams WHERE fotmob_id IS NULL").fetchone()["c"]
     now = datetime.now(timezone.utc).isoformat()
     conn.execute(
@@ -203,4 +213,4 @@ def sync_all_teams_other_competition_fixtures(conn: sqlite3.Connection, force: b
         (now, now),
     )
     conn.commit()
-    return {"skipped": False, "reason": reason, "synced": synced, "failed": failed, "no_fotmob_id": no_fotmob_id}
+    return {"skipped": False, "reason": reason, "synced": synced, "failed": failed, "no_fotmob_id": no_fotmob_id, "espn": espn}

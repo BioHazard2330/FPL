@@ -258,6 +258,93 @@ class PremierLeagueProvider:
         return translate(match, stats, momentum, events, lineups, match_id, home, away, _espn_shots(day, home, away))
 
 
+SIDE_Y = {"left": 0.12, "left/centre": 0.32, "centre/left": 0.32, "centre": 0.5, "centre/right": 0.68, "right/centre": 0.68, "right": 0.88}
+
+
+def store_role_details(conn: sqlite3.Connection, match_row_id: int) -> int:
+    """Role-engine rows (`player_match_detail`) for a finished match read from this feed: each starter on the formation
+    grid (depth from his formation row, width from Opta's position side), with the minutes, goals, assists, shots and FPL
+    xG/xA the sync stored. FotMob's passing and defensive counts are not in it; `roles.player_roles` reads each rate only
+    over matches that carry it. Player ids are stored negative so they never meet FotMob's."""
+    import json as _json
+    from datetime import datetime, timezone
+
+    from fpl_agent.ingestion.match_detail import role_for
+
+    mi = conn.execute(
+        "SELECT mi.kickoff_utc, h.name, a.name FROM match_intelligence mi JOIN teams h ON h.id = mi.home_team_id "
+        "JOIN teams a ON a.id = mi.away_team_id WHERE mi.id = ?", (match_row_id,),
+    ).fetchone()
+    if mi is None or not mi[0]:
+        return 0
+    prov = PremierLeagueProvider(conn)
+    fid = prov.find_match(date_cls.fromisoformat(mi[0][:10]), mi[1], mi[2])
+    if fid is None:
+        return 0
+    pl_id = prov._events[fid][0]
+    lineups = _get(f"/v3/matches/{pl_id}/lineups")
+    try:
+        momentum = _get(f"/v1/matches/{pl_id}/momentum")
+    except Exception:
+        momentum = {}
+    side_of = {str(p.get("opPlayerId")): (p.get("positionSide") or "").lower()
+               for t in ((momentum.get("liveData") or {}).get("lineUp") or []) for p in t.get("player") or []}
+    now = datetime.now(timezone.utc).isoformat()
+    n = 0
+    for key in ("home_team", "away_team"):
+        team = lineups.get(key) or {}
+        form = team.get("formation") or {}
+        rows = form.get("lineup") or []
+        back_line = len(rows[1]) if len(rows) > 1 else 4
+        grid = {}
+        for depth, row in enumerate(rows):
+            x = 0.1 if depth == 0 else 0.25 + 0.62 * (depth - 1) / max(1, len(rows) - 2)
+            for i, pid in enumerate(row):
+                y = SIDE_Y.get(side_of.get(str(pid), ""), (i + 1) / (len(row) + 1))
+                grid[str(pid)] = (round(x, 3), round(y, 3))
+        for p in team.get("players") or []:
+            pid = str(p.get("id"))
+            st = conn.execute(
+                "SELECT player_id, team_id, minutes, goals, assists, shots, xg, xa FROM player_match_state "
+                "WHERE match_id = ? AND fotmob_player_id = ?", (match_row_id, f"pl:{pid}"),
+            ).fetchone()
+            if st is None:
+                continue
+            x, y = grid.get(pid, (None, None))
+            stats = {k: v for k, v in (("minutes_played", st[2]), ("goals", st[3]), ("assists", st[4]), ("total_shots", st[5]),
+                                       ("expected_goals", st[6]), ("expected_assists", st[7])) if v is not None}
+            conn.execute(
+                "INSERT INTO player_match_detail (match_id, fotmob_player_id, player_id, team_id, started, role, line_x, line_y, formation, "
+                "stats_json, retrieved_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(match_id, fotmob_player_id) DO UPDATE SET "
+                "player_id=excluded.player_id, team_id=excluded.team_id, started=excluded.started, role=excluded.role, line_x=excluded.line_x, "
+                "line_y=excluded.line_y, formation=excluded.formation, stats_json=excluded.stats_json, retrieved_at=excluded.retrieved_at",
+                (match_row_id, -int(pid), st[0], st[1], int(pid in grid), role_for(x, y, back_line) if pid in grid else None, x, y,
+                 form.get("formation"), _json.dumps(stats), now),
+            )
+            n += 1
+    conn.commit()
+    return n
+
+
+def referee_for(conn: sqlite3.Connection, day: date_cls, home: str, away: str) -> str | None:
+    """The appointed main referee from the Premier League's officials list for the match, once named."""
+    prov = PremierLeagueProvider(conn)
+    fid = prov.find_match(day, home, away)
+    if fid is None:
+        return None
+    data = _get(f"/v1/matches/{prov._events[fid][0]}/officials")
+    items = data if isinstance(data, list) else (data.get("matchOfficials") or data.get("officials") or data.get("data") or [])
+    for o in items or []:
+        role = (o.get("type") or o.get("role") or "").lower()
+        if role != "referee":
+            continue
+        person = o.get("official") or o
+        name = person.get("name") or " ".join(x for x in (person.get("firstName"), person.get("lastName")) if x)
+        if name:
+            return name.strip()
+    return None
+
+
 PITCH_KEY = "pitch_url_{}"
 
 

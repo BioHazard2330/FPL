@@ -77,8 +77,15 @@ def sync_workload(conn: sqlite3.Connection, limit: int = PER_CYCLE, fetch=None) 
         try:
             rows = parse_physical(fetch(mid))
         except Exception as e:
-            _logger.warning("workload: match %s failed: %s", mid, e)
-            failed += 1
+            # FotMob refuses since 2026-12-02 and no other open feed carries a player's distance, sprints or top speed:
+            # keep the minutes load complete from the line-ups a stand-in feed already stored (physical figures empty).
+            n = _minutes_only(conn, mid, comp, kick, at)
+            if n:
+                read += 1
+                stored += n
+            else:
+                _logger.warning("workload: match %s failed: %s", mid, e)
+                failed += 1
             continue
         n = 0
         for r in rows:
@@ -102,6 +109,24 @@ def sync_workload(conn: sqlite3.Connection, limit: int = PER_CYCLE, fetch=None) 
         stored += n
     conn.commit()
     return {"matches": read, "players": stored, "failed": failed, "pending": max(0, len(_due_matches(conn)))}
+
+
+def _minutes_only(conn: sqlite3.Connection, mid: str, comp: str, kick: str | None, at: str) -> int:
+    rows = conn.execute(
+        "SELECT s.player_id, s.minutes FROM player_match_state s JOIN match_intelligence mi ON mi.id = s.match_id "
+        "WHERE mi.fotmob_match_id = ? AND mi.source != 'fotmob' AND s.player_id IS NOT NULL AND COALESCE(s.minutes, 0) > 0", (mid,),
+    ).fetchall() or conn.execute(
+        "SELECT player_id, minutes FROM cup_appearance WHERE fotmob_match_id = ? AND player_id IS NOT NULL AND COALESCE(minutes, 0) > 0", (mid,),
+    ).fetchall()
+    for pid, minutes in rows:
+        conn.execute(
+            "INSERT OR REPLACE INTO player_physical (fotmob_match_id, player_id, competition, kickoff_utc, minutes, distance_m, running_m, "
+            "sprint_m, sprints, top_speed, touches, touches_box, retrieved_at) VALUES (?,?,?,?,?,NULL,NULL,NULL,NULL,NULL,NULL,NULL,?)",
+            (mid, pid, comp, kick, minutes, at),
+        )
+    if rows:
+        conn.execute("INSERT OR REPLACE INTO physical_match_read (fotmob_match_id, players, retrieved_at) VALUES (?, ?, ?)", (mid, len(rows), at))
+    return len(rows)
 
 
 def workload_block(conn: sqlite3.Connection, player_ids: list[int], now: datetime | None = None) -> list[dict]:

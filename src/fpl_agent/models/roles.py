@@ -57,12 +57,20 @@ def player_roles(conn: sqlite3.Connection, player_ids: list[int]) -> dict[int, d
             if last[0] == last[1] and earlier.get(last[0], 0) == 0:
                 change = {"from": earlier.most_common(1)[0][0], "to": last[0]}
         per90 = {}
+        # A match read from a stand-in feed (2026-12-05: the Premier League's, while FotMob refuses) carries the slot and
+        # minutes but not FotMob's passing or defensive counts: each rate is over the minutes of matches that carry it.
+        full = [r for r in rows if "clearances" in r["stats"] or "interceptions" in r["stats"]]
+        full_mins = sum(float(r["stats"].get("minutes_played") or 0) for r in full)
         if mins >= 90:
             for k in PROFILE:
-                per90[k] = round(sum(float(r["stats"].get(k) or 0) for r in rows) * 90 / mins, 2)
-            per90["cbit"] = round(sum(_cbit(r["stats"]) for r in rows) * 90 / mins, 2)
+                have = [r for r in rows if k in r["stats"]]
+                k_mins = sum(float(r["stats"].get("minutes_played") or 0) for r in have)
+                if k_mins >= 90:
+                    per90[k] = round(sum(float(r["stats"].get(k) or 0) for r in have) * 90 / k_mins, 2)
+            if full_mins >= 90:
+                per90["cbit"] = round(sum(_cbit(r["stats"]) for r in full) * 90 / full_mins, 2)
         threshold, extra = (10, False) if pos.get(pid) == "DEF" else (12, True)
-        played = [r for r in rows if float(r["stats"].get("minutes_played") or 0) >= 60]
+        played = [r for r in full if float(r["stats"].get("minutes_played") or 0) >= 60]
         hits = sum(1 for r in played if _cbit(r["stats"]) + (float(r["stats"].get("recoveries") or 0) if extra else 0) >= threshold)
         out[pid] = {
             "player_id": pid, "usual": usual, "roles": dict(roles), "last": [_slot(r["role"], r["y"]) for r in starts[-3:]], "change": change,

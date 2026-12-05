@@ -92,6 +92,21 @@ def _store_venue(conn: sqlite3.Connection, team_id: int, cond: dict, at: str) ->
     )
 
 
+def _stand_in_conditions(conn: sqlite3.Connection, r, kick: datetime) -> dict | None:
+    venue = conn.execute("SELECT stadium, city, lat, lon, capacity FROM team_venue WHERE team_id = ?", (r["team_h"],)).fetchone()
+    if venue is None:
+        return None
+    referee = None
+    try:
+        from fpl_agent.providers.premier_league import referee_for
+
+        referee = referee_for(conn, kick.date(), r["home"], r["away"])
+    except Exception as e:
+        _logger.info("premier league officials unavailable for fixture %s: %s", r["id"], e)
+    return {"stadium": venue[0], "city": venue[1], "lat": venue[2], "lon": venue[3], "capacity": venue[4], "referee": referee,
+            "ref_matches": None, "ref_yellows_pm": None, "ref_yellows_avg": None, "ref_reds": None, "ref_penalties": None, "ref_fouls_pm": None}
+
+
 def sync_conditions(conn: sqlite3.Connection, force: bool = False, details=None, listing=None, forecast=None) -> dict:
     if not _due(conn, force):
         return {"status": "fresh"}
@@ -125,9 +140,14 @@ def sync_conditions(conn: sqlite3.Connection, force: bool = False, details=None,
                 continue
             cond = parse_conditions(details(mid))
         except Exception as e:
-            _logger.warning("conditions for fixture %s failed: %s", r["id"], e)
-            failed += 1
-            continue
+            # FotMob refuses since 2026-12-02: the ground from the stored home venue, the referee from the Premier
+            # League's officials list (his career figures were FotMob's and stay empty), the weather as before.
+            cond = _stand_in_conditions(conn, r, kick)
+            if cond is None:
+                _logger.warning("conditions for fixture %s failed: %s", r["id"], e)
+                failed += 1
+                continue
+            mid = mid or f"fpl:{r['id']}"
         wx = forecast(cond["lat"], cond["lon"], kick) if cond.get("lat") is not None else None
         cols = {**cond, **(wx or {}), "fotmob_match_id": mid, "forecast_at": at if wx else None, "retrieved_at": at}
         conn.execute(
