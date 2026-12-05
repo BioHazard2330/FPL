@@ -89,6 +89,12 @@ def test_a_fotmob_failure_is_counted_not_raised(db_conn, monkeypatch):
 
     monkeypatch.setattr(fotmob_mod, "find_match", boom)
 
+    def offline(path):
+        raise FotMobFetchError("stand-ins offline in tests")
+
+    monkeypatch.setattr("fpl_agent.providers.premier_league._get", offline)
+    monkeypatch.setattr("fpl_agent.providers.espn._get", offline)
+
     result = discover_and_register_matches(db_conn)
 
     assert result == {"registered": 0, "skipped": 0, "failed": 1}

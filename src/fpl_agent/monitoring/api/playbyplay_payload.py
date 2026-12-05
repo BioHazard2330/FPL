@@ -76,6 +76,32 @@ def _from_commentary(conn, fixture: int | None, head: dict) -> dict:
     return {"status": "ok", "source": "premier_league", "match": head, "live": bool(c.get("live")), "events": rows, "team_news": [], "reports": {}}
 
 
+def _from_espn(conn, fixture: int | None, head: dict) -> dict:
+    """Third source for the written play-by-play (2026-12-05): ESPN's commentary for the same match."""
+    from fpl_agent.providers.espn import commentary_for
+
+    if fixture is None:
+        return {"status": "none", "match": head}
+    f = conn.execute(
+        "SELECT f.kickoff_time, th.name, ta.name FROM fixtures f JOIN teams th ON th.id = f.team_h JOIN teams ta ON ta.id = f.team_a WHERE f.id = ?",
+        (fixture,),
+    ).fetchone()
+    if f is None or not f[0]:
+        return {"status": "none", "match": head}
+    lines = commentary_for(datetime.fromisoformat(f[0].replace("Z", "+00:00")).date(), f[1], f[2])
+    if not lines:
+        return {"status": "none", "match": head}
+    kinds = (("goal", "goal"), ("red card", "red"), ("yellow card", "yellow"), ("substitution", "sub"), ("var", "var"), ("penalty", "chance"))
+    rows = []
+    for i, ln in enumerate(reversed(lines)):
+        t = (ln.get("type") or "").lower()
+        kind = next((k for needle, k in kinds if needle in t), "comment")
+        rows.append({"id": f"espn-{i}", "kind": kind, "minute": ln.get("minute"), "stoppage": None, "side": None,
+                     "text": ln.get("text") or "", "key": kind != "comment", "players": []})
+    return {"status": "ok", "source": "espn", "match": head, "live": head.get("status") in ("LIVE", "HALFTIME"),
+            "events": rows, "team_news": [], "reports": {}}
+
+
 def _short(name: str | None) -> str:
     words = (name or "").split()
     return (words[1] if len(words) > 1 and len(words[0]) < 3 else words[0] if words else "")[:3].upper()
@@ -135,7 +161,15 @@ def _build_one(conn, fixture: int | None, fotmob: str | None) -> dict:
 def _with_ticker(conn, head: dict, live: bool, pitch: str | None, fixture: int | None = None) -> dict:
     ticker = cached_ticker(str(head["fotmob_id"]))
     if ticker is None or not ticker["events"]:
-        fallback = _from_commentary(conn, fixture, head)
+        try:
+            fallback = _from_commentary(conn, fixture, head)
+        except Exception:
+            fallback = {"status": "none", "match": head}
+        if fallback["status"] == "none":
+            try:
+                fallback = _from_espn(conn, fixture, head)
+            except Exception:
+                fallback = {"status": "none", "match": head}
         if fallback["status"] == "none" and pitch:
             return {"status": "ok", "source": "fotmob", "match": head, "live": live, "pitch_url": pitch, "events": [], "team_news": [], "reports": {}}
         return {**fallback, "pitch_url": pitch}

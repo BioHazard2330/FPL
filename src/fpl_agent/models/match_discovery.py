@@ -89,9 +89,26 @@ def discover_and_register_matches(conn: sqlite3.Connection, now: datetime | None
             sync_match(conn, row["home_name"], row["away_name"], kickoff_dt.date())
             registered += 1
         except FotMobFetchError:
-            failed += 1
+            # FotMob refuses unsigned requests since 2026-12-02: register through the Premier League's feed, then ESPN.
+            if _register_from_stand_in(conn, row["home_name"], row["away_name"], kickoff_dt.date()):
+                registered += 1
+            else:
+                failed += 1
 
     return {"registered": registered, "skipped": skipped, "failed": failed}
+
+
+def _register_from_stand_in(conn: sqlite3.Connection, home: str, away: str, day) -> bool:
+    from fpl_agent.providers.espn import EspnProvider
+    from fpl_agent.providers.premier_league import PremierLeagueProvider
+
+    for prov in (PremierLeagueProvider(conn), EspnProvider(conn)):
+        try:
+            sync_match(conn, home, away, day, provider=prov)
+            return True
+        except FotMobFetchError:
+            continue
+    return False
 
 
 def resync_unsettled_full_time_matches(conn: sqlite3.Connection, now: datetime | None = None) -> dict:

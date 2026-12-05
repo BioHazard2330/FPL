@@ -243,6 +243,27 @@ class EspnProvider:
         return translate(_get(f"{BASE}/summary?event={event_id}"), match_id, home, away)
 
 
+def commentary_for(day: date_cls, home_team_name: str, away_team_name: str) -> list[dict]:
+    """ESPN's written commentary for a Premier League match, oldest first: [{minute, type, text}]; [] when not found."""
+    from fpl_agent.ingestion.market_identity import normalize_common_team_name as norm
+
+    want = (norm(home_team_name), norm(away_team_name))
+    for e in _get(f"{BASE}/scoreboard?dates={day.strftime('%Y%m%d')}").get("events") or []:
+        comp = (e.get("competitions") or [{}])[0]
+        sides = {c.get("homeAway"): norm(((c.get("team") or {}).get("displayName")) or "") for c in comp.get("competitors") or []}
+        if (sides.get("home"), sides.get("away")) == want:
+            summary = _get(f"{BASE}/summary?event={e.get('id')}")
+            out = []
+            for c in summary.get("commentary") or []:
+                text = c.get("text")
+                if not text:
+                    continue
+                out.append({"minute": _minute_int((c.get("time") or {}).get("displayValue")),
+                            "type": ((c.get("play") or {}).get("type") or {}).get("text") or "", "text": text})
+            return out
+    return []
+
+
 def fill_xg_from_fpl(conn: sqlite3.Connection, match_id: int, live_payload: dict | None) -> int:
     """Player xG/xA for an ESPN-read match from FPL's live feed for the gameweek (one match each outside a double)."""
     if not live_payload:
