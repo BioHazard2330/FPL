@@ -73,7 +73,7 @@ def fill_from_fotmob(conn: sqlite3.Connection, season: str) -> dict:
         "SELECT id, fotmob_match_id, source, substr(kickoff_utc, 1, 10) AS day FROM match_intelligence WHERE status = 'FULL_TIME' AND substr(kickoff_utc, 1, 10) > ?",
         (last,),
     ).fetchall():
-        if (m["source"] or "fotmob") == "espn":
+        if (m["source"] or "fotmob") in ("espn", "premierleague"):
             fpl_scale = fpl_scale or fpl_scales(conn, season)
             xg_scale, xa_scale = fpl_scale
         else:

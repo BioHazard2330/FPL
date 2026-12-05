@@ -3889,17 +3889,23 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
             if any(r["prior_status"] in ("LIVE", "HALFTIME") for r in rows):
                 any_live = True
             from fpl_agent.providers.espn import EspnProvider, fill_xg_from_fpl
+            from fpl_agent.providers.premier_league import PremierLeagueProvider
 
-            espn = EspnProvider(conn)
+            stand_ins = (PremierLeagueProvider(conn), EspnProvider(conn))
 
             def _from_espn(row, kickoff):
-                # ESPN stands in while FotMob refuses (2026-12-05), from 90 minutes before kickoff.
+                # While FotMob refuses (2026-12-05): the Premier League's own feed (Opta), then ESPN, from 90 minutes
+                # before kickoff.
                 if datetime.now(timezone.utc) < kickoff - timedelta(minutes=90):
                     return None
-                try:
-                    res = sync_match(conn, row["home_name"], row["away_name"], kickoff.date(), tracked_squad_ids, provider=espn)
-                except FotMobFetchError as e:
-                    click.echo(f"live-match-poll: {row['home_name']} v {row['away_name']} - ESPN failed too ({e})", err=True)
+                res = None
+                for prov in stand_ins:
+                    try:
+                        res = sync_match(conn, row["home_name"], row["away_name"], kickoff.date(), tracked_squad_ids, provider=prov)
+                        break
+                    except FotMobFetchError as e:
+                        click.echo(f"live-match-poll: {row['home_name']} v {row['away_name']} - {prov.source_name} failed ({e})", err=True)
+                if res is None:
                     return None
                 try:
                     fill_xg_from_fpl(conn, res["match_id"], maybe_fetch_live_payload(conn))
@@ -3927,7 +3933,7 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
                     fotmob_error = str(e)
                     result = _from_espn(row, kickoff)
                     if result is not None:
-                        click.echo(f"live-match-poll: {row['home_name']} v {row['away_name']} - FotMob refused, read from ESPN")
+                        click.echo(f"live-match-poll: {row['home_name']} v {row['away_name']} - FotMob refused, read from a stand-in")
                 if result is None and not fotmob_skipped:
                     last_success_row = conn.execute(
                         "SELECT last_success FROM source_health WHERE source_name='fotmob'"

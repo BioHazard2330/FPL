@@ -137,7 +137,7 @@ def fotmob_up(conn, now):
     missing = espn = 0
     for r in rows:
         k, read = _parse(r["kickoff_utc"]), _parse(r["retrieved_at"])
-        if (r["source"] or "fotmob") == "espn":
+        if (r["source"] or "fotmob") in ("espn", "premierleague"):
             espn += 1
         elif k is not None and (read is None or read < k + timedelta(minutes=FULL_READ_MINUTES)):
             missing += 1
@@ -145,7 +145,8 @@ def fotmob_up(conn, now):
         return True, "FotMob answering: every finished match has its full-time read"
     parts = []
     if espn:
-        parts.append(f"{espn} finished match(es) read from ESPN (line-ups, events, team stats; no shot map, xG from FPL)")
+        parts.append(f"{espn} finished match(es) read from the Premier League's feed or ESPN (line-ups, events, Opta team "
+                     "stats and momentum; no shot map or ratings)")
     if missing:
         parts.append(f"{missing} with no full-time read at all (score and minute from FPL)")
     return False, "FotMob is refusing: " + "; ".join(parts) + ". Retried every cycle."

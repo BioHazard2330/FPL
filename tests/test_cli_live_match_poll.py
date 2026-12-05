@@ -42,6 +42,7 @@ def _isolated_live_poll_lock(tmp_path, monkeypatch):
         raise FotMobFetchError("espn disabled in tests")
 
     monkeypatch.setattr("fpl_agent.providers.espn._get", no_network)
+    monkeypatch.setattr("fpl_agent.providers.premier_league._get", no_network)
 
 
 def _live_payload(minute=17, home_score=0, away_score=0):

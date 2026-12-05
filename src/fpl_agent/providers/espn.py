@@ -264,6 +264,8 @@ def fill_xg_from_fpl(conn: sqlite3.Connection, match_id: int, live_payload: dict
         "SELECT team_id, SUM(xg) FROM player_match_state WHERE match_id = ? AND team_id IS NOT NULL GROUP BY team_id", (match_id,),
     ).fetchall()
     for team_id, xg in team_xg:
-        conn.execute("UPDATE team_match_state SET xg = ? WHERE match_id = ? AND team_id = ?", (round(xg or 0, 2), match_id, team_id))
+        # Only where the feed had no team xG of its own (the Premier League's Opta figure is kept).
+        conn.execute("UPDATE team_match_state SET xg = ? WHERE match_id = ? AND team_id = ? AND xg IS NULL",
+                     (round(xg or 0, 2), match_id, team_id))
     conn.commit()
     return n

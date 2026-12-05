@@ -75,15 +75,18 @@ def recover_after_outage(conn: sqlite3.Connection, limit: int = 4, now: datetime
             except FotMobFetchError:
                 out["refused"] = True
                 fotmob_ok = False
-        if (r["source"] or "fotmob") == "espn":
+        if (r["source"] or "fotmob") in ("premierleague", "espn"):
             continue
         from fpl_agent.providers.espn import EspnProvider
+        from fpl_agent.providers.premier_league import PremierLeagueProvider
 
-        try:
-            sync_match(conn, r["home_name"], r["away_name"], kickoff.date(), squad, provider=EspnProvider(conn))
-            out["espn"] += 1
-        except FotMobFetchError:
-            continue
+        for prov in (PremierLeagueProvider(conn), EspnProvider(conn)):
+            try:
+                sync_match(conn, r["home_name"], r["away_name"], kickoff.date(), squad, provider=prov)
+                out["espn"] += 1
+                break
+            except FotMobFetchError:
+                continue
     return out
 
 

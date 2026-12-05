@@ -62,7 +62,7 @@ def test_recovery_retries_a_match_finished_without_a_full_time_read(db_conn, mon
     monkeypatch.setattr("fpl_agent.ingestion.my_team.resolve_tracked_squad_ids", lambda conn: set())
     out = flf.recover_after_outage(db_conn, now=NOW)
     assert out["due"] == 1 and out["recovered"] == 0 and out["refused"] is True and calls[0][:2] == ("Alpha", "Beta")
-    assert len(calls) == 2  # FotMob refused, then the same match through ESPN (also refused here)
+    assert len(calls) == 3  # FotMob refused, then the Premier League's feed and ESPN (both refused here)
 
 
 def test_recovery_skips_a_match_read_after_full_time(db_conn):
