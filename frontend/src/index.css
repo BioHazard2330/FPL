@@ -790,6 +790,10 @@ main { view-transition-name: page; }
 .tv-splash { animation: tv-splash 6.5s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
 .tv-splash > div:first-child { animation: tv-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 @keyframes tv-splash { 0% { opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+/* Matchday TV lower third (defcon reached, bonus won or lost): slides in from the left, holds, slides out. */
+.tv-lower-third { animation: tv-lower-third 6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes tv-lower-third { 0% { transform: translateX(-120%); } 8% { transform: translateX(0); } 90% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-120%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tv-lower-third { animation: none; } }
 @keyframes tv-slam { from { transform: scale(2.4) rotate(-6deg); opacity: 0; } to { transform: scale(1) rotate(-3deg); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tv-splash, .tv-splash > div:first-child { animation: none; } }
 

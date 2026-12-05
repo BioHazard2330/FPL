@@ -29,6 +29,13 @@ interface SwingCard { fixture: number; status: string; minute: number | null; ho
 interface Mover { player_id: number; name: string; photo_code: number | null; team_code: number | null; points: number; edge: number }
 interface Swing { status: string; edge?: number; matches?: SwingCard[]; helping?: Mover[]; hurting?: Mover[] }
 
+interface RaceRow { player_id: number; name: string; position: string; bps: number; rank: number; bonus: number | null; confirmed: boolean
+  mine: boolean; starting: boolean; minutes: number; to_bonus: number | null; to_next: number | null; lead: number | null
+  goal_adds: number; assist_adds: number; dc: number | null; dc_threshold: number | null; dc_reached: boolean | null; finished: boolean }
+interface RaceMatch { fixture: number; home: string; away: string; finished: boolean; bonus_line: number | null; top: RaceRow[]; yours_below: RaceRow[] }
+interface Race { status: string; matches?: RaceMatch[]; players?: Record<string, RaceRow> }
+interface Flash { id: number; tone: 'green' | 'gold' | 'red'; head: string; name: string; sub: string }
+
 const GoalReplay = lazy(() => import('@/components/live/GoalReplay').then((m) => ({ default: m.GoalReplay })))
 const GOLD = '#ffc400', SPOT = '#ff4614', GREEN = '#4fd88a', RED = '#ff6b57', INK = '#07090d'
 const ROWS = ['GKP', 'DEF', 'MID', 'FWD'] as const
@@ -53,8 +60,45 @@ function minuteOf(m: LiveMatch): number {
   return Number.isFinite(n) ? n : m.status === 'HALFTIME' ? 45 : 0
 }
 
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`
+
+/** Under the points: a defensive-contribution bar filling to his threshold and his place in the match's bonus race. */
+function PlateExtras({ race, live }: { race?: RaceRow; live: boolean }) {
+  if (!race) return null
+  const thr = race.dc_threshold
+  const dc = race.dc ?? 0
+  const hit = !!thr && dc >= thr
+  const close = !!thr && !hit && thr - dc <= 2
+  const bonus = race.bonus ?? 0
+  return (
+    <div className="bg-[#07090d] px-1.5 pb-1 pt-0.5 text-left">
+      {thr ? (
+        <div className="flex items-center gap-1.5" title={`defensive contributions ${dc} of ${thr}`}>
+          <span className="w-6 text-[10px] font-black uppercase" style={{ color: hit ? GREEN : close ? GOLD : '#fbf6ea99' }}>DC</span>
+          <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-paper/15">
+            <span className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ${close && live ? 'animate-pulse' : ''}`}
+              style={{ width: `${Math.min(100, (dc / thr) * 100)}%`, background: hit ? GREEN : close ? GOLD : '#fbf6eacc' }} />
+          </span>
+          <span className="tabular w-9 text-right text-[11px] font-black" style={{ color: hit ? GREEN : close ? GOLD : '#fbf6eacc' }}>
+            {hit ? '+2' : close ? `${thr - dc} off` : `${dc}/${thr}`}
+          </span>
+        </div>
+      ) : null}
+      <div className="mt-0.5 flex items-center gap-1.5" title={`BPS ${race.bps}, ${ordinal(race.rank)} in his match`}>
+        <span className="flex gap-0.5">
+          {[1, 2, 3].map((k) => <span key={k} className="h-2.5 w-2 [clip-path:polygon(40%_0,100%_0,60%_100%,0_100%)]" style={{ background: k <= bonus ? GOLD : '#fbf6ea26' }} />)}
+        </span>
+        <span className="flex-1 truncate text-[10.5px] font-black uppercase" style={{ color: bonus ? GOLD : '#fbf6ea99' }}>
+          {bonus ? `+${bonus}${race.confirmed ? '' : ' prov'}` : race.to_bonus != null ? `${race.to_bonus} bps off bonus` : 'no bonus'}
+        </span>
+        {race.rank > 0 && <span className="tabular text-[10.5px] font-black text-paper/60">{race.bps}</span>}
+      </div>
+    </div>
+  )
+}
+
 /** One of your players on the pitch: photo, name plate, live points, event stamps. */
-function PitchPlayer({ s, pts, state, events, dc }: { s: LiveSquadPlayer; pts: number; state: string; events: { goal: number; assist: number; red: number }; dc?: { count: number | null; threshold: number | null; bonus: number | null } }) {
+function PitchPlayer({ s, pts, state, events, race }: { s: LiveSquadPlayer; pts: number; state: string; events: { goal: number; assist: number; red: number }; race?: RaceRow }) {
   const live = state === 'live'
   const done = state === 'played'
   return (
@@ -74,12 +118,7 @@ function PitchPlayer({ s, pts, state, events, dc }: { s: LiveSquadPlayer; pts: n
         <div className={`tabular font-display text-[1.9rem] font-black leading-[1.05] ${live ? 'animate-pulse' : ''}`} style={{ background: done || live ? GOLD : '#2a2f38', color: done || live ? INK : '#fbf6ea99' }}>
           <Odometer value={pts} className="justify-center" />
         </div>
-        {dc && (live || done) && ((dc.threshold && dc.count != null) || dc.bonus) ? (
-          <div className="flex items-center justify-between bg-[#07090d] px-1.5 text-[11px] font-black uppercase">
-            {dc.threshold && dc.count != null ? <span style={{ color: dc.count >= dc.threshold ? GREEN : '#fbf6eacc' }}>DC {dc.count}/{dc.threshold}</span> : <span />}
-            {dc.bonus ? <span style={{ color: GOLD }}>+{dc.bonus} bonus</span> : null}
-          </div>
-        ) : null}
+        {(live || done) && <PlateExtras race={race} live={live} />}
       </div>
     </div>
   )
@@ -88,6 +127,7 @@ function PitchPlayer({ s, pts, state, events, dc }: { s: LiveSquadPlayer; pts: n
 export function TvScreen() {
   const state = useLiveState()
   const swingState = useFetch(() => getJson<Swing>('/api/swing'), [], 15000)
+  const raceState = useFetch(() => getJson<Race>('/api/bonusrace'), [], 20000)
   const pbpMatches = useLiveMatches()
   const snap: LiveSnapshot | null = state.status === 'ready' ? state.data : null
   const swing = swingState.status === 'ready' && swingState.data.status === 'ok' ? swingState.data : null
@@ -99,6 +139,51 @@ export function TvScreen() {
   const [log, setLog] = useState<string[]>([])
   const [full, setFull] = useState(false)
   const squad = useMemo(() => new Map((snap?.squad ?? []).map((s) => [s.player_id, s])), [snap])
+  const race = raceState.status === 'ready' && raceState.data.status === 'ok' ? raceState.data : null
+  const raceOf = (pid: number): RaceRow | undefined => {
+    const r = race?.players?.[String(pid)]
+    if (r) return r
+    const bd = (snap?.bonus_defcon ?? []).find((x) => x.player_id === pid)
+    if (!bd) return undefined
+    return { player_id: pid, name: bd.web_name, position: '', bps: 0, rank: 0, bonus: bd.confirmed_bonus ?? bd.provisional_bonus,
+      confirmed: bd.confirmed_bonus != null, mine: true, starting: true, minutes: bd.minutes ?? 0, to_bonus: null, to_next: null, lead: null,
+      goal_adds: 0, assist_adds: 0, dc: bd.defensive_contribution, dc_threshold: bd.defcon_threshold, dc_reached: bd.defcon_reached, finished: false }
+  }
+  const [flash, setFlash] = useState<Flash | null>(null)
+  const prevRace = useRef<Record<string, RaceRow> | null>(null)
+
+  // Defensive contributions reached and bonus places won or lost by your starters: a lower third and a crawl line.
+  useEffect(() => {
+    const now = race?.players
+    if (!now) return
+    const before = prevRace.current
+    prevRace.current = now
+    if (!before) return
+    const lines: string[] = []
+    let shown: Flash | null = null
+    for (const [pid, r] of Object.entries(now)) {
+      const was = before[pid]
+      if (!was || !r.starting) continue
+      if (r.dc_reached && !was.dc_reached) {
+        lines.push(`DEFCON +2 · ${r.name}`)
+        shown = shown ?? { id: Date.now(), tone: 'green', head: 'Defcon +2', name: r.name, sub: `${r.dc} defensive contributions` }
+      }
+      const b = r.bonus ?? 0, wb = was.bonus ?? 0
+      if (b > wb) {
+        lines.push(`${wb === 0 ? 'INTO THE BONUS' : 'UP THE BONUS'} · ${r.name} +${b}`)
+        shown = shown ?? { id: Date.now(), tone: 'gold', head: wb === 0 ? 'Into the bonus' : 'Up the bonus', name: r.name, sub: `+${b} provisional · ${r.bps} bps, ${ordinal(r.rank)} in his match` }
+      } else if (b < wb && !r.finished) {
+        lines.push(`${b === 0 ? 'OUT OF THE BONUS' : 'DOWN THE BONUS'} · ${r.name}${b ? ` +${b}` : ''}`)
+        shown = shown ?? { id: Date.now(), tone: 'red', head: b === 0 ? 'Out of the bonus' : 'Down the bonus', name: r.name, sub: r.to_bonus != null ? `${r.to_bonus} bps off a bonus place` : `+${b} provisional` }
+      }
+    }
+    if (lines.length) setLog((l) => [...lines, ...l].slice(0, 30))
+    if (shown) {
+      const id = shown.id
+      setFlash(shown)
+      window.setTimeout(() => setFlash((f) => (f && f.id === id ? null : f)), 6000)
+    }
+  }, [race])
 
   useEffect(() => {
     if (!snap) return
@@ -235,6 +320,45 @@ export function TvScreen() {
             )
           })()}
 
+          {race && (() => {
+            const rows = starters.map((s) => ({ s, r: raceOf(s.player_id), m: Math.max(1, byPlayer.get(s.player_id)?.multiplier ?? 1) })).filter((x) => x.r)
+            if (!rows.length) return null
+            const bonus = rows.reduce((t, x) => t + (x.r!.confirmed ? 0 : (x.r!.bonus ?? 0) * x.m), 0)
+            const dcPts = rows.reduce((t, x) => t + (x.r!.dc_reached ? 2 * x.m : 0), 0)
+            const near = rows.filter((x) => !x.r!.finished && ((x.r!.dc_threshold && !x.r!.dc_reached && x.r!.dc_threshold - (x.r!.dc ?? 0) <= 2)
+              || (x.r!.to_bonus != null && x.r!.to_bonus <= 5) || (x.r!.to_next != null && x.r!.to_next <= 4)))
+            return (
+              <div className="border-2 border-paper/15 p-3">
+                <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-paper/45">bonus &amp; defcon, your eleven</div>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  <div>
+                    <div className="tabular font-display text-5xl font-black leading-none" style={{ color: GOLD }}>+{bonus}</div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-paper/50">provisional bonus</div>
+                  </div>
+                  <div>
+                    <div className="tabular font-display text-5xl font-black leading-none" style={{ color: GREEN }}>+{dcPts}</div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-paper/50">defcon banked</div>
+                  </div>
+                </div>
+                {near.length > 0 && (
+                  <div className="mt-2 space-y-0.5 border-t border-paper/10 pt-1.5">
+                    {near.slice(0, 4).map(({ s, r }) => {
+                      const dcLeft = r!.dc_threshold && !r!.dc_reached ? r!.dc_threshold - (r!.dc ?? 0) : null
+                      const text = dcLeft != null && dcLeft <= 2 ? `${dcLeft} from defcon +2`
+                        : r!.to_bonus != null ? `${r!.to_bonus} bps from a bonus point` : `${r!.to_next} bps from +${(r!.bonus ?? 0) + 1}`
+                      return (
+                        <div key={s.player_id} className="flex items-center justify-between gap-2 text-[14px]">
+                          <span className="truncate font-display font-black uppercase">{s.web_name}</span>
+                          <span className="shrink-0 font-bold" style={{ color: dcLeft != null && dcLeft <= 2 ? GREEN : GOLD }}>{text}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })()}
+
           {swing && ((swing.helping ?? []).length > 0 || (swing.hurting ?? []).length > 0) && (
             <div className="min-h-0 flex-1 overflow-hidden border-2 border-paper/15 p-3">
               <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-paper/45">who is moving your rank · pts on the top 10k</div>
@@ -264,9 +388,8 @@ export function TvScreen() {
                 <div key={pos} className="flex justify-center gap-6">
                   {row.map((s) => {
                     const b = byPlayer.get(s.player_id)
-                    const bd = (snap?.bonus_defcon ?? []).find((x) => x.player_id === s.player_id)
                     return <PitchPlayer key={s.player_id} s={s} pts={b ? b.points * Math.max(1, b.multiplier) : 0} state={b?.play_state ?? ''} events={evOf(s.player_id)}
-                      dc={bd ? { count: bd.defensive_contribution, threshold: bd.defcon_threshold, bonus: bd.confirmed_bonus ?? bd.provisional_bonus } : undefined} />
+                      race={raceOf(s.player_id)} />
                   })}
                 </div>
               )
@@ -326,6 +449,25 @@ export function TvScreen() {
                         ))}
                       </div>
                     )}
+                    {(() => {
+                      const rm = (race?.matches ?? []).find((x) => x.home === m.home_short && x.away === m.away_short)
+                      if (!rm || (!playing && m.status !== 'FULL_TIME')) return null
+                      const rows = [...rm.top.slice(0, 3), ...[...rm.top.slice(3), ...rm.yours_below].filter((r) => r.mine)].slice(0, 5)
+                      return (
+                        <div className="mt-2 border-t border-paper/10 pt-1.5">
+                          <div className="mb-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-paper/45">bonus race{rm.finished ? ', final' : ''}</div>
+                          {rows.map((r) => (
+                            <div key={r.player_id} className="flex items-center gap-2 text-[13px]">
+                              <span className="flex w-7 gap-0.5">
+                                {[1, 2, 3].map((k) => <span key={k} className="h-2 w-1.5" style={{ background: k <= (r.bonus ?? 0) ? GOLD : '#fbf6ea1f' }} />)}
+                              </span>
+                              <span className={`flex-1 truncate font-bold ${r.mine ? '' : 'text-paper/70'}`} style={r.mine ? { color: SPOT } : undefined}>{r.name}</span>
+                              <span className="tabular w-8 text-right font-display font-black text-paper/80">{r.bps}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )
+                    })()}
                     {(m.my_players ?? []).length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {m.my_players.map((p) => {
@@ -366,6 +508,17 @@ export function TvScreen() {
           ))}
         </div>
       </div>
+
+      {flash && !splash && (
+        <div key={flash.id} className="tv-lower-third pointer-events-none fixed bottom-16 left-8 z-40 flex items-stretch shadow-[6px_6px_0_rgba(0,0,0,0.6)]">
+          <div className="flex items-center px-5 font-display text-[2.2rem] font-black uppercase leading-none text-[#07090d]"
+            style={{ background: flash.tone === 'green' ? GREEN : flash.tone === 'gold' ? GOLD : RED }}>{flash.head}</div>
+          <div className="bg-[#07090d] px-5 py-2">
+            <div className="font-display text-[2.4rem] font-black uppercase leading-none text-paper">{flash.name}</div>
+            <div className="text-[14px] font-bold uppercase tracking-[0.12em] text-paper/60">{flash.sub}</div>
+          </div>
+        </div>
+      )}
 
       {splash && (
         <div key={splash.id} className="tv-splash pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#07090d]/88" style={{ animationDuration: splash.shot ? '10.5s' : '6.5s' }}>

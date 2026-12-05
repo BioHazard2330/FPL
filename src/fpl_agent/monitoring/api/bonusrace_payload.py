@@ -49,20 +49,32 @@ def _build(conn) -> dict:
     for r in rows:
         by_fixture.setdefault(r.fixture_id, []).append(r)
     matches = []
+    players: dict[str, dict] = {}
     for fid, group in by_fixture.items():
         group.sort(key=lambda r: -r.bps)
         f = fixtures.get(fid)
         line = min((r.bps for r in group if r.provisional_bonus), default=None)
+        ranks = {r.player_id: 1 + sum(1 for o in group if o.bps > r.bps) for r in group}
 
         def row(r):
+            bonus = r.confirmed_bonus if r.confirmed_bonus is not None else r.provisional_bonus
+            above = [o.bps for o in group if o.bps > r.bps and o.provisional_bonus]
             return {"player_id": r.player_id, "name": r.web_name, "team_code": r.team_code, "position": r.position, "bps": r.bps,
-                    "bonus": r.confirmed_bonus if r.confirmed_bonus is not None else r.provisional_bonus,
+                    "rank": ranks[r.player_id], "bonus": bonus,
                     "confirmed": r.confirmed_bonus is not None, "mine": r.player_id in picks,
                     "starting": picks.get(r.player_id, 99) <= 11, "minutes": r.minutes,
                     "to_bonus": None if (r.provisional_bonus or line is None) else line - r.bps + 1,
-                    "goal_adds": GOAL_BPS.get(r.position, 12), "assist_adds": ASSIST_BPS}
+                    "to_next": (min(above) - r.bps + 1) if (r.provisional_bonus and above and bonus and bonus < 3) else None,
+                    "lead": (r.bps - max((o.bps for o in group if o.bps <= r.bps and o.player_id != r.player_id), default=0))
+                    if r.provisional_bonus else None,
+                    "goal_adds": GOAL_BPS.get(r.position, 12), "assist_adds": ASSIST_BPS,
+                    "dc": r.defensive_contribution, "dc_threshold": r.defcon_threshold, "dc_reached": r.defcon_reached,
+                    "fixture": fid, "finished": bool(f[5]) if f else False}
         top = [row(r) for r in group[:5]]
         mine = [row(r) for r in group[5:] if r.player_id in picks]
+        for r in group:
+            if r.player_id in picks and str(r.player_id) not in players:
+                players[str(r.player_id)] = row(r)
         matches.append({
             "fixture": fid, "home": f[1] if f else "?", "away": f[2] if f else "?", "home_code": f[3] if f else None,
             "away_code": f[4] if f else None, "finished": bool(f[5]) if f else False,
@@ -79,7 +91,7 @@ def _build(conn) -> dict:
                            "count": r.defensive_contribution, "threshold": r.defcon_threshold, "reached": r.defcon_reached,
                            "minutes": r.minutes, "starting": picks.get(r.player_id, 99) <= 11})
     defcon.sort(key=lambda d: (not d["starting"], -(d["count"] / d["threshold"])))
-    return {"status": "ok", "matches": matches, "defcon": defcon}
+    return {"status": "ok", "matches": matches, "defcon": defcon, "players": players}
 
 
 build_bonusrace_payload.needs_context = False
