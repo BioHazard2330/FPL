@@ -134,6 +134,22 @@ def _box_touches(conn: sqlite3.Connection, since: str | None, until: str | None)
     return {p: (v[0], v[1]) for p, v in out.items()}
 
 
+def _served_bans(conn: sqlite3.Connection, before: str | None) -> dict[int, set[int]]:
+    """{team: players who missed the club's last finished league match through a ban and are available now}."""
+    from fpl_agent.models.matchday_status import banned_for_match
+
+    out: dict[int, set[int]] = {}
+    rows = conn.execute(
+        "SELECT id, home_team_id, away_team_id, kickoff_utc FROM match_intelligence WHERE status = 'FULL_TIME' "
+        "AND kickoff_utc < ? ORDER BY kickoff_utc DESC", (before or "9999",),
+    ).fetchall()
+    for mid, h, a, _ in rows:
+        for team in (h, a):
+            if team not in out:
+                out[team] = banned_for_match(conn, mid)
+    return out
+
+
 def build_board(conn: sqlite3.Connection, upto: int | None = None) -> dict:
     """Every player's judgement: {"events": [...], "teams": {team: unit}, "players": {pid: judgement}}. `upto` replays
     the board as it stood after that gameweek (prices and flags are today's)."""
@@ -152,6 +168,7 @@ def build_board(conn: sqlite3.Connection, upto: int | None = None) -> dict:
     first_deadline = conn.execute("SELECT deadline_time FROM events WHERE id = ?", (min(events),)).fetchone()
     next_deadline = conn.execute("SELECT deadline_time FROM events WHERE id = ?", (max(events) + 1,)).fetchone()
     box = _box_touches(conn, first_deadline[0] if first_deadline else None, next_deadline[0] if next_deadline else None)
+    served_ban = _served_bans(conn, next_deadline[0] if next_deadline else None)
 
     info = {}
     for r in conn.execute(
@@ -231,7 +248,9 @@ def build_board(conn: sqlite3.Connection, upto: int | None = None) -> dict:
                                f"attack {_ordinal(unit_team['attack_rank'])} of {unit_team['teams']}")
         available = meta["status"] == "a"
         p = price.get(pid)
-        playing = starts >= min(BUY_STARTS, team_matches) and s.get("started_last", 0) >= 1
+        served = served_ban.get(meta["team_id"], set())
+        playing = (starts + (1 if pid in served else 0) >= min(BUY_STARTS, team_matches)
+                   and (s.get("started_last", 0) >= 1 or pid in served))
         if not available or not playing:
             approved = False
         elif p is not None and p <= ENABLER_PRICE:

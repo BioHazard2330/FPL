@@ -2377,6 +2377,15 @@ def _run_scheduled_cycle(gated: bool):
         logger.exception("run-scheduled match analyst failed - not fatal to the sync itself")
 
     try:
+        from fpl_agent.ingestion.fpl_live_fixtures import recover_after_outage
+
+        recovered = recover_after_outage(conn)
+        if recovered["due"]:
+            logger.info("run-scheduled FotMob recovery: %s", recovered)
+    except Exception:
+        logger.exception("run-scheduled FotMob recovery failed - not fatal to the sync itself")
+
+    try:
         from fpl_agent.models.pundit_engine import backfill_ledger, freeze_for_next
 
         freeze_for_next(conn)
@@ -3876,6 +3885,9 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
             fotmob_skipped = time.monotonic() < fotmob_retry_at
             if fotmob_skipped:
                 any_failure = True
+            # A match already in play keeps the live pace whether or not FotMob answers this tick.
+            if any(r["prior_status"] in ("LIVE", "HALFTIME") for r in rows):
+                any_live = True
             for row in ([] if fotmob_skipped else rows):
                 if not row["kickoff_utc"]:
                     continue

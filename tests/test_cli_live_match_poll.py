@@ -208,7 +208,9 @@ def test_fotmob_failure_shows_delayed_state_and_backs_off(db_conn, monkeypatch):
 
     assert result.exit_code == 0, result.output
     assert "Live data delayed" in result.output
-    assert calls["intervals"] == [40]  # first backoff: interval * 2**1
+    # 2026-12-05: a refusing FotMob is backed off on its own; the loop (and the live snapshot of FPL's points) keeps the
+    # live pace for a match already in play.
+    assert calls["intervals"] == [20]
 
 
 def test_duplicate_poll_does_not_create_duplicate_feed_items(db_conn, monkeypatch):

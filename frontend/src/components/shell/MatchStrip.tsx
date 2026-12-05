@@ -1,3 +1,4 @@
+import { minuteLabel } from '@/lib/minute'
 import { Link } from 'react-router-dom'
 import { crestUrl, getJson } from '@/lib/api'
 import { useFetch } from '@/lib/useFetch'
@@ -46,7 +47,7 @@ export function MatchStrip() {
             </span>
             <span className="font-display text-[13px] font-black">{f.away.short}</span>
             {crestUrl(f.away.code) && <img src={crestUrl(f.away.code)!} alt="" className="size-4" />}
-            {isLive && <span className="pbp-live font-display text-[11px] font-black text-alert-red">{f.status === 'HALFTIME' ? 'HT' : f.minute != null ? `${f.minute}'` : 'LIVE'}</span>}
+            {isLive && <span className="pbp-live font-display text-[11px] font-black text-alert-red">{f.status === 'HALFTIME' ? 'HT' : f.minute != null ? minuteLabel(f.minute) : 'LIVE'}</span>}
             {done && <span className="text-[10px] font-bold text-paper/40">FT</span>}
             {n > 0 && <span className="rounded-full bg-broadcast-gold px-1.5 font-display text-[10.5px] font-black text-ink" title={`${n} of your eleven`}>{n}</span>}
           </>

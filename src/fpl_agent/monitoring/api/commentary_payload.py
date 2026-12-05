@@ -16,3 +16,6 @@ def build_commentary_payload(ctx=None, params: dict | None = None) -> dict:
         return commentary(conn, fixture_id)
     finally:
         conn.close()
+
+
+build_commentary_payload.needs_context = False  # type: ignore[attr-defined]

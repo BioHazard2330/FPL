@@ -37,6 +37,44 @@ def fpl_state(f: dict) -> str | None:
     return None
 
 
+FULL_READ_MINUTES = 110
+RECOVER_DAYS = 7
+
+
+def recover_after_outage(conn: sqlite3.Connection, limit: int = 4, now: datetime | None = None) -> dict:
+    """Matches marked finished from FPL while FotMob refused have no full-time FotMob read (line-ups, shots, stats, stories).
+    Each cycle retries up to `limit` of them, newest first, and stops at the first refusal."""
+    from fpl_agent.ingestion.fotmob_source import FotMobFetchError, sync_match
+    from fpl_agent.ingestion.my_team import resolve_tracked_squad_ids
+
+    now = now or datetime.now(timezone.utc)
+    since = (now - timedelta(days=RECOVER_DAYS)).isoformat()
+    rows = conn.execute(
+        "SELECT mi.id, mi.kickoff_utc, mi.retrieved_at, ht.name AS home_name, at.name AS away_name FROM match_intelligence mi "
+        "JOIN teams ht ON ht.id = mi.home_team_id JOIN teams at ON at.id = mi.away_team_id "
+        "WHERE mi.status = 'FULL_TIME' AND mi.kickoff_utc >= ? ORDER BY mi.kickoff_utc DESC", (since,),
+    ).fetchall()
+    due = []
+    for r in rows:
+        try:
+            kickoff = datetime.fromisoformat(r["kickoff_utc"].replace("Z", "+00:00"))
+            read = datetime.fromisoformat(r["retrieved_at"].replace("Z", "+00:00")) if r["retrieved_at"] else None
+        except ValueError:
+            continue
+        if read is None or read < kickoff + timedelta(minutes=FULL_READ_MINUTES):
+            due.append((r, kickoff))
+    out = {"due": len(due), "recovered": 0, "refused": False}
+    squad = resolve_tracked_squad_ids(conn) if due else None
+    for r, kickoff in due[:limit]:
+        try:
+            sync_match(conn, r["home_name"], r["away_name"], kickoff.date(), squad)
+            out["recovered"] += 1
+        except FotMobFetchError:
+            out["refused"] = True
+            break
+    return out
+
+
 def apply_fpl_fixture_state(conn: sqlite3.Connection, adapter=None, now: datetime | None = None) -> int:
     """Rows updated. Only tracked matches whose stored read is stale and whose FPL state says started or finished."""
     row = conn.execute("SELECT id FROM events WHERE is_current = 1").fetchone()

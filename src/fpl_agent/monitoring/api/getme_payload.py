@@ -21,3 +21,6 @@ def build_getme_payload(ctx=None, params: dict | None = None) -> dict:
         return _CACHE[key]
     finally:
         conn.close()
+
+
+build_getme_payload.needs_context = False  # type: ignore[attr-defined]

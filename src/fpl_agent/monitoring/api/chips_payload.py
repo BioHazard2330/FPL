@@ -13,3 +13,6 @@ def build_chips_payload(ctx=None, params: dict | None = None) -> dict:
         return chip_calendar(conn, get_my_team_entry_id(conn), set(state["squad_ids"]) if state else set())
     finally:
         conn.close()
+
+
+build_chips_payload.needs_context = False  # type: ignore[attr-defined]

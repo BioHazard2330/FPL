@@ -14,3 +14,6 @@ def build_story_payload(ctx=None, params: dict | None = None) -> dict:
         return season_story(conn, entry) or {"status": "no_weeks"}
     finally:
         conn.close()
+
+
+build_story_payload.needs_context = False  # type: ignore[attr-defined]

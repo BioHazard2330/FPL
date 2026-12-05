@@ -123,6 +123,26 @@ def understat_up(conn, now):
     return n == 0, "Understat answering" if n == 0 else f"Understat is down: {n} match(es) on provisional FotMob xG, replaced when it returns"
 
 
+def fotmob_up(conn, now):
+    """Finished matches with no full-time FotMob read (2026-12-05: FotMob's API refused unsigned requests; FPL's fixtures
+    stand in for score and minute, line-ups, shots and stats wait for FotMob)."""
+    from fpl_agent.ingestion.fpl_live_fixtures import FULL_READ_MINUTES, RECOVER_DAYS
+
+    lo = (now - timedelta(days=RECOVER_DAYS)).isoformat()
+    rows = conn.execute(
+        "SELECT kickoff_utc, retrieved_at FROM match_intelligence WHERE status = 'FULL_TIME' AND kickoff_utc >= ?", (lo,),
+    ).fetchall()
+    missing = 0
+    for r in rows:
+        k, read = _parse(r["kickoff_utc"]), _parse(r["retrieved_at"])
+        if k is not None and (read is None or read < k + timedelta(minutes=FULL_READ_MINUTES)):
+            missing += 1
+    if missing == 0:
+        return True, "FotMob answering: every finished match has its full-time read"
+    return False, (f"FotMob is refusing: {missing} finished match(es) without line-ups, shots or stats; scores and minutes "
+                   "come from FPL until it answers")
+
+
 def match_detail(conn, now):
     lo = (now - timedelta(days=10)).isoformat()
     rows = conn.execute(
@@ -180,7 +200,7 @@ CHECKS = (
     ("Plan is for the next deadline", plan_gameweek, "act"), ("Plan squad is your squad", squad_matches_plan, "act"),
     ("Plan is recent", plan_age, "act"), ("Your picks are synced", picks_synced, "act"),
     ("Gameweek stats are in", gameweek_stats, "act"), ("xG history is current", understat_lag, "act"),
-    ("Understat answering", understat_up, "look"), ("Predictions settled", outcomes_settled, "look"), ("Match lineups read", match_detail, "look"),
+    ("Understat answering", understat_up, "look"), ("FotMob answering", fotmob_up, "look"), ("Predictions settled", outcomes_settled, "look"), ("Match lineups read", match_detail, "look"),
     ("Start percentages arriving", start_feed, "look"), ("Top-10k ownership sampled", ownership_sample, "look"),
     ("Background cycles inside their limit", daemon_time, "look"), ("Backup is recent", backup_recent, "act"),
     ("Database under its cap", database_size, "look"),

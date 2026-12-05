@@ -48,6 +48,27 @@ def test_a_fresh_fotmob_read_is_left_alone(db_conn):
     assert flf.apply_fpl_fixture_state(db_conn, _Adapter(LIVE), NOW) == 0
 
 
+def test_recovery_retries_a_match_finished_without_a_full_time_read(db_conn, monkeypatch):
+    from fpl_agent.ingestion.fotmob_source import FotMobFetchError
+
+    _seed(db_conn, "2026-12-05T12:27:00+00:00", status="FULL_TIME")
+    calls = []
+
+    def refuse(conn, home, away, day, squad=None):
+        calls.append((home, away, day))
+        raise FotMobFetchError("401")
+
+    monkeypatch.setattr("fpl_agent.ingestion.fotmob_source.sync_match", refuse)
+    monkeypatch.setattr("fpl_agent.ingestion.my_team.resolve_tracked_squad_ids", lambda conn: set())
+    out = flf.recover_after_outage(db_conn, now=NOW)
+    assert out == {"due": 1, "recovered": 0, "refused": True} and calls[0][:2] == ("Alpha", "Beta")
+
+
+def test_recovery_skips_a_match_read_after_full_time(db_conn):
+    _seed(db_conn, "2026-12-05T14:30:00+00:00", status="FULL_TIME")
+    assert flf.recover_after_outage(db_conn, now=NOW)["due"] == 0
+
+
 def test_finished_provisional_is_full_time(db_conn):
     _seed(db_conn, "2026-12-05T12:27:00+00:00", status="LIVE")
     done = [{**LIVE[0], "finished_provisional": True, "minutes": 90, "team_h_score": 2, "team_a_score": 1}]

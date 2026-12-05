@@ -38,3 +38,6 @@ def build_chipdraft_payload(ctx=None, params: dict | None = None) -> dict:
         return _CACHE[key]
     finally:
         conn.close()
+
+
+build_chipdraft_payload.needs_context = False  # type: ignore[attr-defined]

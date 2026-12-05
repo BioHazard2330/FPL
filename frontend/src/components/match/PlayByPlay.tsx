@@ -1,3 +1,4 @@
+import { minuteLabel } from '@/lib/minute'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
@@ -167,7 +168,7 @@ export function LivePlayByPlay({ matches }: { matches: MatchHead[] }) {
             <button key={m.fotmob_id} type="button" onClick={() => { setPicked(m.fotmob_id); setSingle(true) }}
               className={`shrink-0 border-2 border-ink px-2.5 py-1 text-left ${on ? 'bg-ink text-paper shadow-[3px_3px_0_var(--spot)]' : 'bg-paper text-text hover:bg-raised'}`}>
               <span className="tabular font-display text-[15px] font-black">{m.home.short} {soon ? 'v' : `${m.score[0] ?? 0}–${m.score[1] ?? 0}`} {m.away.short}</span>
-              <span className={`ml-2 text-[10.5px] font-bold uppercase ${live ? 'text-alert-red' : 'opacity-60'}`}>{soon ? kickoffTime(m) : live ? (m.minute ? (/^\d/.test(String(m.minute)) ? `${m.minute}'` : m.minute) : 'live') : 'FT'}{m.competition ? ` · ${m.competition}` : ''}</span>
+              <span className={`ml-2 text-[10.5px] font-bold uppercase ${live ? 'text-alert-red' : 'opacity-60'}`}>{soon ? kickoffTime(m) : live ? (m.minute ? (/^\d/.test(String(m.minute)) ? minuteLabel(m.minute) : m.minute) : 'live') : 'FT'}{m.competition ? ` · ${m.competition}` : ''}</span>
               {(m.mine ?? 0) > 0 && <span className="ml-1.5 bg-spot px-1 font-display text-[11px] font-black text-ink">{m.mine}</span>}
             </button>
           )
@@ -198,7 +199,7 @@ function PitchWall({ matches, onPick }: { matches: MatchHead[]; onPick: (id: str
             <span className="tabular font-display text-[17px] font-black uppercase">{m.home.short} {m.score[0] ?? 0}–{m.score[1] ?? 0} {m.away.short}</span>
             <span className="flex items-center gap-2 text-[11px] font-bold uppercase">
               {(m.mine ?? 0) > 0 && <span className="bg-spot px-1 font-display text-[12px] font-black text-ink">{m.mine}</span>}
-              {m.minute ? (/^\d/.test(String(m.minute)) ? `${m.minute}'` : m.minute) : 'live'}
+              {m.minute ? (/^\d/.test(String(m.minute)) ? minuteLabel(m.minute) : m.minute) : 'live'}
             </span>
           </button>
           <PitchFor fotmobId={m.fotmob_id} className="!mb-0 !shadow-none" />

@@ -64,12 +64,17 @@ def check_player(conn: sqlite3.Connection, pid: int, now: datetime | None = None
             f"SELECT match_id, started, minutes, substituted_on_minute, substituted_off_minute FROM player_match_state "
             f"WHERE player_id = ? AND match_id IN ({','.join('?' * len(matches))})", (pid, *matches))}
         last = rows.get(matches[0])
-        if p["status"] == "a" and (last is None or not last["started"]):
+        from fpl_agent.models.matchday_status import banned_for_match
+
+        if p["status"] == "a" and (last is None or not last["started"]) and pid not in banned_for_match(conn, matches[0]):
             how = f"came on at {last['substituted_on_minute']}'" if last is not None and last["substituted_on_minute"] else "did not play"
             flags.append({"check": "benched_last", "level": "red", "text": f"did not start his club's last league match ({how})"})
-        starts = sum(1 for m_ in matches if rows.get(m_) is not None and rows[m_]["started"])
-        if starts < 4 and len(matches) >= 4:
-            flags.append({"check": "starts", "level": "red" if starts < 3 else "amber", "text": f"started {starts} of his club's last {len(matches)} league matches"})
+        eligible = [m_ for m_ in matches if pid not in banned_for_match(conn, m_)]
+        starts = sum(1 for m_ in eligible if rows.get(m_) is not None and rows[m_]["started"])
+        if starts < len(eligible) - 1 and len(eligible) >= 4:
+            flags.append({"check": "starts", "level": "red" if starts < len(eligible) - 2 else "amber",
+                          "text": f"started {starts} of his club's last {len(eligible)} league matches"
+                          + ("" if len(eligible) == len(matches) else " he was not banned for")})
         hooked = sum(1 for m_ in matches if rows.get(m_) is not None and rows[m_]["started"]
                      and rows[m_]["substituted_off_minute"] is not None and rows[m_]["substituted_off_minute"] < 65)
         if hooked >= 3:

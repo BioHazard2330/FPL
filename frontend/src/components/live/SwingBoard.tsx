@@ -1,3 +1,4 @@
+import { minuteLabel } from '@/lib/minute'
 import { aheadWord, pts, vsTop10k } from '@/lib/say'
 import { Info } from '@/components/ui/Info'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
@@ -31,7 +32,7 @@ function GoalWorth({ side, on }: { side: Side; on: boolean }) {
 
 function CheerCard({ c }: { c: Card }) {
   const wanted = c.cheer ? c[c.cheer] : null
-  const clock = c.status === 'live' ? `${c.minute}'` : c.kickoff ? new Date(c.kickoff).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const clock = c.status === 'live' ? minuteLabel(c.minute) : c.kickoff ? new Date(c.kickoff).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   return (
     <div className="border-2 border-ink bg-paper p-3 shadow-[4px_4px_0_var(--ink)]">
       <div className="flex items-center justify-between gap-2">

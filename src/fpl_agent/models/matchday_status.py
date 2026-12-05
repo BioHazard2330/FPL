@@ -127,6 +127,14 @@ def squad_matchday_status(
 
 
 @memoised_in_scope
+def banned_for_match(conn: sqlite3.Connection, match_id: int) -> set[int]:
+    """Players FotMob listed out of that match through suspension and FPL now lists available: the ban is served, so
+    missing it says nothing about his place (2026-12-05, Bogle after his GW13 ban)."""
+    return {r[0] for r in conn.execute(
+        "SELECT u.player_id FROM match_unavailable u JOIN players p ON p.id = u.player_id "
+        "WHERE u.match_id = ? AND LOWER(COALESCE(u.kind, '')) LIKE '%suspen%' AND p.status = 'a'", (match_id,))}
+
+
 def latest_sheet_roles(conn: sqlite3.Connection) -> dict[int, tuple[str, str]]:
     """Each player's role in the most recent finished match whose official sheet is stored: {player_id: (role, kickoff)}."""
     rows = conn.execute(

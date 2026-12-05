@@ -1,3 +1,4 @@
+import { minuteLabel } from '@/lib/minute'
 import { PlayByPlay } from '@/components/match/PlayByPlay'
 import { Link, useParams } from 'react-router-dom'
 import Chart from 'react-apexcharts'
@@ -353,7 +354,7 @@ export function MatchScreen() {
             <div className="mt-3 flex items-center justify-center gap-2">
               {live && <span className="size-2 animate-pulse-live rounded-full bg-alert-red" />}
               <span className={`rounded px-2 py-0.5 font-display text-[14px] font-black uppercase tracking-[0.12em] ${live ? 'bg-alert-red text-paper' : 'bg-paper text-ink'}`}>
-                {live ? (m.live_minute !== null ? `${m.live_minute}'` : m.status) : 'Full time'}
+                {live ? (m.live_minute !== null ? minuteLabel(m.live_minute) : m.status) : 'Full time'}
               </span>
             </div>
             {(hs?.formation || as?.formation) && (

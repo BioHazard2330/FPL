@@ -26,3 +26,6 @@ def build_midweek_payload(ctx=None, params: dict | None = None) -> dict:
         return {"status": "ok", "matches": matches, "events": events}
     finally:
         conn.close()
+
+
+build_midweek_payload.needs_context = False  # type: ignore[attr-defined]

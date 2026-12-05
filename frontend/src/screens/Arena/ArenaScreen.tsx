@@ -1,3 +1,4 @@
+import { minuteLabel } from '@/lib/minute'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import * as THREE from 'three'
@@ -601,7 +602,7 @@ export function ArenaScreen() {
           const live = LIVE.has(f.status)
           const done = f.status === 'FULL_TIME' || f.status === 'FINISHED'
           return live || done
-            ? `${f.home.short} ${f.score[0] ?? 0}-${f.score[1] ?? 0} ${f.away.short}${live ? ` ${f.minute ?? ''}'` : ' FT'}`
+            ? `${f.home.short} ${f.score[0] ?? 0}-${f.score[1] ?? 0} ${f.away.short}${live ? ` ${minuteLabel(f.minute)}` : ' FT'}`
             : `${f.home.short} v ${f.away.short} ${new Date(f.kickoff).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`
         })
         const key = items.join('|')

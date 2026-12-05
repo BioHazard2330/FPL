@@ -18,3 +18,6 @@ def build_cohort_payload(ctx=None, params: dict | None = None) -> dict:
         return out
     finally:
         conn.close()
+
+
+build_cohort_payload.needs_context = False  # type: ignore[attr-defined]

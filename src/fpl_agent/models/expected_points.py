@@ -124,7 +124,7 @@ from fpl_agent.models.team_strength_dc import fit_dixon_coles, load_matches_for_
 
 MODEL_VERSION = "calibrated-v3"
 # Bumped when a projection input changes without a new model version, so stored plans are rebuilt (week_plan.calibration_id).
-PROJECTION_REVISION = "pundit-first-12"
+PROJECTION_REVISION = "served-ban-13"
 
 _CEILING_GOAL_UPSIDE = 4.0
 _ROTATION_DAMPING_PER_EXTRA_MATCH = 0.9
@@ -302,6 +302,18 @@ def _after_yellow_bans(
     return MinutesBucketProbabilities(max(0.0, 1.0 - partial - full), partial, full, f"{result.source}+yellow_ban")
 
 
+def _left_out_for_a_ban(conn: sqlite3.Connection, player_id: int, kickoff: str) -> bool:
+    """Missed that match through suspension and is available now: the ban is served, so the omission says nothing about
+    his place (2026-12-05: Bogle, banned for GW13, was projected 15% to miss GW14 and benched by the plan)."""
+    row = conn.execute(
+        "SELECT 1 FROM match_unavailable u JOIN match_intelligence mi ON mi.id = u.match_id "
+        "JOIN players p ON p.id = u.player_id "
+        "WHERE u.player_id = ? AND mi.kickoff_utc = ? AND LOWER(COALESCE(u.kind, '')) LIKE '%suspen%' AND p.status = 'a'",
+        (player_id, kickoff),
+    ).fetchone()
+    return row is not None
+
+
 def _after_last_sheet(
     conn: sqlite3.Connection, player_id: int, fixture_row, probs: MinutesBucketProbabilities,
     result: MinutesBucketProbabilities,
@@ -326,6 +338,8 @@ def _after_last_sheet(
     except ValueError:
         return result
     if gap > timedelta(days=10) or gap < timedelta(0):
+        return result
+    if _left_out_for_a_ban(conn, player_id, last[1]):
         return result
     capped_full = min(result.p_full, probs.p_full * SHEET_FACTOR)
     if capped_full >= result.p_full:
