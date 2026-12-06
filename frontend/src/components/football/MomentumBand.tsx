@@ -65,7 +65,7 @@ export function MomentumBand({ points, markers = [], maxMinuteOverride, isLive =
         <span className="text-[12px] font-bold text-text-faint">Momentum</span>
         <span className="text-[12px] text-text-faint">to {maxMinute}&prime;</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-[150px] w-full" role="img" aria-label="Match momentum: home pressure above the line, away below, with real goal/card markers">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-[150px] w-full" role="img" aria-label="Momentum: home above the line, away below, with goals and cards">
         <polygon points={homeArea} fill="var(--pitch-green)" opacity="0.9" />
         <polygon points={awayArea} fill="var(--broadcast-blue)" opacity="0.9" />
         {/* `--void` (near-black) was the original bug here - it matches the

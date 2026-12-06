@@ -4,10 +4,10 @@ import { ScreenTabs, useScreenTab, type ScreenTab } from '@/components/shell/Scr
 type PlanTab = 'road' | 'try' | 'chips' | 'second'
 const PLAN_TAB_KEYS = ['road', 'try', 'chips', 'second'] as const
 const PLAN_TABS: ScreenTab<PlanTab>[] = [
-  { key: 'road', label: 'The road', note: 'this week on', blurb: 'The transfers the plan makes this week and in each of the next eight, and why each one waits for its week.' },
-  { key: 'try', label: 'Try your own', note: 'price any move', blurb: 'Type up to three transfers and see them priced the way the plan prices its own.' },
-  { key: 'chips', label: 'Chips', note: 'when to play them', blurb: 'What each chip in hand is worth week by week, the calendar of blanks and doubles, and the wildcard drafts.' },
-  { key: 'second', label: 'Second opinion', note: 'the older planner', blurb: 'One transfer a gameweek, chips included. When it disagrees about this week, the road is the one to act on.' },
+  { key: 'road', label: 'Transfers', note: 'this week on', blurb: 'Your transfers this week and the next eight, and why each one waits for its week.' },
+  { key: 'try', label: 'Try a move', note: 'test any transfer', blurb: 'Try up to three transfers and see what they’re worth.' },
+  { key: 'chips', label: 'Chips', note: 'when to play them', blurb: 'What each chip is worth week by week, blanks and doubles, and wildcard drafts.' },
+  { key: 'second', label: 'Second opinion', note: 'one move a week', blurb: 'A simpler planner: one transfer a week, chips included. If it disagrees, go with the main plan.' },
 ]
 import { Masthead } from '@/components/shell/Masthead'
 import { fetchPlanPayload, fetchWeekPlanPayload, shirtUrl } from '@/lib/api'
@@ -43,9 +43,9 @@ function PlannerCrossCheckPanel({ x }: { x: PlannerCrossCheck }) {
   const max = Math.max(x.milp_total, x.beam_total, 1)
   const gapPositive = x.gap > 0.01
   const rows = [
-    { label: 'Beam search', sub: `width ${x.beam_width} - heuristic, no guarantee`, value: x.beam_total, tone: 'bg-divider' },
+    { label: 'Beam search', sub: `quick search, may miss the best`, value: x.beam_total, tone: 'bg-divider' },
     {
-      label: 'MILP optimum',
+      label: 'Best possible',
       sub: x.milp_proven_optimal
         ? `proven optimal - solved in ${x.milp_solve_seconds}s`
         : `NOT proven (${x.milp_status}) - best found only`,
@@ -276,7 +276,7 @@ function StepRail({ path }: { path: PlanPath }) {
                   {s.gw_ev.toFixed(1)} pts
                 </span>
               )}
-              {s.uses_hit && <span className="text-[12px] font-bold opacity-80">Takes a hit</span>}
+              {s.uses_hit && <span className="text-[12px] font-bold opacity-80">Takes a -4</span>}
             </div>
             {i < path.steps.length - 1 && <RailArrow />}
           </div>
@@ -286,7 +286,7 @@ function StepRail({ path }: { path: PlanPath }) {
         <>
           <RailArrow />
           <div className="flex min-w-[130px] flex-col justify-center px-4 py-4 text-[12px] font-bold text-text-faint">
-            Re-evaluate — not locked in
+            Not locked in yet
           </div>
         </>
       )}
@@ -327,7 +327,7 @@ export function PlanScreen() {
     return (
       <ScreenError
         title="No strategy to show"
-        description="The plan payload could not be fetched, so no path, sequence or chip timing is being shown. An empty desk here means the strategy is unknown right now, not that there is no move to make."
+        description="Couldn’t load your plan. Try again in a minute."
         message={state.error.message}
       />
     )
@@ -337,8 +337,8 @@ export function PlanScreen() {
   const shell = (older: React.ReactNode) => (
     <div className="data-in pb-16">
       <Masthead stats={week ? [
-        { label: `GW${week.event} call`, value: (week.moves ?? []).length === 0 ? 'Roll' : `${(week.moves ?? []).length} move${(week.moves ?? []).length === 1 ? '' : 's'}`, sub: (week.moves ?? []).map((m) => m.into.name).join(', ') || 'nothing clears the bar' },
-        { label: `Pts gained over ${week.horizon ?? 5} GWs, vs rolling`, value: `${(week.gain_vs_roll ?? 0).toFixed(1)} pts`, tone: 'good' as const },
+        { label: `GW${week.event} call`, value: (week.moves ?? []).length === 0 ? 'Roll' : `${(week.moves ?? []).length} move${(week.moves ?? []).length === 1 ? '' : 's'}`, sub: (week.moves ?? []).map((m) => m.into.name).join(', ') || 'no move worth making' },
+        { label: `Pts gained over ${week.horizon ?? 5} GWs`, value: `${(week.gain_vs_roll ?? 0).toFixed(1)} pts`, tone: 'good' as const },
         { label: 'Free transfers', value: week.free_transfers ?? '–' },
         { label: 'Bank', value: week.bank_tenths != null ? `£${(week.bank_tenths / 10).toFixed(1)}m` : '–' },
       ] : undefined} />
@@ -364,7 +364,7 @@ export function PlanScreen() {
               <Skel className="mt-4 h-14 w-[26rem]" />
             </div>
           ) : (
-            <div className="text-sm text-text-muted">The older planner&apos;s plan could not be fetched. Nothing is being shown in its place.</div>
+            <div className="text-sm text-text-muted">Couldn’t load the second opinion.</div>
           ),
         )
   }
@@ -411,7 +411,7 @@ export function PlanScreen() {
           compare. */}
       {p.paths && p.paths.length > 1 && (
         <div className="mt-8 bg-panel px-10 py-8">
-          <div className="mb-5 text-[13px] font-bold text-text-faint">Strategy grid</div>
+          <div className="mb-5 text-[13px] font-bold text-text-faint">Options</div>
           <StrategyGrid paths={p.paths} activePath={activePath} onSelect={setActivePath} />
         </div>
       )}
@@ -443,7 +443,7 @@ export function PlanScreen() {
           annotating anyway. */}
       {current?.horizon_breakdown && (
         <div className="mt-12 px-10">
-          <div className="mb-3 text-[13px] font-bold text-text-faint">Horizon totals</div>
+          <div className="mb-3 text-[13px] font-bold text-text-faint">Points by horizon</div>
           <div className="flex flex-wrap gap-10 border-t border-divider pt-4">
             {Object.entries(current.horizon_breakdown).map(([h, entry]) => (
               <div key={h}>
@@ -465,7 +465,7 @@ export function PlanScreen() {
           risk-strip language My Team's own squad-risks strip already uses */}
       {p.sensitivity && p.sensitivity.length > 0 && (
         <div className="mt-12 border-t border-divider bg-raised/40 px-10 py-8">
-          <div className="mb-4 text-[13px] font-bold text-broadcast-gold">Strategy risks - what would flip this</div>
+          <div className="mb-4 text-[13px] font-bold text-broadcast-gold">What would change this</div>
           <div className="space-y-3">
             {p.sensitivity.map((s) => (
               <div key={s.label} className="flex items-center gap-4 border-l border-broadcast-gold/50 pl-3">

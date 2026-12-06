@@ -195,7 +195,7 @@ function FeaturedSignalCard({ s, large = false, extra = [] }: { s: FootballSigna
       </div>
       <div className={`mt-1.5 font-display font-bold text-text ${large ? 'text-4xl' : 'text-2xl'}`}>{s.entity_name}</div>
       <p className={`mt-2 leading-relaxed text-text-muted ${large ? 'max-w-2xl text-base' : 'text-sm'}`}>{plain(s.evidence)}</p>
-      {s.interpretation && <div className="mt-1"><Info label="The analyst's read">{s.interpretation}</Info></div>}
+      {s.interpretation && <div className="mt-1"><Info label="Match notes">{s.interpretation}</Info></div>}
       {s.fpl_effect && <div className={`mt-3 font-bold ${DIRECTION_COLOR[s.direction] ?? 'text-text'} ${large ? 'text-lg' : 'text-sm'}`}>{s.fpl_effect}</div>}
       {extra.length > 0 && (
         <ul className="mt-3 space-y-1 border-t border-divider pt-2 text-xs text-text-faint">
@@ -237,7 +237,7 @@ function SignalRow({ s }: { s: FootballSignal }) {
       <span className="font-bold text-text">{s.entity_name}</span>
       {s.is_mine && <span className="shrink-0 rounded bg-broadcast-gold/20 px-1.5 text-[12px] font-semibold leading-5 text-broadcast-gold">yours</span>}
       <span className="text-text-muted">{plain(s.evidence)}</span>
-      {s.interpretation && <Info label="The analyst's read">{s.interpretation}</Info>}
+      {s.interpretation && <Info label="Match notes">{s.interpretation}</Info>}
       {s.fpl_effect && <span className={`font-semibold ${DIRECTION_COLOR[s.direction] ?? 'text-text'}`}>{s.fpl_effect}</span>}
       <span className="ml-auto shrink-0 text-[12px] font-bold text-text-faint">{s.confidence}</span>
     </div>
@@ -262,9 +262,9 @@ function TeamStateGrid({ rows, fixtures }: { rows: TeamStateRow[]; fixtures?: Fi
       <div className="flex items-center gap-4 border-b border-divider px-10 pb-2">
         <span className="w-40 shrink-0" />
         <span className="w-20 shrink-0 text-[12px] font-bold text-text-faint">Next</span>
-        <span className="flex-1 text-right text-[12px] font-bold text-alert-red">xGA conceded</span>
+        <span className="flex-1 text-right text-[12px] font-bold text-alert-red">xG against</span>
         <span className="w-px" />
-        <span className="flex-1 text-[12px] font-bold text-pitch-green">xG created</span>
+        <span className="flex-1 text-[12px] font-bold text-pitch-green">xG for</span>
         <span className="hidden w-[14rem] shrink-0 text-[12px] font-bold text-text-faint xl:block">Shape</span>
       </div>
       {ordered.map((t) => {
@@ -331,7 +331,7 @@ function FootballSkeleton() {
         <div className="h-2 w-40 bg-raised" />
         <div className="mt-2 h-9 w-56 bg-raised" />
         <div className="mt-3 text-[13px] text-text-faint">
-          Loading football intelligence &mdash; a league-wide scan, can take up to 30s on a cold cache
+          Loading club data, can take up to 30 seconds
         </div>
       </div>
       <div className="border-y border-divider py-6">
@@ -386,8 +386,8 @@ export function FootballScreen() {
   if (state.status === 'error') {
     return (
       <ScreenError
-        title="Football wire unavailable"
-        description="The league-wide intelligence scan could not be fetched. No fixture ticker, change wire or team state is being shown from cache — an empty desk here means unknown, not quiet."
+        title="Club data unavailable"
+        description="Couldn’t load club data. Try again in a minute."
         message={state.error.message}
       />
     )
@@ -400,8 +400,8 @@ export function FootballScreen() {
   return (
     <div className="data-in pb-16">
       <Masthead right={p.squad_signal_count > 0 ? `${p.squad_signal_count} signals touch your squad` : undefined} stats={[
-        { label: 'Signals this week', value: p.signal_count },
-        { label: 'Touching your squad', value: p.squad_signal_count, tone: 'spot' as const },
+        { label: 'Talking points', value: p.signal_count },
+        { label: 'About your players', value: p.squad_signal_count, tone: 'spot' as const },
         { label: 'Squad changes', value: p.squad_changes.length },
         { label: 'Clubs tracked', value: p.team_state.length },
       ]} />
@@ -426,7 +426,7 @@ export function FootballScreen() {
           narrow MANAGER/XI/AVAILABILITY newsroom ticker runs alongside,
           never a fourth equal-width card. */}
       {(p.squad_changes.length > 0 || myWire.length > 0) && (
-        <Panel title="What changed for your players" sub="This gameweek's matches and status changes, for players you own.">
+        <Panel title="What changed for your players" sub="This gameweek’s games and injury news for your players.">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[7fr_3fr]">
             <div>
               {p.squad_changes.length > 0 && (
@@ -455,18 +455,18 @@ export function FootballScreen() {
       )}
 
       {p.team_state.length > 0 && (
-        <Panel title="How your clubs are playing" sub="Chances created and conceded over their recent matches, on one shared scale.">
+        <Panel title="How your clubs are playing" sub="xG for and against in recent games.">
           <TeamStateGrid rows={p.team_state} fixtures={p.fixtures} />
         </Panel>
       )}
 
-      <Disclosure title="Do these signals carry?" summary="How well last match's numbers predict the next one, measured on every stored season">
+      <Disclosure title="Which stats actually last?" summary="How well last game’s numbers predict the next">
         <SignalLedger />
       </Disclosure>
 
       {/* TEAM ODDS - real next-fixture clean-sheet ranking, bar composition not a table */}
       {p.team_odds.length > 0 && (
-        <Panel title="Clean sheets, next fixture" sub="The model's chance each club keeps one, and the goals it expects them to score.">
+        <Panel title="Clean sheet odds, next game" sub="Chance of a clean sheet and expected goals for each club.">
           <div className="grid grid-cols-1 gap-x-10 gap-y-1 md:grid-cols-2">
             {p.team_odds.map((t) => {
               const crest = crestUrl(t.team_code)

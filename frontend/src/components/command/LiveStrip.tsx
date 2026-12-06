@@ -29,7 +29,7 @@ export function LiveStrip() {
       </span>
       <span className="text-[14px] text-text-muted">
         <span className="tabular font-semibold text-text">{Math.round(d.edge.p_beat * 100)}%</span> to finish ahead of them
-        {movers > 0 && <span className="text-text-faint"> &middot; {movers} of your eleven still to play</span>}
+        {movers > 0 && <span className="text-text-faint"> &middot; {movers} of your XI still to play</span>}
       </span>
       <span className="ml-auto text-[13px] font-medium text-text-faint">Open Live &rarr;</span>
     </Link>

@@ -95,17 +95,17 @@ function Hero({ league, me }: { league: MiniLeague; me: LeagueStanding }) {
       {league.odds?.p_lead != null ? (
         <HeroFig
           spot
-          label="Chance you lead after this gameweek"
+          label="Chance you top it this week"
           value={pct(league.odds.p_lead)}
           tone={league.odds.p_lead >= 0.5 ? 'text-pitch-green' : league.odds.p_lead >= 0.2 ? 'text-broadcast-gold' : 'text-text-muted'}
-          sub={`${(league.odds.trials ?? 0).toLocaleString()} simulated gameweeks, rivals on last week's teams`}
+          sub="rivals on last week’s teams"
         />
       ) : (
         <HeroFig
-          label="Next gameweek, projected"
+          label="Next gameweek"
           value={`${wins}/${followed.length}`}
           tone={wins >= followed.length / 2 ? 'text-pitch-green' : 'text-broadcast-gold'}
-          sub="rivals you outscore if they keep last week's eleven"
+          sub="rivals you should outscore"
         />
       )}
     </section>
@@ -119,7 +119,7 @@ function OddsCell({ r, max }: { r: LeagueStanding; max: number }) {
   const p = r.odds.p_beat_gw
   const tone = p >= 0.55 ? 'text-pitch-green' : p <= 0.45 ? 'text-alert-red' : 'text-broadcast-gold'
   return (
-    <span className="flex items-center gap-2" title={`Mean margin ${signed(r.odds.margin_gw, 1)}; ahead of him after the gameweek in ${pct(r.odds.p_ahead_after)} of trials`}>
+    <span className="flex items-center gap-2" title={`Average margin ${signed(r.odds.margin_gw, 1)}; ahead of him after this week ${pct(r.odds.p_ahead_after)} of the time`}>
       <span className="relative h-1.5 w-16 rounded-full bg-raised">
         <span className={`bar-draw absolute inset-y-0 left-0 rounded-full ${p >= 0.5 ? 'bg-pitch-green' : 'bg-alert-red'}`} style={{ width: `${p * 100}%` }} />
         <span className="absolute inset-y-[-2px] left-1/2 w-px bg-text-faint/60" />
@@ -138,7 +138,7 @@ function ArmbandOdds({ league }: { league: MiniLeague }) {
   const best = Math.max(...opts.map((o) => (lead ? o.p_lead ?? 0 : o.p_beat_avg)))
   return (
     <Panel
-      title="The armband against this league"
+      title="Captaincy in this league"
       sub={lead ? 'Your chance of leading after the gameweek with each captain, everything else as planned.' : 'Your average chance of outscoring each followed rival with each captain.'}
     >
       <div className="grid gap-3 md:grid-cols-4">
@@ -150,7 +150,7 @@ function ArmbandOdds({ league }: { league: MiniLeague }) {
               <div className="flex items-center gap-2">
                 {p && <Face code={p.photo_code} teamCode={p.team_code} size="sm" isGkp={p.position === 'GKP'} />}
                 <span className="truncate font-semibold text-text">{o.name ?? p?.name}</span>
-                {o.chosen && <span className="ml-auto text-[11px] font-semibold text-pitch-green">the plan's</span>}
+                {o.chosen && <span className="ml-auto text-[11px] font-semibold text-pitch-green">our pick</span>}
               </div>
               <div className={`mt-2 font-display text-3xl font-bold tabular-nums ${v === best ? 'text-pitch-green' : 'text-text'}`}>{pct(v)}</div>
               <div className="text-[12px] text-text-faint">{o.mean.toFixed(1)} points on average</div>
@@ -173,7 +173,7 @@ function HeroFig({ label, value, sub, tone, spot = false }: { label: string; val
 }
 
 function SwingBar({ swing, max }: { swing: number | null; max: number }) {
-  if (swing === null) return <span className="text-[12px] text-text-faint">not followed</span>
+  if (swing === null) return <span className="text-[12px] text-text-faint">not tracked</span>
   const w = Math.min(Math.abs(swing) / max, 1) * 50
   return (
     <div className="flex items-center gap-2">
@@ -194,7 +194,7 @@ function OverlapRing({ value }: { value: number | null }) {
   const r = 9
   const c = 2 * Math.PI * r
   return (
-    <span className="inline-flex items-center gap-1.5" title={`${Math.round(value * 11)} of your eleven also start for him`}>
+    <span className="inline-flex items-center gap-1.5" title={`${Math.round(value * 11)} of your XI are in his too`}>
       <svg viewBox="0 0 24 24" className="size-6 -rotate-90">
         <circle cx="12" cy="12" r={r} fill="none" stroke="var(--raised)" strokeWidth="4" />
         <circle cx="12" cy="12" r={r} fill="none" stroke="var(--broadcast-blue)" strokeWidth="4" strokeDasharray={`${c * value} ${c}`} strokeLinecap="round" />
@@ -224,9 +224,9 @@ function Standings({ league, picked, onPick }: { league: MiniLeague; picked: num
         <span className="text-right">Total</span>
         <span className="text-right">Gap</span>
         <span>Last GW</span>
-        <span>Armband</span>
+        <span>Captain</span>
         <span className="text-right">Next GW</span>
-        <span>You beat him this GW</span>
+        <span>Beat him this GW</span>
         <span>Shared</span>
       </div>
       {league.standings.map((r) => {
@@ -273,7 +273,7 @@ function Standings({ league, picked, onPick }: { league: MiniLeague; picked: num
               )}
             </span>
             <span className="text-right font-semibold tabular-nums text-text">{r.projected?.toFixed(1) ?? '–'}</span>
-            <span>{r.me ? <span className="text-[12px] text-pitch-green">you, after the plan</span> : <OddsCell r={r} max={max} />}</span>
+            <span>{r.me ? <span className="text-[12px] text-pitch-green">you, after transfers</span> : <OddsCell r={r} max={max} />}</span>
             <span>{r.me ? null : <OverlapRing value={r.overlap} />}</span>
           </button>
         )
@@ -310,7 +310,7 @@ function HeadToHead({ league, rival, myXi, locked }: { league: MiniLeague; rival
   return (
     <Panel
       title={`You against ${rival.team}`}
-      sub={`${rival.manager}. His GW${locked ?? ''} eleven against your plan's: where the next gameweek is decided is the players only one of you starts.`}
+      sub={`${rival.manager}. His GW${locked ?? ''} XI against yours: the players only one of you has decide it.`}
       right={
         <a href={rival.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-text-muted hover:text-text">
           His team in FPL <ExternalLink className="size-3.5" />
@@ -397,23 +397,22 @@ function Body({ d }: { d: LeaguesPayload }) {
       {me && <Hero league={league} me={me} />}
       <Standings league={league} picked={picked} onPick={setPicked} />
       <p className="-mt-3 text-[13px] text-text-faint">
-        Rivals' next gameweek is their GW{d.locked_event} eleven and armband unchanged (FPL hides their picks until the deadline); yours is the plan
-        after its moves. Chances come from {league.odds?.trials?.toLocaleString() ?? 'several thousand'} simulated gameweeks with shared scorelines, so a rival who owns your captain rises and falls with you.
+        Rivals are on their GW{d.locked_event} team (FPL hides changes until the deadline), you’re on your planned team. If a rival owns your captain, he goes up and down with you.
         They read in your favour until their GW{d.next_event} teams lock.
       </p>
       <ArmbandOdds league={league} />
       {rival && me && <HeadToHead league={league} rival={rival} myXi={d.my_xi ?? []} locked={d.locked_event} />}
       <div className="grid gap-6 xl:grid-cols-2">
         <Board
-          title="What could beat you"
-          sub={`Players the ${league.followed} rivals followed here start and you will not own, ranked by how many start them times their next-gameweek points.`}
+          title="Their differentials"
+          sub={`Players your ${league.followed} rivals start that you don’t own, biggest threats first.`}
           players={league.threats}
           followed={league.followed}
           kind="threat"
         />
         <Board
-          title="Where you can pull away"
-          sub="Players in your eleven that at most a third of them start: their points are points the league does not get."
+          title="Your differentials"
+          sub="Players in your XI that a third or fewer of them have. Every point they score gains you ground."
           players={league.differentials}
           followed={league.followed}
           kind="diff"
@@ -428,7 +427,7 @@ export function LeaguesScreen() {
   return (
     <div className="data-in pb-16">
       <Masthead
-        right={state.status === 'ready' && state.data.locked_event ? <span>Rivals' teams as locked for GW{state.data.locked_event}</span> : undefined}
+        right={state.status === 'ready' && state.data.locked_event ? <span>Rivals’ teams for GW{state.data.locked_event}</span> : undefined}
         stats={state.status === 'ready' && state.data.leagues?.length ? (() => {
           const ls = state.data.leagues
           const best = [...ls].filter((l) => l.my_rank != null).sort((a, b) => (a.my_rank! / a.size) - (b.my_rank! / b.size))[0]

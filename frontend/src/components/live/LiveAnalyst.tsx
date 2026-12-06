@@ -19,7 +19,7 @@ function SuspectStrip({ subs, names }: { subs: StorySub[]; names: { home: string
     <div className="mb-4 space-y-1">
       {flagged.map((s, i) => (
         <div key={i} className="tone border-alert-red bg-alert-red/10 px-3 py-2 text-sm text-text">
-          <span className="mr-2 text-[12px] font-bold text-alert-red">probable injury</span>
+          <span className="mr-2 text-[12px] font-bold text-alert-red">likely injured</span>
           <span className="font-bold">{s.off}</span> off at minute {s.minute} for {s.on} ({s.side === 'home' ? names.home : names.away}). <span className="text-text-muted">{s.note}.</span>
         </div>
       ))}
@@ -37,7 +37,7 @@ export function LiveAnalyst({ matchId, homeShort, awayShort }: { matchId: number
   return (
     <div className="border-t border-divider px-6 py-5">
       <div className="mb-3 flex items-baseline justify-between">
-        <div className="text-[12px] font-bold text-pitch-green">Reading the match so far, minute {story.length}</div>
+        <div className="text-[12px] font-bold text-pitch-green">How it’s going, minute {story.length}</div>
         <div className="text-[12px] text-text-faint">{story.shots.length} shots so far; this reading is provisional</div>
       </div>
       <SuspectStrip subs={story.subs} names={names} />

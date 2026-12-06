@@ -20,8 +20,8 @@ export function MarginalValue({ plan }: { plan: WeekPlanPayload }) {
 
   return (
     <Panel
-      title="What each extra transfer buys"
-      sub={`Points the next transfer adds over ${plan.horizon} gameweeks, on top of the ones before it. A transfer has to reach ${bar} to be recommended.${ft >= 5 ? ' You hold five free transfers, so using one costs nothing and rolling wastes one.' : ''}`}
+      title="What each extra transfer is worth"
+      sub={`Extra points each transfer adds over the next ${plan.horizon} GWs. Needs ${bar} to be worth making.${ft >= 5 ? ' You’re on five free transfers, so rolling wastes one.' : ''}`}
     >
       <div className="relative space-y-3 pt-4">
         <div className="pointer-events-none absolute -top-3 bottom-0 z-10 border-l-2 border-dashed border-ink" style={{ left: `calc(4.25rem + (100% - 8.5rem) * ${bar / scale})` }}>

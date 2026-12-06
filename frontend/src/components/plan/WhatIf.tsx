@@ -115,7 +115,7 @@ export function WhatIf() {
   return (
     <section className="allow-overflow relative z-30 px-6 pb-6 pt-5">
       <div className="mb-1 flex flex-wrap items-baseline gap-x-5">
-        <h2 className="font-display text-xl font-semibold text-text">Try your own moves</h2>
+        <h2 className="font-display text-xl font-semibold text-text">Try a transfer</h2>
         <span className="text-[13px] text-text-faint">
           {base.data.free_transfers} free transfer{base.data.free_transfers === 1 ? '' : 's'} · bank £{((base.data.bank_tenths ?? 0) / 10).toFixed(1)}m · priced over the next {base.data.horizon} gameweeks
         </span>
@@ -182,7 +182,7 @@ export function WhatIf() {
               if (!picks.length) return null
               return (
                 <div className="col-span-3 -mt-1 flex flex-wrap items-center gap-2 rounded-lg bg-raised/60 px-3 py-2">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">Best verdicts you can afford · £{budget.toFixed(1)}m</span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">Best rated you can afford · £{budget.toFixed(1)}m</span>
                   {picks.map(({ p, v }) => (
                     <button key={p.player_id} type="button" onClick={() => setIn(i, p)}
                       className="group flex items-center gap-1.5 rounded-full bg-paper py-0.5 pl-0.5 pr-2.5 shadow-[0_4px_10px_-6px_rgba(0,0,0,0.6)] ring-1 ring-ink/10 transition hover:-translate-y-0.5 hover:ring-spot">
@@ -207,7 +207,7 @@ export function WhatIf() {
         )}
       </div>
 
-      {pairs.length > 0 && result.status === 'loading' && <p className="mt-6 text-sm text-text-muted">Pricing the moves...</p>}
+      {pairs.length > 0 && result.status === 'loading' && <p className="mt-6 text-sm text-text-muted">Working it out...</p>}
       {result.status === 'error' && <p className="mt-6 text-sm text-alert-red">{result.error.message}</p>}
       {r && r.problems && r.problems.length > 0 && (
         <ul className="mt-6 space-y-1 rounded-lg border border-alert-red/30 bg-alert-red/10 px-4 py-3 text-sm text-alert-red">
@@ -217,7 +217,7 @@ export function WhatIf() {
       {r && r.totals && r.moves && (
         <div className="mt-6 grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-10">
           <div>
-            <div className="mb-2 text-[12px] text-text-faint">The moves</div>
+            <div className="mb-2 text-[12px] text-text-faint">Your moves</div>
             {r.moves.map((m) => (
               <div key={m.into.player_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-divider py-2">
                 <Brief b={m.out} />
@@ -267,7 +267,7 @@ export function WhatIf() {
             </div>
             {(r.leagues ?? []).length > 0 && (
               <div className="mt-5 rounded-lg bg-void/40 px-4 py-3">
-                <div className="mb-2 text-[12px] text-text-faint">This gameweek in your mini-leagues, best eleven and armband before and after the moves</div>
+                <div className="mb-2 text-[12px] text-text-faint">Your mini-leagues this week, before and after</div>
                 {(r.leagues ?? []).map((l) => {
                   const before = l.full ? l.odds.before.p_lead : l.odds.before.p_beat_avg
                   const after = l.full ? l.odds.after.p_lead : l.odds.after.p_beat_avg
@@ -290,7 +290,7 @@ export function WhatIf() {
                     </div>
                   )
                 })}
-                <Note>Rivals on their last locked teams; 4,000 simulated gameweeks, so a point or two either way is noise.</Note>
+                <Note>Rivals on their current teams. A point or two either way is noise.</Note>
               </div>
             )}
             {r.plan && r.plan.gain !== null && (

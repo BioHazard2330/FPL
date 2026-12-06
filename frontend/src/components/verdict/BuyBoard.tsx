@@ -41,8 +41,8 @@ export function BuyBoard() {
     <section className="px-8 py-7">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-display text-text">The buy board</h2>
-          <p className="voice mt-1 text-[15px] text-text-muted">Up is a better verdict, left is cheaper. The top-left corner is where the market is wrong.</p>
+          <h2 className="font-display text-text">Best value buys</h2>
+          <p className="voice mt-1 text-[15px] text-text-muted">Higher is better, further left is cheaper. Top left is where the bargains are.</p>
         </div>
         <div className="flex border-2 border-ink">
           {POS.map((p) => (
@@ -83,7 +83,7 @@ export function BuyBoard() {
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t-2 border-ink px-3 py-2 text-[11.5px] text-text-muted">
             {Object.entries(DOT).map(([k, c]) => <span key={k} className="flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: c }} />{k}</span>)}
             <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-[2.5px] border-ink" />yours</span>
-            <span>size = projection over the horizon</span>
+            <span>bigger dot = more xP</span>
           </div>
         </div>
         <div className="space-y-3">

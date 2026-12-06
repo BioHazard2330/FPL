@@ -179,7 +179,7 @@ export function Shots3D({ shots, homeShort, awayShort, height = 520 }: { shots: 
         {Object.entries({ goal: TONE.Goal, saved: TONE.AttemptSaved, woodwork: TONE.Post, miss: TONE.Miss }).map(([k, c]) => (
           <span key={k} className="flex items-center gap-1.5"><span className="inline-block size-2.5" style={{ background: c }} />{k}</span>
         ))}
-        <span className="text-paper/55">thickness = xG · drag to orbit</span>
+        <span className="text-paper/55">thicker = better chance · drag to orbit</span>
       </div>
       <button type="button" onClick={() => setRun((r) => r + 1)} className="absolute right-4 top-4 border-2 border-ink bg-paper px-3 py-1 font-display text-[13px] font-black uppercase text-ink shadow-[3px_3px_0_var(--ink)] hover:bg-spot">
         Replay

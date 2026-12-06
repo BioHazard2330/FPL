@@ -91,14 +91,14 @@ export function TableScreen() {
     )
   }
   if (state.status === 'error') {
-    return <ScreenError title="Table unavailable" description="The table could not be fetched." message={state.error.message} />
+    return <ScreenError title="Table unavailable" description="Couldn’t load the table." message={state.error.message} />
   }
   const d = state.data
   if (!d.has_table) {
     return (
       <div className="pb-16">
-        <Masthead edition="The Table" title="No finished fixture yet" />
-        <p className="px-10 py-8 text-sm text-text-muted">The table starts when the first fixture finishes.</p>
+        <Masthead edition="The Table" title="No games played yet" />
+        <p className="px-10 py-8 text-sm text-text-muted">The table fills in after the first game.</p>
       </div>
     )
   }
@@ -114,7 +114,7 @@ export function TableScreen() {
     <div className="data-in pb-16">
       <Masthead
         edition="The Table"
-        title="As it stands, and as the chances say"
+        title="The real table and the xG table"
         right={<span className="text-text-muted">through GW{d.through_event} · {d.matches} matches, {d.matches_with_xg} with xG</span>}
       />
 
@@ -122,7 +122,7 @@ export function TableScreen() {
       <div className="grid grid-cols-[1fr_300px] border-b border-divider">
         <div className="border-r border-divider px-8 py-6">
           <svg viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-full select-none" role="img"
-               aria-label="Every club by xG created per match against xG allowed per match"
+               aria-label="Every club by xG for and against per game"
                onMouseLeave={() => setHover(null)}>
             {ticks(xMin, xMax).map((v) => (
               <g key={`x${v}`}>
@@ -139,13 +139,13 @@ export function TableScreen() {
             <line x1={sx(xAvg)} y1={PAD.t} x2={sx(xAvg)} y2={VH - PAD.b} stroke="var(--text)" strokeOpacity={0.35} strokeDasharray="4 4" />
             <line x1={PAD.l} y1={sy(yAvg)} x2={VW - PAD.r} y2={sy(yAvg)} stroke="var(--text)" strokeOpacity={0.35} strokeDasharray="4 4" />
 
-            <text x={VW - PAD.r - 4} y={PAD.t + 12} textAnchor="end" fontSize={10} fontWeight={700} letterSpacing="1.5" fill="var(--pitch-green)">CREATE A LOT · ALLOW LITTLE</text>
-            <text x={PAD.l + 4} y={PAD.t + 12} fontSize={10} fontWeight={700} letterSpacing="1.5" fill="var(--text-faint)">CREATE LITTLE · ALLOW LITTLE</text>
-            <text x={VW - PAD.r - 4} y={VH - PAD.b - 6} textAnchor="end" fontSize={10} fontWeight={700} letterSpacing="1.5" fill="var(--text-faint)">CREATE A LOT · ALLOW A LOT</text>
-            <text x={PAD.l + 4} y={VH - PAD.b - 6} fontSize={10} fontWeight={700} letterSpacing="1.5" fill="var(--alert-red)">CREATE LITTLE · ALLOW A LOT</text>
+            <text x={VW - PAD.r - 4} y={PAD.t + 12} textAnchor="end" fontSize={10} fontWeight={700} letterSpacing="1.5" fill="var(--pitch-green)">DOMINANT</text>
+            <text x={PAD.l + 4} y={PAD.t + 12} fontSize={10} fontWeight={700} letterSpacing="1.5" fill="var(--text-faint)">TIGHT</text>
+            <text x={VW - PAD.r - 4} y={VH - PAD.b - 6} textAnchor="end" fontSize={10} fontWeight={700} letterSpacing="1.5" fill="var(--text-faint)">GUNG HO</text>
+            <text x={PAD.l + 4} y={VH - PAD.b - 6} fontSize={10} fontWeight={700} letterSpacing="1.5" fill="var(--alert-red)">IN TROUBLE</text>
 
-            <text x={(PAD.l + VW - PAD.r) / 2} y={VH - 6} textAnchor="middle" fontSize={9} fill="var(--text-faint)" letterSpacing="1.5">xG CREATED PER MATCH →</text>
-            <text x={12} y={(PAD.t + VH - PAD.b) / 2} textAnchor="middle" fontSize={9} fill="var(--text-faint)" letterSpacing="1.5" transform={`rotate(-90 12 ${(PAD.t + VH - PAD.b) / 2})`}>← xG ALLOWED PER MATCH</text>
+            <text x={(PAD.l + VW - PAD.r) / 2} y={VH - 6} textAnchor="middle" fontSize={9} fill="var(--text-faint)" letterSpacing="1.5">xG FOR PER GAME →</text>
+            <text x={12} y={(PAD.t + VH - PAD.b) / 2} textAnchor="middle" fontSize={9} fill="var(--text-faint)" letterSpacing="1.5" transform={`rotate(-90 12 ${(PAD.t + VH - PAD.b) / 2})`}>← xG AGAINST PER GAME</text>
 
             {plotted.map((r) => {
               const cx = sx(r.xg_per_match as number), cy = sy(r.xga_per_match as number)
@@ -184,10 +184,10 @@ export function TableScreen() {
                 </div>
               </div>
               <div className="mt-5 grid grid-cols-2 gap-y-4">
-                <Stat label="xG per match" v={(h.xg_per_match ?? 0).toFixed(2)} tone="text-pitch-green" />
-                <Stat label="xG allowed" v={(h.xga_per_match ?? 0).toFixed(2)} tone="text-alert-red" />
+                <Stat label="xG for" v={(h.xg_per_match ?? 0).toFixed(2)} tone="text-pitch-green" />
+                <Stat label="xG against" v={(h.xga_per_match ?? 0).toFixed(2)} tone="text-alert-red" />
                 <Stat label="scored" v={String(h.gf)} sub={`from ${h.xg.toFixed(1)} xG`} />
-                <Stat label="conceded" v={String(h.ga)} sub={`from ${h.xga.toFixed(1)} allowed`} />
+                <Stat label="conceded" v={String(h.ga)} sub={`from ${h.xga.toFixed(1)} xG against`} />
               </div>
               <div className="mt-5 space-y-2 border-t border-divider pt-4 text-xs">
                 <div className="flex items-baseline justify-between">
@@ -195,8 +195,8 @@ export function TableScreen() {
                   <span className={`tabular font-semibold ${(h.finishing ?? 0) >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>{(h.finishing ?? 0) >= 0 ? '+' : ''}{(h.finishing ?? 0).toFixed(1)} <span className="font-normal text-text-faint">goals over xG</span></span>
                 </div>
                 <div className="flex items-baseline justify-between">
-                  <span className="text-text-faint">keeping</span>
-                  <span className={`tabular font-semibold ${(h.keeping ?? 0) >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>{(h.keeping ?? 0) >= 0 ? '+' : ''}{(h.keeping ?? 0).toFixed(1)} <span className="font-normal text-text-faint">fewer conceded than allowed</span></span>
+                  <span className="text-text-faint">defending</span>
+                  <span className={`tabular font-semibold ${(h.keeping ?? 0) >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>{(h.keeping ?? 0) >= 0 ? '+' : ''}{(h.keeping ?? 0).toFixed(1)} <span className="font-normal text-text-faint">conceded fewer than xG</span></span>
                 </div>
                 <div className="flex items-baseline justify-between">
                   <span className="text-text-faint">deserved points</span>
@@ -204,18 +204,18 @@ export function TableScreen() {
                 </div>
                 <div className="flex items-baseline justify-between">
                   <span className="text-text-faint">luck</span>
-                  <span className={`tabular font-semibold ${(h.luck ?? 0) >= 0 ? 'text-broadcast-gold' : 'text-text-muted'}`}>{h.luck !== null ? `${h.luck >= 0 ? '+' : ''}${h.luck.toFixed(1)}` : '—'} <span className="font-normal text-text-faint">points over the chances</span></span>
+                  <span className={`tabular font-semibold ${(h.luck ?? 0) >= 0 ? 'text-broadcast-gold' : 'text-text-muted'}`}>{h.luck !== null ? `${h.luck >= 0 ? '+' : ''}${h.luck.toFixed(1)}` : '—'} <span className="font-normal text-text-faint">points above xG</span></span>
                 </div>
                 <div className="flex items-baseline justify-between">
                   <span className="text-text-faint">form</span>
                   <FormDots form={h.form} />
                 </div>
               </div>
-              <Link to={`/club/${h.team_id}`} className="mt-5 inline-block text-[12px] font-bold text-broadcast-blue hover:underline">Open the club file</Link>
+              <Link to={`/club/${h.team_id}`} className="mt-5 inline-block text-[12px] font-bold text-broadcast-blue hover:underline">Open club</Link>
             </div>
           ) : (
             <div>
-              <div className="text-[12px] font-bold text-text-faint">The quadrant</div>
+              <div className="text-[12px] font-bold text-text-faint">Attack vs defence</div>
               <p className="mt-2 text-sm leading-relaxed text-text-muted">
                 Every club by the chances it creates against the chances it allows, per match. The dashed lines are the league average. Hover a crest.
               </p>
@@ -263,7 +263,7 @@ export function TableScreen() {
                 <th className="tabular py-2 pr-3 text-right font-bold text-alert-red">xGA</th>
                 <th className="tabular py-2 pr-4 text-right font-bold">xGD</th>
                 <th className="py-2 pr-4 font-bold">Finishing</th>
-                <th className="py-2 font-bold">Keeping</th>
+                <th className="py-2 font-bold">Defending</th>
               </tr>
             </thead>
             <tbody>

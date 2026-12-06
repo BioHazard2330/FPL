@@ -21,7 +21,7 @@ export function MatchAnalyst({ story, homeShort, awayShort, homeId }: { story: M
     <>
       <div className={band}>
         <div className="mb-2 flex items-baseline justify-between gap-4">
-          <div className="text-[13px] font-bold text-pitch-green">The analyst&rsquo;s read</div>
+          <div className="text-[13px] font-bold text-pitch-green">Match report</div>
           <div className="text-[12px] text-text-faint">{story.version}</div>
         </div>
         <h2 className="max-w-5xl font-display text-[1.75rem] font-semibold leading-tight text-text">{story.headline}</h2>
@@ -31,7 +31,7 @@ export function MatchAnalyst({ story, homeShort, awayShort, homeId }: { story: M
       </div>
 
       <div className={band}>
-        <div className={eyebrow}>The replay</div>
+        <div className={eyebrow}>Replay</div>
         <MatchReplay story={story} homeShort={homeShort} awayShort={awayShort} homeId={homeId} />
       </div>
 
@@ -45,7 +45,7 @@ export function MatchAnalyst({ story, homeShort, awayShort, homeId }: { story: M
           )}
         </div>
         {air && (
-          <Suspense fallback={<div className="grid h-[520px] place-items-center bg-[#0a0d14] font-display text-paper">Switching on the floodlights</div>}>
+          <Suspense fallback={<div className="grid h-[520px] place-items-center bg-[#0a0d14] font-display text-paper">Loading</div>}>
             <Shots3D shots={story.shots} homeShort={homeShort} awayShort={awayShort} />
           </Suspense>
         )}
@@ -53,24 +53,24 @@ export function MatchAnalyst({ story, homeShort, awayShort, homeId }: { story: M
 
       <div className="grid grid-cols-1 gap-px border-b border-divider bg-divider lg:grid-cols-2">
         <div className="bg-void px-10 py-8">
-          <div className={eyebrow}>Chances by game state</div>
+          <div className={eyebrow}>Chances when winning, drawing and losing</div>
           <GameState story={story} names={names} />
         </div>
         <div className="bg-void px-10 py-8">
-          <div className={eyebrow}>Where the chances came from</div>
+          <div className={eyebrow}>How the chances came</div>
           <SituationMix story={story} names={names} />
         </div>
       </div>
 
       {story.subs.length > 0 && (
         <div className={band}>
-          <div className={eyebrow}>Substitutions, read against the score</div>
+          <div className={eyebrow}>Subs and the scoreline</div>
           <Substitutions subs={story.subs} names={names} />
         </div>
       )}
 
       <div className={band}>
-        <div className={eyebrow}>Findings</div>
+        <div className={eyebrow}>Key points</div>
         <Findings findings={story.findings} />
         <p className="mt-4 max-w-4xl text-[12px] leading-relaxed text-text-faint">{story.uncertainties}</p>
       </div>

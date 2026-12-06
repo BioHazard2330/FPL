@@ -23,7 +23,7 @@ async function waitForNewPlan(previous: number | undefined) {
 export function MadeItButton({ outId, inId, decisionId }: { outId: number; inId: number; decisionId?: number }) {
   const [state, setState] = useState<'idle' | 'saving' | 'replanning' | 'error'>('idle')
   const [reason, setReason] = useState('')
-  if (state === 'replanning') return <span className="text-[12.5px] font-semibold text-broadcast-gold">Recorded · re-planning around it…</span>
+  if (state === 'replanning') return <span className="text-[12.5px] font-semibold text-broadcast-gold">Saved · updating the plan…</span>
   return (
     <span className="inline-flex items-center gap-2">
       <button
@@ -41,7 +41,7 @@ export function MadeItButton({ outId, inId, decisionId }: { outId: number; inId:
           void waitForNewPlan(decisionId)
         }}
         className="rounded-md border border-divider px-2 py-0.5 text-[12px] font-semibold text-text-muted hover:border-pitch-green/50 hover:text-pitch-green disabled:opacity-50"
-        title="Tell the app you made this transfer in FPL. FPL only publishes it after the deadline."
+        title="Done it in FPL already? Tell us, FPL only shows transfers after the deadline."
       >
         {state === 'saving' ? 'Recording…' : 'Made it in FPL'}
       </button>
@@ -56,13 +56,13 @@ export function RecordedStrip({ plan }: { plan: WeekPlanPayload }) {
   if (rows.length === 0) return null
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-divider bg-pitch-green/5 px-6 py-2.5 text-[13px] text-text-muted">
-      <span className="font-semibold text-pitch-green">Made in FPL, by your word:</span>
+      <span className="font-semibold text-pitch-green">You made in FPL:</span>
       {rows.map((t) => (
         <span key={`${t.element_out}-${t.element_in}`} className="tabular">
           {t.out_name} ({money(t.element_out_cost)}) &rarr; <span className="font-semibold text-text">{t.in_name}</span> ({money(t.element_in_cost)})
         </span>
       ))}
-      <span className="text-text-faint">FPL publishes it after the GW{rows[0].event} deadline and its own record replaces this one.</span>
+      <span className="text-text-faint">FPL confirms it after the GW{rows[0].event} deadline.</span>
       <button
         type="button"
         disabled={busy}
@@ -82,7 +82,7 @@ export function RecordedStrip({ plan }: { plan: WeekPlanPayload }) {
 export function MadeTheseButton({ pairs }: { pairs: { outId: number; inId: number }[] }) {
   const [state, setState] = useState<'idle' | 'saving' | 'replanning' | 'error'>('idle')
   const [reason, setReason] = useState('')
-  if (state === 'replanning') return <p className="mt-3 text-[13px] font-semibold text-broadcast-gold">Recorded · the plan is re-solving around your squad…</p>
+  if (state === 'replanning') return <p className="mt-3 text-[13px] font-semibold text-broadcast-gold">Saved · updating the plan for your new squad…</p>
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3">
       <button
@@ -104,7 +104,7 @@ export function MadeTheseButton({ pairs }: { pairs: { outId: number; inId: numbe
       >
         {state === 'saving' ? 'Recording…' : `I've made ${pairs.length === 1 ? 'this' : 'these'} in FPL`}
       </button>
-      <span className="text-[12px] text-text-faint">FPL only publishes transfers after the deadline; this tells the planner now.</span>
+      <span className="text-[12px] text-text-faint">FPL only shows transfers after the deadline, so tell us here.</span>
       {state === 'error' && <span className="text-[12px] text-alert-red">{reason}</span>}
     </div>
   )

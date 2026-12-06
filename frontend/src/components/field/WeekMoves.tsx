@@ -56,7 +56,7 @@ export function WeekMoves({ d, compact = false }: { d: WeekMovesData; compact?: 
           <div className={col}>
             <div className={`${head} text-broadcast-gold`}>Armband</div>
             {d.captains.map((r) => <Bar key={r.player_id} r={r} tone="bg-broadcast-gold" />)}
-            <div className={`${head} mt-4 text-text`}>Their most-owned, not yours</div>
+            <div className={`${head} mt-4 text-text`}>Their most owned, not in your team</div>
             {d.template_missing.slice(0, 5).map((r) => <Bar key={r.player_id} r={{ ...r, share: r.owned_share }} tone="bg-broadcast-blue" />)}
           </div>
         )}

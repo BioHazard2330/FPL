@@ -14,7 +14,7 @@ export interface Verdict {
 }
 
 export const LENS_NAME: Record<string, string> = {
-  expected: 'Model', returns: 'Returns', value: 'Value', track: 'Track', fixtures: 'Fixtures', security: 'Nailed',
+  expected: 'xP', returns: 'Returns', value: 'Value', track: 'vs xP', fixtures: 'Fixtures', security: 'Nailed',
 }
 const LENS_ORDER = ['expected', 'returns', 'value', 'track', 'fixtures', 'security']
 export const LABEL_STYLE: Record<string, string> = {
@@ -73,7 +73,7 @@ export function LensRadar({ lenses, color, size = 112 }: { lenses: Record<string
   const ring = (v: number) => LENS_ORDER.map((_, i) => pt(i, v).join(',')).join(' ')
   const shape = LENS_ORDER.map((k, i) => pt(i, Math.max(0.06, (lenses[k] ?? 0) / 100)).join(',')).join(' ')
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="shrink-0" style={{ width: size, height: size }} aria-label="Lens shape">
+    <svg viewBox={`0 0 ${size} ${size}`} className="shrink-0" style={{ width: size, height: size }} aria-label="Rating shape">
       {[1, 0.75, 0.25].map((v) => <polygon key={v} points={ring(v)} fill="none" stroke="color-mix(in srgb, var(--ink) 14%, transparent)" strokeWidth="1" />)}
       <polygon points={ring(0.5)} fill="none" stroke="color-mix(in srgb, var(--ink) 35%, transparent)" strokeWidth="1" strokeDasharray="2 2" />
       {LENS_ORDER.map((_, i) => { const [x, y] = pt(i, 1); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="color-mix(in srgb, var(--ink) 10%, transparent)" /> })}

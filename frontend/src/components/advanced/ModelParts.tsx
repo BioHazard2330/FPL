@@ -32,7 +32,7 @@ export function ModelParts() {
   const find = (pos: string, part: string) => rows.find((r) => r.position === pos && r.part === part)
   return (
     <Disclosure
-      title="How the model did, by part"
+      title="How our predictions did"
       summary={data && data.events.length ? `GW${data.events.join(', GW')} · ${data.players} player-gameweeks` : 'first reading after GW9 settles'}
     >
       {!data || !data.events.length ? (
@@ -49,7 +49,7 @@ export function ModelParts() {
                 {k === 'contenders' ? 'The 150 highest projections' : 'Everyone recorded'}
               </button>
             ))}
-            <span className="ml-2 text-[12.5px] text-text-faint">actual minus predicted, points a player-gameweek; blue ran cold, red ran hot</span>
+            <span className="ml-2 text-[12.5px] text-text-faint">actual minus predicted, per player per gameweek; blue is under, red is over</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">

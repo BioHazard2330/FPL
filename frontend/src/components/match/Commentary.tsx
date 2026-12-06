@@ -30,8 +30,8 @@ export function Commentary({ fixtureId, live }: { fixtureId: number; live: boole
     <div className="border-b border-divider px-10 py-8">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <div className="text-[13px] font-bold text-pitch-green">The commentary{live ? ' · live' : ''}</div>
-          <h2 className="font-display text-[1.75rem] font-semibold leading-tight text-text">As the league called it</h2>
+          <div className="text-[13px] font-bold text-pitch-green">Commentary{live ? ' · live' : ''}</div>
+          <h2 className="font-display text-[1.75rem] font-semibold leading-tight text-text">Premier League live text</h2>
         </div>
         <button type="button" onClick={() => setAll((v) => !v)} className="border-2 border-ink bg-paper px-3 py-1 font-display text-[13px] font-black uppercase text-ink shadow-[3px_3px_0_var(--ink)] hover:bg-spot">
           {all ? 'Key moments only' : `Every line (${events.length})`}

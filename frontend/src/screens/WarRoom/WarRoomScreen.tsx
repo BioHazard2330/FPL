@@ -1,3 +1,4 @@
+import { READ_WORD } from '@/components/football/FootballRead'
 import { VerdictTag } from '@/components/verdict/VerdictTag'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -84,7 +85,7 @@ function Read({ label, title, player }: { label: string; title: string; player: 
       <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-text-faint">{title}</div>
       <div className="flex items-center gap-2">
         <span className="font-display text-lg font-black uppercase text-text">{label}</span>
-        {r && <span className={`rotate-[-3deg] border-2 border-ink px-1.5 font-display text-[11px] font-black uppercase ${STAMP[r.verdict.label] ?? 'bg-paper'}`}>{r.verdict.label}</span>}
+        {r && <span className={`rotate-[-3deg] border-2 border-ink px-1.5 font-display text-[11px] font-black uppercase ${STAMP[r.verdict.label] ?? 'bg-paper'}`}>{READ_WORD[r.verdict.label] ?? r.verdict.label}</span>}
       </div>
       {r && <p className="mt-0.5 text-[12px] leading-snug text-text-muted">{r.verdict.text}</p>}
     </div>
@@ -132,7 +133,7 @@ export function WarRoomScreen() {
   }
 
   if (market.status === 'loading') return <div className="animate-pulse px-10 py-8"><Skel className="h-[36rem] w-full" /></div>
-  if (market.status === 'error') return <ScreenError title="The war room is unavailable" description="The market could not be loaded." message={market.error.message} />
+  if (market.status === 'error') return <ScreenError title="War room unavailable" description="The market could not be loaded." message={market.error.message} />
 
   const incomingFor = new Map(moves.map(([o, i]) => [o, byId.get(i)]))
   const totals = deal?.totals
@@ -140,12 +141,12 @@ export function WarRoomScreen() {
 
   return (
     <div className="data-in pb-16">
-      <Masthead right={<span>drag from the market onto your player · up to three moves · nothing is sent to FPL</span>} />
+      <Masthead right={<span>drag a player onto one of yours · up to three moves · nothing goes to FPL</span>} />
       <section className="relative overflow-hidden !bg-ink px-10 py-7 text-paper">
         <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(rgba(246,240,226,0.4)_1px,transparent_1.5px)] [background-size:7px_7px]" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
-            <div className="voice text-xl text-paper/70">transfers by hand, priced by the plan's own engine</div>
+            <div className="voice text-xl text-paper/70">try transfers and see what they do</div>
             <div className="font-display text-[5.5rem] font-black uppercase leading-[0.85] [text-shadow:5px_5px_0_var(--spot)]">The war room</div>
           </div>
           <div className="flex gap-[2px] border-2 border-paper/30 bg-paper/30">
@@ -202,7 +203,7 @@ export function WarRoomScreen() {
         <section className="px-10 pb-8 pt-7">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="font-display text-text">The deal</h2>
-            {busy && <span className="voice text-text-muted">pricing…</span>}
+            {busy && <span className="voice text-text-muted">working it out…</span>}
           </div>
           {deal?.problems && deal.problems.length > 0 && (
             <div className="mt-3 border-2 border-alert-red bg-[color-mix(in_srgb,var(--alert-red)_10%,var(--paper))] px-4 py-2 text-[13.5px] text-alert-red">
@@ -219,14 +220,14 @@ export function WarRoomScreen() {
                     <Read title="in" label={byId.get(i)?.name ?? ''} player={c?.b} />
                     {c && (c.a.football_read?.verdict.label === 'backs him' || c.b.football_read?.verdict.label === 'against him') && (
                       <div className="col-span-2 border-2 border-broadcast-gold bg-[color-mix(in_srgb,var(--broadcast-gold)_12%,var(--paper))] px-3 py-1.5 text-[12.5px] text-text">
-                        The eye gate: {c.a.football_read?.verdict.label === 'backs him' ? `selling ${c.a.name}, whom the football backs` : `buying ${c.b.name}, whom the football is against`},
-                        has to earn 1.5 more than any other move before the plan will make it.
+                        Careful: {c.a.football_read?.verdict.label === 'backs him' ? `${c.a.name} is playing well, selling him` : `${c.b.name} has red flags, buying him`}
+                        needs to be worth 1.5 pts more than any other move.
                       </div>
                     )}
                     {c && (
                       <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-1 border-t border-divider pt-2 text-[12.5px] text-text-muted">
                         <span>xP 5: <span className="font-semibold text-text">{c.a.xp_window.toFixed(1)} → {c.b.xp_window.toFixed(1)}</span></span>
-                        <Link to={`/compare?a=${o}&b=${i}`} className="font-semibold text-broadcast-blue hover:underline">full comparison →</Link>
+                        <Link to={`/compare?a=${o}&b=${i}`} className="font-semibold text-broadcast-blue hover:underline">head to head →</Link>
                       </div>
                     )}
                   </div>
@@ -234,7 +235,7 @@ export function WarRoomScreen() {
               })}
             </div>
             <div className="border-2 border-ink bg-paper p-5 shadow-[5px_5px_0_var(--ink)]">
-              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">points by gameweek, before and after</div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">xP by gameweek, before and after</div>
               <div className="mt-3 flex items-end gap-3">
                 {(deal?.per_gw ?? []).map((g) => (
                   <div key={g.event} className="flex flex-1 flex-col items-center">

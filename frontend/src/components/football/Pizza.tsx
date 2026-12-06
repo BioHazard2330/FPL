@@ -31,7 +31,7 @@ export function Pizza({ measures, other, size = 380 }: { measures: ScoutingMeasu
   const step = (Math.PI * 2) / ms.length
   const gap = 0.025
   return (
-    <svg viewBox={`-55 -12 ${S + 110} ${S + 24}`} width={size * 1.27} height={size} className="pizza max-w-full" role="img" aria-label="Percentiles within his position">
+    <svg viewBox={`-55 -12 ${S + 110} ${S + 24}`} width={size * 1.27} height={size} className="pizza max-w-full" role="img" aria-label="Ranked against his position">
       {[25, 50, 75, 100].map((q) => (
         <circle key={q} cx={c} cy={c} r={r0 + ((rMax - r0) * q) / 100} fill="none" stroke="var(--ink)" strokeOpacity={q === 100 ? 0.5 : 0.14} strokeDasharray={q === 100 ? undefined : '3 4'} />
       ))}

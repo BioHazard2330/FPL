@@ -18,7 +18,7 @@ type Note = { tone: 'red' | 'gold' | 'green' | 'plain'; text: string }
 function notes(p: WeekPlanPlayer, side: 'out' | 'into'): Note[] {
   const out: Note[] = []
   if (p.start_percent !== null && p.start_percent < 70) {
-    out.push({ tone: p.start_percent < 40 ? 'red' : 'gold', text: `${p.start_percent}% to start, per the team-news feed` })
+    out.push({ tone: p.start_percent < 40 ? 'red' : 'gold', text: `${p.start_percent}% to start` })
   }
   if (side === 'out' && p.price_trend === 'FALL_LIKELY') {
     out.push({ tone: 'red', text: `Price likely to fall tonight${p.price_p_fall != null ? ` (${Math.round(p.price_p_fall * 100)}%)` : ''}` })
@@ -32,17 +32,17 @@ function notes(p: WeekPlanPlayer, side: 'out' | 'into'): Note[] {
   if (p.form && p.form.label !== 'STEADY') {
     out.push({
       tone: p.form.label === 'HOT' ? 'green' : 'gold',
-      text: `Last 3 matches ${p.form.recent_xgi90.toFixed(2)} xG+xA per 90, against ${p.form.before_xgi90.toFixed(2)} before`,
+      text: `xGI per 90: ${p.form.recent_xgi90.toFixed(2)} last 3, ${p.form.before_xgi90.toFixed(2)} before`,
     })
   }
   if (p.luck && Math.abs(p.luck.z) >= 1.5) {
     out.push({
       tone: p.luck.z > 0 ? 'gold' : 'plain',
-      text: p.luck.z > 0 ? `${p.luck.luck.toFixed(0)} points above what his chances were worth` : `${Math.abs(p.luck.luck).toFixed(0)} points below what his chances were worth`,
+      text: p.luck.z > 0 ? `Overperforming his xG by ${p.luck.luck.toFixed(0)} pts` : `Underperforming his xG by ${Math.abs(p.luck.luck).toFixed(0)} pts, due a return`,
     })
   }
   if (side === 'into' && p.solio_next !== null && Math.abs(p.xp_next - p.solio_next) >= 1) {
-    out.push({ tone: 'plain', text: `Solio projects ${p.solio_next.toFixed(1)} against our ${p.xp_next.toFixed(1)}` })
+    out.push({ tone: 'plain', text: `Solio has him on ${p.solio_next.toFixed(1)}, we have ${p.xp_next.toFixed(1)}` })
   }
   if (p.analyst && p.analyst.direction !== 'NEUTRAL') out.push({ tone: p.analyst.direction === 'NEGATIVE' ? 'red' : p.analyst.direction === 'POSITIVE' ? 'green' : 'plain', text: `${p.analyst.match}: ${plain(p.analyst.observed)}` })
   return out.slice(0, 4)
@@ -54,7 +54,7 @@ function ScoutLine({ s }: { s: NonNullable<WeekPlanPlayer['scouting']> }) {
   const parts = [...s.strengths.map((m) => ({ m, good: true })), ...s.weaknesses.map((m) => ({ m, good: false }))]
   if (s.profile.length === 0 && parts.length === 0) return null
   return (
-    <div className="mt-3 space-y-1.5" title={`Percentiles ${s.pool_note}`}>
+    <div className="mt-3 space-y-1.5" title={`Ranked ${s.pool_note}`}>
       {s.profile.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {s.profile.map((t) => (
@@ -132,7 +132,7 @@ function GwCompare({ m, fixtures, startEvent }: { m: WeekPlanMove; fixtures?: Fi
   return (
     <div className="mt-5 rounded-lg bg-void/40 px-4 pb-3 pt-3">
       <div className="mb-2 flex items-center justify-between text-[12px] text-text-faint">
-        <span>Expected points by gameweek</span>
+        <span>xP by gameweek</span>
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1"><span className="size-2 rounded-sm bg-text-faint/50" />{m.out.name}</span>
           <span className="flex items-center gap-1"><span className="size-2 rounded-sm" style={{ background: accent }} />{m.into.name}</span>
@@ -204,7 +204,7 @@ function styleFit(mix: Record<string, number> | null | undefined, concede: Recor
   if (weight < 0.5) return null
   const value = fit / weight
   const main = Object.entries(mix).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${Math.round(v * 100)}% ${k}`).join(', ')
-  return { value, detail: `his chances: ${main}; this opponent concedes ${Object.entries(concede).map(([k, v]) => `${k} ×${v.toFixed(2)}`).join(', ')}` }
+  return { value, detail: `his chances come from ${main}; they concede ${Object.entries(concede).map(([k, v]) => `${k} ×${v.toFixed(2)}`).join(', ')}` }
 }
 
 function MatchupCell({ f, defensive, league, mix }: { f: MatchupFixture; defensive: boolean; league: number; mix?: Record<string, number> | null }) {
@@ -216,9 +216,9 @@ function MatchupCell({ f, defensive, league, mix }: { f: MatchupFixture; defensi
   return (
     <div
       className={`min-w-0 rounded-md px-1.5 py-1.5 ${defensive ? defenceTone(f.cs) : attackTone(f.xg_for)}`}
-      title={`${f.opponent} ${f.home ? 'at home' : 'away'}: ${defensive ? `${Math.round(f.cs * 100)}% clean-sheet chance` : `${f.xg_for.toFixed(2)} team goals expected`}${
-        recent !== null ? `; ${f.opponent} ${defensive ? 'create' : 'concede'} ${recent.toFixed(1)} xG a game over their last four` : ''
-      }${f.tilt ? `; matchup tilts toward ${f.tilt.source}` : ''}`}
+      title={`${f.opponent} ${f.home ? 'at home' : 'away'}: ${defensive ? `${Math.round(f.cs * 100)}% clean-sheet chance` : `${f.xg_for.toFixed(2)} xG for his side`}${
+        recent !== null ? `; ${f.opponent} ${defensive ? 'create' : 'concede'} ${recent.toFixed(1)} xG a game, last four` : ''
+      }${f.tilt ? `; watch ${f.tilt.source}` : ''}`}
     >
       <div className="flex items-center gap-1">
         {crest && <img src={crest} alt="" className="size-3.5 shrink-0" />}
@@ -255,7 +255,7 @@ function MatchupBoard({ m, board, startEvent, horizon }: { m: WeekPlanMove; boar
   return (
     <div className="mt-5 rounded-lg bg-void/40 px-3 pb-3 pt-3">
       <div className="mb-2 text-[12px] text-text-faint">
-        Fixture by fixture <span className="text-text-faint/80">· opponents over their last four · league average {board.league.xg_for.toFixed(2)} goals a team</span>
+        Fixtures <span className="text-text-faint/80">· opponents’ last four games · league average {board.league.xg_for.toFixed(2)} goals</span>
       </div>
       <div className="grid gap-1" style={{ gridTemplateColumns: `5.5rem repeat(${events.length}, minmax(0, 1fr))` }}>
         <div />

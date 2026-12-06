@@ -744,3 +744,20 @@ a hard black offset shadow on a dotted beige ground, the template look of neo-br
   every new shot from your players' matches flown across the pitch in its outcome colour, and a scorer's celebration
   (fireworks, camera swoop, GOAL on the big screen). `fplRehearse(id)` and `fplRehearseShot(outcome)` in the console
   play a goal or a shot through the same paths before kickoff; both only touch this browser's copy of the snapshot.
+
+## Football voice (2026-12-06) - supersedes the copy guidance above where they differ
+
+The manager: "less ai slop text, more football". The look stays; the words change. Every label, title, caption,
+empty state and backend-generated sentence is written the way an FPL manager talks, not the way a methods section does.
+
+- Titles are short football lines, never questions ("Starting XI, bench and who's on thin ice").
+- Labels are one to three words. One short line per point; no paragraph under a number.
+- FPL vocabulary: nailed, rotation risk, benched, flagged, fixture run, haul, blank, returns, xGI, underlying numbers,
+  on pens, set pieces, defcon, bonus, template, differential, EO, -4 hit, free transfer, bank, armband, captain.
+- Banned in copy: model-speak and method notes ("the model", "measured", "judgement", "lens", "percentile",
+  "frozen projection", "walk-forward", "r 0.48", "90% range", "n cases", "solver", "evidence shrink", "eye gate",
+  "decision of record"), research hedges ("which is not the same as", "nothing is being shown from cache",
+  "not fabricated"), the pundit persona voice ("through his eyes", "the pundit's desk"), and em dashes.
+- Ranks read as "top 3%" / "bottom 10%" / "around average", not "97th percentile".
+- The optimiser is "the optimiser"; Claude's weekly call is "our call"; FPL's projection is "xP".
+- Errors say what failed and what to do, in one line ("Couldn't load your plan. Try again in a minute.").

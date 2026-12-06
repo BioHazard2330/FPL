@@ -50,7 +50,7 @@ export function SquadPitch({ block, fixtures, title, sub }: { block: ActionSquad
           {sub && <p className="mt-1 text-[14px] text-text-muted">{sub}</p>}
         </div>
         <div className="tabular text-[13px] text-text-faint">
-          {formation} &middot; <span className="font-semibold text-text">{total.toFixed(1)}</span> xP from the eleven
+          {formation} &middot; <span className="font-semibold text-text">{total.toFixed(1)}</span> xP
         </div>
       </header>
       <div className="px-6 pb-6">

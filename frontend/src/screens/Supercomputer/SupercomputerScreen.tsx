@@ -166,8 +166,8 @@ function Runs({ rows, next }: { rows: Row[]; next: number | null }) {
 
 export function SupercomputerScreen() {
   const state = useFetch(() => getJson<Payload>('/api/supercomputer'), [])
-  if (state.status === 'loading') return <div className="space-y-4 p-6"><div className="font-display text-3xl font-black uppercase text-text">Playing the season 20,000 times…</div><Skel className="h-64 w-full" /></div>
-  if (state.status === 'error') return <ScreenError title="The Supercomputer is unavailable" description="The season could not be simulated." message={state.error.message} />
+  if (state.status === 'loading') return <div className="space-y-4 p-6"><div className="font-display text-3xl font-black uppercase text-text">Simulating the season…</div><Skel className="h-64 w-full" /></div>
+  if (state.status === 'error') return <ScreenError title="Supercomputer unavailable" description="The season could not be simulated." message={state.error.message} />
   const d = state.data
   return (
     <div className="space-y-6 pb-10">
@@ -175,7 +175,7 @@ export function SupercomputerScreen() {
       <section className="px-10 py-8">
         <div className="flex items-center gap-2">
           <h2 className="font-display text-text">The season, played {d.simulations.toLocaleString()} times</h2>
-          <Info label="How this is worked out">
+          <Info label="How it works">
             Every match left is drawn from the same team ratings the projections use, and each simulated season gives every club a lasting shock to its attack and defence, because ratings drift. Restarted after 90 matches in five past seasons, it missed final points by 7.9 a club. No injuries, new managers or January signings, apart from what that shock stands in for. Golden Boot shares come from each player&apos;s current projection and assume his role holds.
           </Info>
         </div>
@@ -185,7 +185,7 @@ export function SupercomputerScreen() {
         </div>
       </section>
       <section className="px-10 py-8">
-        <h2 className="font-display text-text">Where every club finishes</h2>
+        <h2 className="font-display text-text">Final table odds</h2>
         <div className="mt-4"><Grid rows={d.table} /></div>
       </section>
       <section className="px-10 py-8">

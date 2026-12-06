@@ -234,7 +234,7 @@ def test_a_timeline_that_misses_the_final_score_skips_game_state():
     story = build_story({"match": _match(2, 0), "shots": [_shot(5, HOME, 1, 0.3)], "events": [_event(5, "Goal", HOME, 1, "Goal - Striker")],
                          "pms": _pms(), "players": _players()})
     assert story["consistent"] is False and story["state_profile"] is None
-    assert "does not add up" in story["uncertainties"]
+    assert "don’t match the score" in story["uncertainties"]
 
 
 def test_deserved_result_and_points_gap():

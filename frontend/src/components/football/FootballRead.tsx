@@ -6,9 +6,9 @@ import { Note } from '@/components/ui/Info'
  * line has one; a line that does not carry never leans. */
 
 const WEIGHT: Record<FootballReadLine['weight'], { label: string; tone: string; hint: string }> = {
-  carries: { label: 'holds up', tone: 'border-pitch-green/40 text-pitch-green', hint: 'Measured to carry into the next match.' },
-  context: { label: 'context', tone: 'border-divider text-text-faint', hint: 'True now; how much it carries is not measured.' },
-  noise: { label: "doesn't carry", tone: 'border-broadcast-gold/40 text-broadcast-gold', hint: 'Measured not to carry into the next match.' },
+  carries: { label: 'lasts', tone: 'border-pitch-green/40 text-pitch-green', hint: 'Tends to carry into the next game.' },
+  context: { label: 'context', tone: 'border-divider text-text-faint', hint: 'True now, might not last.' },
+  noise: { label: 'won’t last', tone: 'border-broadcast-gold/40 text-broadcast-gold', hint: 'Doesn’t usually carry into the next game.' },
 }
 
 const VERDICT_TONE: Record<FootballReadData['verdict']['label'], string> = {
@@ -16,6 +16,8 @@ const VERDICT_TONE: Record<FootballReadData['verdict']['label'], string> = {
   'against him': 'text-alert-red',
   mixed: 'text-broadcast-gold',
 }
+
+export const READ_WORD: Record<string, string> = { 'backs him': 'thumbs up', 'against him': 'red flags', mixed: 'mixed bag' }
 
 function Lean({ lean }: { lean: number }) {
   if (lean > 0) return <span className="text-pitch-green" aria-label="for him">▲</span>
@@ -65,20 +67,20 @@ export function FootballRead({ r }: { r: FootballReadData }) {
     <div className="border-b border-divider px-10 py-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="font-display text-2xl font-bold text-text">The football read</h2>
+          <h2 className="font-display text-2xl font-bold text-text">Scout’s report</h2>
           <p className={`voice mt-1 text-[18px] ${VERDICT_TONE[r.verdict.label]}`}>{r.verdict.text}</p>
         </div>
         <div className="flex border-2 border-ink text-center">
           <div className="bg-ink px-4 py-1.5 text-paper">
-            <div className="font-display text-[11px] font-black uppercase tracking-[0.14em] text-paper/60">Read</div>
-            <div className={`font-display text-xl font-black uppercase leading-none ${r.verdict.label === 'backs him' ? 'text-pitch-green' : r.verdict.label === 'against him' ? 'text-alert-red' : 'text-broadcast-gold'}`}>{r.verdict.label}</div>
+            <div className="font-display text-[11px] font-black uppercase tracking-[0.14em] text-paper/60">Verdict</div>
+            <div className={`font-display text-xl font-black uppercase leading-none ${r.verdict.label === 'backs him' ? 'text-pitch-green' : r.verdict.label === 'against him' ? 'text-alert-red' : 'text-broadcast-gold'}`}>{READ_WORD[r.verdict.label] ?? r.verdict.label}</div>
           </div>
           <div className="border-l-2 border-ink px-4 py-1.5">
             <div className="text-[11px] font-black uppercase tracking-[0.14em] text-text-faint">For / against</div>
             <div className="tabular font-display text-xl font-black leading-none"><span className="text-pitch-green">{forHim}</span> <span className="text-text-faint">/</span> <span className="text-alert-red">{against}</span></div>
           </div>
-          <div className="border-l-2 border-ink px-4 py-1.5" title="Only lines measured to carry into the next match">
-            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-text-faint">That hold up</div>
+          <div className="border-l-2 border-ink px-4 py-1.5" title="Only the things that tend to last">
+            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-text-faint">What lasts</div>
             <div className="tabular font-display text-xl font-black leading-none"><span className="text-pitch-green">{heldFor}</span> <span className="text-text-faint">/</span> <span className="text-alert-red">{heldAgainst}</span></div>
           </div>
         </div>
@@ -87,8 +89,8 @@ export function FootballRead({ r }: { r: FootballReadData }) {
         {r.lines.map((l) => <Tile key={l.topic} l={l} />)}
       </ul>
       <Note>
-        A read beside the projection, not part of it. "Holds up": chance volume, minutes and fixtures, measured to carry into the next match.
-        "Doesn't carry": finishing above or below the chances and hot or cold spells, measured not to. Hover a tile for its full line.
+        "Lasts": shot volume, minutes and fixtures tend to carry into the next game.
+        "Won’t last": finishing above or below xG and hot or cold streaks usually don’t. Hover a tile for more.
       </Note>
     </div>
   )

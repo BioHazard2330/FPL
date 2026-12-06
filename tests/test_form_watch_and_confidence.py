@@ -34,17 +34,17 @@ def test_a_collapse_in_the_last_three_matches_is_labelled_cold_and_carries_its_e
     db_conn.commit()
     out = fw.form_watch(db_conn, [1, 2])
     assert out[1]["label"] == "COLD" and out[1]["ratio"] < 0.2
-    assert out[1]["evidence"]["n"] >= 1 and "times their baseline" in out[1]["evidence"]["sentence"]
+    assert out[1]["evidence"]["n"] >= 1 and "past cases" in out[1]["evidence"]["sentence"]
     assert out[2]["label"] in ("STEADY", "COOLING", "HOT")
     assert len(out[1]["per_match_xgi"]) == 5
 
 
 def test_evidence_says_when_the_baseline_already_knew():
     verdict = fw.evidence_sentence({"label": "a quarter to a half", "ratio": 0.975, "ci": [0.93, 1.03], "n": 1352})
-    assert "told us nothing" in verdict and "0.97" in verdict
+    assert "even out" in verdict and "0.97" in verdict
     carried = fw.evidence_sentence({"label": "under a quarter", "ratio": 0.81, "ci": [0.76, 0.88], "n": 900})
-    assert "has carried" in carried
-    assert "Too few" in fw.evidence_sentence(None)
+    assert "usually lasts" in carried
+    assert "Not enough" in fw.evidence_sentence(None)
 
 
 def test_move_confidence_is_the_share_of_trials_the_incoming_player_wins(monkeypatch, db_conn):

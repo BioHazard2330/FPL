@@ -35,8 +35,8 @@ export function SeasonRibbon() {
 
   return (
     <Panel
-      title="Where you stand"
-      sub={`${total} points after ${n} gameweeks. You beat the average manager in ${beat} of ${finished.length} finished weeks.`}
+      title="Your season"
+      sub={`${total} pts after ${n} gameweeks. Above average in ${beat} of ${finished.length}.`}
     >
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div>

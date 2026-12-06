@@ -53,13 +53,21 @@ def _measure(report: dict, key: str) -> dict | None:
     return next((m for m in report["measures"] if m["key"] == key), None)
 
 
+def _rank(p: int) -> str:
+    if p >= 75:
+        return f"top {max(1, 100 - p)}%"
+    if p <= 25:
+        return f"bottom {max(1, p)}%"
+    return "around average"
+
+
 def _pct_text(m: dict) -> str:
-    return f"{m['display']} {m['unit']}" + (f" ({_ordinal(m['percentile'])} percentile)" if m.get("percentile") is not None else "")
+    return f"{m['display']} {m['unit']}" + (f" ({_rank(m['percentile'])})" if m.get("percentile") is not None else "")
 
 
 def _craft(report: dict) -> list[dict]:
     if not report["ranked"]:
-        return [_line("Craft", f"{report['minutes']} minutes this season: too few to rank him against his position.", CONTEXT)]
+        return [_line("Craft", f"Only {report['minutes']} minutes this season, too few to rate him yet.", CONTEXT)]
     parts = []
     if report["profile"]:
         parts.append(", ".join(report["profile"]))
@@ -69,7 +77,7 @@ def _craft(report: dict) -> list[dict]:
         parts.append("weakest at " + "; ".join(f"{_lc(m['label'])} {_pct_text(m)}" for m in report["weaknesses"][:2]))
     if not parts:
         return []
-    return [_line("Craft", ". ".join(p[0].upper() + p[1:] for p in parts) + f" (against {_POSITION_PLURAL[report['position']]}, {report['minutes']} minutes).", CONTEXT)]
+    return [_line("Craft", ". ".join(p[0].upper() + p[1:] for p in parts) + f" (vs other {_POSITION_PLURAL[report['position']]}).", CONTEXT)]
 
 
 def _chances(report: dict) -> list[dict]:
@@ -81,8 +89,8 @@ def _chances(report: dict) -> list[dict]:
         return []
     best = max(m["percentile"] for m in known)
     lean = 1 if best >= TOP else -1 if best <= BOTTOM and report["position"] in ("MID", "FWD") else 0
-    text = " and ".join(f"{m['display']} {_lc(m['label'])} per 90 ({_ordinal(m['percentile'])} percentile)" for m in known)
-    return [_line("Chances", f"{text[0].upper()}{text[1:]}. Chance volume carries from match to match (shots r 0.56, xG r 0.48).", CARRIES, lean)]
+    text = " and ".join(f"{m['display']} {_lc(m['label'])} per 90 ({_rank(m['percentile'])})" for m in known)
+    return [_line("Chances", f"{text[0].upper()}{text[1:]}. Getting the shots tends to last.", CARRIES, lean)]
 
 
 BOX_MIN_MINUTES = 270
@@ -108,8 +116,8 @@ def _box_presence(conn: sqlite3.Connection, player_id: int, position: str, repor
     npxg = _measure(report, "npxg90") if report else None
     xg_pct = npxg.get("percentile") if npxg else None
     lean = 1 if pct >= TOP and (xg_pct is None or xg_pct < TOP) else 0
-    tail = " He is in the box more than his xG shows: in this season's matches that has run ahead of the next match's xG." if lean else ""
-    return [_line("Box presence", f"{mine:.1f} touches in the opposition box per 90 ({_ordinal(pct)} percentile among {_POSITION_PLURAL[position]}).{tail}", CARRIES, lean)]
+    tail = " Getting in the box more than his xG shows, so the chances should follow." if lean else ""
+    return [_line("Box presence", f"{mine:.1f} box touches per 90 ({_rank(pct)} of {_POSITION_PLURAL[position]}).{tail}", CARRIES, lean)]
 
 
 def _creation_and_defence(report: dict) -> list[dict]:
@@ -119,18 +127,18 @@ def _creation_and_defence(report: dict) -> list[dict]:
     if known and report["position"] in ("MID", "FWD", "DEF"):
         top = max(m["percentile"] for m in known)
         if top >= TOP or (report["position"] in ("MID", "FWD") and top <= BOTTOM):
-            text = " and ".join(f"{m['display']} {_lc(m['label'])} per 90 ({_ordinal(m['percentile'])} percentile)" for m in known)
+            text = " and ".join(f"{m['display']} {_lc(m['label'])} per 90 ({_rank(m['percentile'])})" for m in known)
             out.append(_line("Creation", f"{text[0].upper()}{text[1:]}.", CONTEXT, 1 if top >= TOP else -1))
     dc = _measure(report, "defcon90")
     if dc and dc.get("percentile") is not None and report["position"] in ("DEF", "MID") and (dc["percentile"] >= TOP or dc["percentile"] <= BOTTOM):
         out.append(_line(
-            "Defensive work", f"{dc['display']} defensive actions per 90 ({_ordinal(dc['percentile'])} percentile): "
-            + ("the volume that earns defensive-contribution points." if dc["percentile"] >= TOP else "rarely near the defensive-contribution threshold."),
+            "Defensive work", f"{dc['display']} defensive actions per 90 ({_rank(dc['percentile'])}): "
+            + ("racks up defcon points." if dc["percentile"] >= TOP else "rarely gets near defcon."),
             CONTEXT, 1 if dc["percentile"] >= TOP else 0,
         ))
     prevented = _measure(report, "prevented90")
     if prevented and prevented.get("percentile") is not None:
-        out.append(_line("Shot-stopping", f"{prevented['display']} goals prevented per 90 ({_ordinal(prevented['percentile'])} percentile).", CONTEXT,
+        out.append(_line("Shot-stopping", f"{prevented['display']} goals prevented per 90 ({_rank(prevented['percentile'])}).", CONTEXT,
                          1 if prevented["percentile"] >= TOP else -1 if prevented["percentile"] <= BOTTOM else 0))
     return out
 
@@ -141,9 +149,8 @@ def _finishing(report: dict) -> list[dict]:
         return []
     over = f["difference"] > 0
     return [_line(
-        "Finishing", f"{f['np_goals']} non-penalty goals from {f['npxg']:.2f} xG ({f['difference']:+.1f}). Scoring "
-        + ("above" if over else "below") + " the chances does not carry (r 0.03), so expect returns to follow the chances"
-        + (": the goals flatter him." if over else ": the goals undersell him."),
+        "Finishing", f"{f['np_goals']} non-pen goals from {f['npxg']:.2f} xG ({f['difference']:+.1f}). "
+        + ("Riding his luck, expect it to cool off." if over else "Unlucky so far, the goals should come."),
         NOISE,
     )]
 
@@ -170,7 +177,7 @@ def _duties(conn: sqlite3.Connection, player_id: int, report: dict | None) -> li
         return []
     taken = report.get("penalties") if report else None
     tail = f"; {taken} penalt{'y' if taken == 1 else 'ies'} taken this season" if taken else ""
-    return [_line("Duties", f"{', '.join(parts).capitalize()} per FPL's set-piece notes{tail}.", CONTEXT, lean)]
+    return [_line("Duties", f"{', '.join(parts).capitalize()}{tail}.", CONTEXT, lean)]
 
 
 def _spell(form: dict | None) -> list[dict]:
@@ -179,11 +186,10 @@ def _spell(form: dict | None) -> list[dict]:
     ev = form.get("evidence") or {}
     lo, hi = (ev.get("ci") or (None, None))
     collapse = hi is not None and hi < 1.0
-    text = (f"Last three matches {form['recent_xgi90']:.2f} xG+xA per 90 against {form['before_xgi90']:.2f} before "
-            f"({form['ratio']:.2f}x), shots {form['recent_shots90']:.1f} against {form['before_shots90']:.1f}.")
+    text = (f"Last three games {form['recent_xgi90']:.2f} xGI per 90, {form['before_xgi90']:.2f} before; "
+            f"{form['recent_shots90']:.1f} shots a game, {form['before_shots90']:.1f} before.")
     if ev.get("ratio") is not None:
-        text += (f" Spells like this were followed by {ev['ratio']:.2f}x the baseline next match "
-                 f"(90% {lo:.2f} to {hi:.2f}, {ev['n']:,} cases)" + (": this kind of drop has carried." if collapse else ": no signal."))
+        text += " A drop this big usually lasts." if collapse else " Short runs like this usually even out."
     return [_line("Recent spell", text, CARRIES if collapse else NOISE, -1 if collapse else 0)]
 
 
@@ -204,34 +210,33 @@ def _minutes(conn: sqlite3.Connection, player_id: int) -> list[dict]:
         lean = -1
     start = get_start_percent(conn, player_id)
     if start is not None:
-        parts.append(f"{start}% to start on the lineup feed")
+        parts.append(f"{start}% to start")
         if start < START_DOUBT:
             lean = -1
     role = latest_sheet_roles(conn).get(player_id)
     if role:
-        parts.append({"STARTING": "started his last match", "BENCH": "on the bench last match",
-                      "NOT_IN_SQUAD": "left out of the last matchday squad"}.get(role[0], role[0].lower()))
+        parts.append({"STARTING": "started last game", "BENCH": "benched last game",
+                      "NOT_IN_SQUAD": "left out of the squad last game"}.get(role[0], role[0].lower()))
         if role[0] in ("NOT_IN_SQUAD", "BENCH"):
             lean = -1
     from fpl_agent.models.track_record import start_shares
 
     share = start_shares(conn).get(player_id)
     if share is not None and share < 0.8:
-        parts.append(f"started {round(share * 5)} of his last five gameweeks (players under four of five ran 0.2-0.8 a week below the projection)")
+        parts.append(f"started {round(share * 5)} of his last five, a rotation risk")
         lean = -1
     from fpl_agent.models.news_warning import fresh_warnings
 
     warning = fresh_warnings(conn, [player_id]).get(player_id)
     if warning is not None:
         rate = warning.get("rate") or {}
-        parts.append(f"an injury headline in the last three days (\"{warning['title']}\")"
-                     + (f", followed by an FPL flag {rate['rate']:.0%} of the time" if rate.get("rate") else ""))
+        parts.append(f"injury story in the last three days (\"{warning['title']}\")")
         lean = -1
     rows = conn.execute(
         "SELECT event, SUM(minutes) AS m FROM player_gw_stats WHERE player_id=? GROUP BY event ORDER BY event DESC LIMIT 3", (player_id,),
     ).fetchall()
     if rows:
-        parts.append("minutes in his last three gameweeks " + ", ".join(str(int(r["m"] or 0)) for r in reversed(rows)))
+        parts.append("minutes last three GWs " + ", ".join(str(int(r["m"] or 0)) for r in reversed(rows)))
     if not parts:
         return []
     text = "; ".join(parts)
@@ -245,7 +250,7 @@ def _discipline(conn: sqlite3.Connection, player_id: int, event: int | None) -> 
     if risk is None:
         return []
     yellows, chance, last = risk
-    return [_line("Discipline", f"{yellows} yellow cards; {chance:.0%} chance he serves a one-match ban by GW{last}.", CONTEXT,
+    return [_line("Discipline", f"{yellows} yellows, {chance:.0%} chance of a one-game ban by GW{last}.", CONTEXT,
                   -1 if chance >= BAN_RISK_FLAG else 0)]
 
 
@@ -271,13 +276,13 @@ def _fixtures(conn: sqlite3.Connection, team_id: int, position: str, event: int,
     if defensive:
         cs = sum(f["cs"] for f in fixtures) / len(fixtures)
         lean = 1 if cs - league_cs >= FIXTURE_CS_EDGE else -1 if league_cs - cs >= FIXTURE_CS_EDGE else 0
-        text = (f"Next {len(fixtures)}: {names}. Clean-sheet chance averages {cs:.0%} against a league {league_cs:.0%} "
-                f"(defence ranked {_ordinal(mine['defence_rank'])} of {mine['clubs_ranked']} for these weeks).")
+        text = (f"Next {len(fixtures)}: {names}. {cs:.0%} clean-sheet chance on average (league {league_cs:.0%}), "
+                f"{_ordinal(mine['defence_rank'])} best defensive run.")
     else:
         xg = sum(f["xg_for"] for f in fixtures) / len(fixtures)
         lean = 1 if xg - league_xg >= FIXTURE_XG_EDGE else -1 if league_xg - xg >= FIXTURE_XG_EDGE else 0
-        text = (f"Next {len(fixtures)}: {names}. His club expects {xg:.2f} goals a match against a league {league_xg:.2f} "
-                f"(attack ranked {_ordinal(mine['attack_rank'])} of {mine['clubs_ranked']} for these weeks).")
+        text = (f"Next {len(fixtures)}: {names}. {xg:.2f} goals expected a game (league {league_xg:.2f}), "
+                f"{_ordinal(mine['attack_rank'])} best attacking run.")
     out = [_line("Fixtures", text, CARRIES, lean)]
     if mix and not defensive:
         fits = []
@@ -286,13 +291,13 @@ def _fixtures(conn: sqlite3.Connection, team_id: int, position: str, event: int,
             weight = sum(v for k, v in mix.items() if k in oc)
             if weight >= 0.5:
                 fits.append((f, sum(v * oc[k] for k, v in mix.items() if k in oc) / weight))
-        good = [f"{f['opponent']} x{v:.2f}" for f, v in fits if v >= FIT_GOOD]
-        bad = [f"{f['opponent']} x{v:.2f}" for f, v in fits if v <= FIT_BAD]
+        good = [f"{f['opponent']}" for f, v in fits if v >= FIT_GOOD]
+        bad = [f"{f['opponent']}" for f, v in fits if v <= FIT_BAD]
         if good or bad:
             main = ", ".join(f"{round(v * 100)}% {k}" for k, v in sorted(mix.items(), key=lambda kv: -kv[1])[:2])
-            text = f"His chances: {main}." + (f" Opponents that give that kind away: {', '.join(good)}." if good else "") + (
-                f" Opponents that shut it out: {', '.join(bad)}." if bad else "")
-            out.append(_line("Style against opponents", text, CONTEXT, 0))
+            text = f"His chances come {main}." + (f" Good matchups: {', '.join(good)}." if good else "") + (
+                f" Tough ones: {', '.join(bad)}." if bad else "")
+            out.append(_line("Matchups", text, CONTEXT, 0))
     return out
 
 
@@ -303,11 +308,11 @@ def _verdict(lines: list[dict]) -> dict:
     label = "backs him" if score >= 1.5 else "against him" if score <= -1.5 else "mixed"
     if label == "backs him" and any(line["topic"] == "Minutes" and line["lean"] < 0 for line in lines):
         label = "mixed"
-    text = {"backs him": "The football backs him", "against him": "The football is against him", "mixed": "The football is mixed"}[label]
+    text = {"backs him": "Ticks the boxes", "against him": "Red flags", "mixed": "Mixed bag"}[label]
     if pros:
-        text += f": for him, {', '.join(pros)}"
+        text += f": good on {', '.join(pros)}"
     if cons:
-        text += ("; " if pros else ": ") + f"against, {', '.join(cons)}"
+        text += ("; " if pros else ": ") + f"worries on {', '.join(cons)}"
     return {"label": label, "score": round(score, 1), "text": text + "."}
 
 
@@ -340,9 +345,9 @@ def _watchers(conn: sqlite3.Connection, player_id: int) -> list[dict]:
         bits.append("fans' player of the match")
     text = f"GW{latest['event']} {'v' if latest['home'] else 'at'} {latest['opponent']}: " + ", ".join(bits)
     if len(rated) > 1 and mean is not None:
-        text += f". Average over his last {len(rated)} rated matches {mean:.1f}"
+        text += f". Averaging {mean:.1f} over his last {len(rated)}"
     lean = 1 if mean is not None and mean >= WATCHERS_UP else -1 if mean is not None and mean <= WATCHERS_DOWN else 0
-    return [_line("Watchers", text + ".", "context", lean)]
+    return [_line("Match ratings", text + ".", "context", lean)]
 
 
 def football_read(conn: sqlite3.Connection, player_id: int, event: int | None = None) -> dict | None:

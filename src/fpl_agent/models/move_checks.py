@@ -122,12 +122,12 @@ def _returners(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime) -> list[
         back = _return_date(r["news"], now)
         if r["status"] in ("i", "d") and back is not None and back <= now + timedelta(days=21):
             out.append({"check": "returner", "level": "amber",
-                        "text": f"{r['web_name']} ({int(mins)} league minutes last season) is due back {back:%d %b}: check whose place that is"})
+                        "text": f"{r['web_name']}, a regular last season, is back {back:%d %b} and could take the spot"})
         elif r["status"] == "a" and conn.execute(
             "SELECT 1 FROM change_events WHERE event_type = 'status_change' AND entity_id = ? AND new_value LIKE 'a%' AND detected_at > ?",
             (r["id"], (now - timedelta(days=7)).isoformat())).fetchone():
             out.append({"check": "returner", "level": "amber",
-                        "text": f"{r['web_name']} ({int(mins)} league minutes last season) is fit again this week: check whose place that is"})
+                        "text": f"{r['web_name']}, a regular last season, is fit again and could take the spot"})
         elif r["status"] == "a" and r["pos"] == p["pos"]:
             # A regular of the same position, fit but not yet back in the side, whom the start feed rates a real
             # chance (Saliba at 50% against Konsa at 60%): the place is contested, whatever the last five say.
@@ -139,7 +139,7 @@ def _returners(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime) -> list[
             own_feed = own[0] if own and own[0] is not None else 100
             if feed and feed[0] is not None and feed[0] >= 40 and feed[0] >= own_feed - 20 and (share is None or share < 0.6):
                 out.append({"check": "contest", "level": "amber",
-                            "text": f"{r['web_name']} ({int(mins)} league minutes last season) is fit, {feed[0]}% on the start feed: the place is contested"})
+                            "text": f"{r['web_name']} is fit and {feed[0]}% to start: a fight for the shirt"})
     return out
 
 

@@ -6,7 +6,7 @@ const signed = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(1)} pts`
 /** BEYOND THIS WEEK - how the plan continues, a gameweek per column. Only the next three are shown: past that the planner is
  * guessing at injuries and prices that do not exist yet, and a row of empty "roll" columns says nothing. Every column after
  * this week is a projection, re-solved each week; the quiet weeks are shown because a roll is how free transfers are banked. */
-export function RoadAhead({ plan, title = 'Beyond this week (indicative)', lead }: { plan: WeekPlanPayload; compact?: boolean; title?: string; lead?: React.ReactNode }) {
+export function RoadAhead({ plan, title = 'Later gameweeks (provisional)', lead }: { plan: WeekPlanPayload; compact?: boolean; title?: string; lead?: React.ReactNode }) {
   const road = plan.road_ahead
   if (!road) return null
   const weeks = road.weeks.slice(1, 4)
@@ -44,7 +44,7 @@ export function RoadAhead({ plan, title = 'Beyond this week (indicative)', lead 
                     {m.why_later && (
                       <div
                         className="mt-0.5 text-[11.5px] leading-snug text-text-faint"
-                        title="What this move adds in each gameweek alone, and whether it can be paid for now on its own at strict sale prices"
+                        title="Points it adds each gameweek, and whether you can afford it now"
                       >
                         worth {signed(m.why_later.gain_this_week)} if made in GW{plan.event}, {signed(m.why_later.gain_in_its_week)} in GW{w.event}
                         {m.why_later.short_now_tenths > 0 && <span className="text-broadcast-gold"> · £{(m.why_later.short_now_tenths / 10).toFixed(1)}m short now</span>}

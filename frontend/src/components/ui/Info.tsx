@@ -3,7 +3,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 
 /** The ⓘ that holds what a panel used to print as a paragraph: method, assumptions, evidence. Hover (or focus) to read;
  * the panel itself stays a number and a picture. */
-export function Info({ children, label = 'How this is worked out', className = '' }: { children: ReactNode; label?: string; className?: string }) {
+export function Info({ children, label = 'How it works', className = '' }: { children: ReactNode; label?: string; className?: string }) {
   return (
     <HoverCard>
       <HoverCardTrigger

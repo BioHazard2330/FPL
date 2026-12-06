@@ -51,7 +51,7 @@ export function SinceLastVisit() {
     <section className="no-tab overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-ink px-6 py-4 text-paper">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-spot">Since you were last here</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-spot">Since your last visit</div>
           <div className="font-display text-[2rem] font-black uppercase leading-none">{fresh.length} things in {span(away)}</div>
         </div>
         <div className="flex flex-wrap gap-1.5">

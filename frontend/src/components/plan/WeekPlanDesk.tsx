@@ -27,7 +27,7 @@ export function WeekPlanDesk({ plan, part = 'all' }: { plan: WeekPlanPayload; pa
           <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
             <div className="flex flex-wrap gap-2">
               {chips.available.length === 0 ? (
-                <span className="text-sm text-text-muted">None left in this window.</span>
+                <span className="text-sm text-text-muted">None left before the deadline.</span>
               ) : (
                 chips.available.map((c) => (
                   <Pill key={c} tone="gold">

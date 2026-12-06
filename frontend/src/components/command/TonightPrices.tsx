@@ -38,16 +38,16 @@ export function TonightPrices() {
   return (
     <section className="slab px-6 pb-6 pt-5">
       <div className="flex items-center gap-2">
-        <h2 className="font-display text-text">Tonight's prices</h2>
+        <h2 className="font-display text-text">Price changes tonight</h2>
         <Info label="Rise chances">
-          <p>Chance of a rise at the next overnight update. A target that rises before you buy costs £0.1m; a squad player who rises is team value.</p>
-          {d.model && <p>Fitted on the stored transfer history (held-out AUC {d.model.auc}, {d.model.holdout_rises} rises).</p>}
-          <p>Falls are not shown: the fall model has not beaten the base rate on held-out nights.</p>
+          <p>Chance of a rise overnight. Buy a target before he rises and you save £0.1m.</p>
+          {d.model && <p>Based on transfer trends (accuracy AUC {d.model.auc}, {d.model.holdout_rises} rises).</p>}
+          <p>Price falls aren’t predicted well enough to show.</p>
         </Info>
       </div>
       {squadHot.length > 0 && (<><div className={head}>Your squad</div><div className="divide-y divide-divider">{squadHot.map((r) => <Row key={r.player_id} r={r} likely={likely} />)}</div></>)}
-      {targets.length > 0 && (<><div className={head}>Players the plan has lined up</div><div className="divide-y divide-divider">{targets.map((r) => <Row key={r.player_id} r={r} likely={likely} note={r.when ?? undefined} />)}</div></>)}
-      {risers.length > 0 && (<><div className={head}>Likeliest risers in the game</div><div className="divide-y divide-divider">{risers.map((r) => <Row key={r.player_id} r={r} likely={likely} />)}</div></>)}
+      {targets.length > 0 && (<><div className={head}>Your targets</div><div className="divide-y divide-divider">{targets.map((r) => <Row key={r.player_id} r={r} likely={likely} note={r.when ?? undefined} />)}</div></>)}
+      {risers.length > 0 && (<><div className={head}>Most likely risers</div><div className="divide-y divide-divider">{risers.map((r) => <Row key={r.player_id} r={r} likely={likely} />)}</div></>)}
     </section>
   )
 }

@@ -74,7 +74,7 @@ export function PlayerScreen() {
     return (
       <ScreenError
         title="Player unavailable"
-        description="No profile could be fetched for this player. If the id does not exist the backend returns a real 404 rather than an empty profile."
+        description="Couldn’t find this player."
         message={state.error.message}
       />
     )
@@ -132,7 +132,7 @@ export function PlayerScreen() {
             {(p.top10k ?? []).length > 0 && (() => {
               const t = (p.top10k ?? [])[(p.top10k ?? []).length - 1]
               return (
-                <span className="flex items-baseline gap-2 border-2 border-ink bg-ink px-3 py-1 text-paper shadow-[4px_4px_0_var(--spot)]" title={`Top-10k sample, GW${t.event}: owned by ${Math.round(t.owned * 100)}%, captained by ${Math.round(t.captained * 100)}%, effective ownership ${t.eo.toFixed(2)}`}>
+                <span className="flex items-baseline gap-2 border-2 border-ink bg-ink px-3 py-1 text-paper shadow-[4px_4px_0_var(--spot)]" title={`Top 10k, GW${t.event}: ${Math.round(t.owned * 100)}% own him, ${Math.round(t.captained * 100)}% captain him, EO ${t.eo.toFixed(2)}`}>
                   <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-paper/70">top 10k</span>
                   <span className="tabular font-display text-2xl font-black">{Math.round(t.owned * 100)}%</span>
                   {t.captained >= 0.01 && <span className="tabular text-[12px] text-paper/80">· {Math.round(t.captained * 100)}% (C)</span>}
@@ -187,7 +187,7 @@ export function PlayerScreen() {
       <div className="border-b border-divider px-10 py-8">
         <div className="mb-4 flex flex-wrap items-baseline gap-3">
           <h2 className="font-display text-2xl font-bold text-text">Where he shoots</h2>
-          <span className="text-[13px] text-text-faint">every shot FotMob recorded for him this season · dot area is xG · filled only for a goal</span>
+          <span className="text-[13px] text-text-faint">every shot this season · bigger dot is a better chance · filled is a goal</span>
         </div>
         <PlayerShots playerId={pl.player_id} name={pl.name} teamShort={pl.team_short} shots={p.shots} mine={pl.is_mine} />
       </div>
@@ -196,8 +196,8 @@ export function PlayerScreen() {
       {p.career.length > 1 && (
         <div className="border-b border-divider px-10 py-8">
           <div className="mb-4 flex flex-wrap items-baseline gap-3">
-            <h2 className="font-display text-2xl font-bold text-text">The race</h2>
-            <span className="text-[13px] text-text-faint">what his chances were worth against what he made of them, every match this database holds</span>
+            <h2 className="font-display text-2xl font-bold text-text">Goals vs xG</h2>
+            <span className="text-[13px] text-text-faint">the chances he’s had against what he’s scored</span>
           </div>
           <XgRace career={p.career} thisSeason={p.match_log[0]?.season ?? null} />
         </div>
@@ -207,8 +207,8 @@ export function PlayerScreen() {
       {(p.ownership.length > 1 || p.momentum.length > 1) && (
         <div className="border-b border-divider px-10 py-8">
           <div className="mb-4 flex flex-wrap items-baseline gap-3">
-            <h2 className="font-display text-2xl font-bold text-text">The market</h2>
-            <span className="text-[13px] text-text-faint">ownership as it moved, and the transfer counters each gameweek, as sampled</span>
+            <h2 className="font-display text-2xl font-bold text-text">Ownership and transfers</h2>
+            <span className="text-[13px] text-text-faint">how his ownership has moved, and transfers in and out each gameweek</span>
           </div>
           <MarketPulse ownership={p.ownership} momentum={p.momentum} deadlines={p.deadlines} />
         </div>
@@ -220,17 +220,16 @@ export function PlayerScreen() {
       <div className="px-10 py-8">
         <div className="mb-3 flex flex-wrap items-baseline gap-3">
           <span className="text-[13px] font-bold text-text-faint">Match log</span>
-          <span className="text-[13px] text-text-faint">real per-match record, most recent first</span>
+          <span className="text-[13px] text-text-faint">most recent first</span>
         </div>
         {p.match_log.length === 0 ? (
           <p className="max-w-2xl text-sm text-text-muted">
-            No per-match record has been resolved for this player yet. That is a real gap in the underlying match data,
-            not an empty season &mdash; their season totals above are unaffected.
+            No game-by-game data for him yet. His season totals above are still right.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[44rem] text-left text-sm">
-              <caption className="sr-only">Per-match record</caption>
+              <caption className="sr-only">Game by game</caption>
               <thead>
                 <tr className="border-b border-divider text-[12px] text-text-faint">
                   <th scope="col" className="py-2 pr-4 font-bold">Date</th>
@@ -286,8 +285,8 @@ export function PlayerScreen() {
 
       {(p.analyst ?? []).length > 0 && (
         <div className="border-t border-divider px-10 py-8">
-          <div className="mb-1 text-[13px] font-bold text-text-faint">What the analyst saw</div>
-          <Note>Measured from each match&rsquo;s shots, goals and substitutions. Where a finding rests on a signal, the tag says whether that signal carries to the next match.</Note>
+          <div className="mb-1 text-[13px] font-bold text-text-faint">Match notes</div>
+          <Note>From his shots, goals and subs. The tag says whether it tends to carry into the next game.</Note>
           <div className="space-y-5">
             {(p.analyst ?? []).map((m) => (
               <div key={m.match_id}>

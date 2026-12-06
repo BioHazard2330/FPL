@@ -1451,9 +1451,9 @@ def build_week_plan(
     bank_after = bank - spent
     shortfall = _strict_sell_shortfall_tenths(conn, out_ids)
     if bank_after < 0:
-        affordability = "Over budget at current prices - the plan is not affordable as built."
+        affordability = "Over budget at current prices."
     elif bank_after - shortfall >= 0:
-        affordability = "Affordable even if every sale raises only purchase price plus half the rise."
+        affordability = "Affordable, even at worst-case selling prices."
     else:
         affordability = (
             f"Affordable at current prices; if purchase prices are as recorded, sales raise up to "
@@ -1518,7 +1518,7 @@ def build_week_plan(
         road_pairs = [(w["event"], m["out_id"], m["in_id"]) for w in (road_ahead or {}).get("weeks", [])
                       for m in w.get("moves", []) if w["event"] != event and m.get("out_id") and m.get("in_id")]
         for ev, o, i in [(event, o, i) for o, i in chosen_pairs] + road_pairs:
-            notes.append(f"Pundit, GW{ev}: in {_read(i)}; out {_read(o)}.")
+            notes.append(f"GW{ev} form check: in {_read(i)}; out {_read(o)}.")
         keep_p, release_p = squad_reads(conn, squad_ids)
         if release_p:
             notes.append("Pundit would let go: " + ", ".join(_read(p) for p in sorted(release_p)) + ".")

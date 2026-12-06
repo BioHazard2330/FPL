@@ -22,7 +22,7 @@ export function EvidenceRail({ rows }: { rows: FootballContextRow[] }) {
 
   return (
     <section className="bg-panel py-10">
-      <div className="mb-6 px-10 text-[13px] font-bold text-text-faint">Football evidence</div>
+      <div className="mb-6 px-10 text-[13px] font-bold text-text-faint">On the pitch</div>
       <div className="flex gap-px overflow-x-auto bg-divider px-px">
         <div className={`min-w-[340px] tone bg-panel px-8 py-8 ${DIRECTION_ACCENT[lead.direction] ?? 'border-text-faint'}`}>
           <div className="text-[12px] font-bold text-text-faint">{lead.category.replace(/_/g, ' ')}</div>

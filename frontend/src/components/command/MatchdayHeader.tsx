@@ -45,10 +45,10 @@ export function MatchdayHeader({ plan }: { plan: WeekPlanPayload }) {
   const pcMoves = pc?.moves ?? []
   const call = pc ? (pcMoves.length === 0 ? 'Roll' : pcMoves.map((m) => m.into.name).join(' + ')) : planCall
   const callSub = pc
-    ? `${pcMoves.length ? 'for ' + pcMoves.map((m) => m.out.name).join(', ') + ' · ' : ''}the model's plan: ${planCall}${moves.length ? ' (' + moves.map((m) => m.into.name).join(', ') + ')' : ''}`
+    ? `${pcMoves.length ? 'out: ' + pcMoves.map((m) => m.out.name).join(', ') + ' · ' : ''}optimiser says: ${planCall}${moves.length ? ' (' + moves.map((m) => m.into.name).join(', ') + ')' : ''}`
     : moves.length === 0
-      ? `${plan.free_transfers ?? 0} free transfer${plan.free_transfers === 1 ? '' : 's'} · ${Math.min((plan.free_transfers ?? 0) + 1, 5)} next week`
-      : `+${(plan.gain_vs_roll ?? 0).toFixed(1)} over ${plan.horizon ?? 5} GWs against rolling`
+      ? `Bank it. ${Math.min((plan.free_transfers ?? 0) + 1, 5)} free transfers next week`
+      : `+${(plan.gain_vs_roll ?? 0).toFixed(1)} pts over the next ${plan.horizon ?? 5} GWs`
 
   const race = leagues.status === 'ready'
     ? leagues.data.leagues.filter((l) => l.odds?.p_lead != null).sort((a, b) => (b.odds?.p_lead ?? 0) - (a.odds?.p_lead ?? 0))[0]
@@ -65,14 +65,14 @@ export function MatchdayHeader({ plan }: { plan: WeekPlanPayload }) {
         <div className="absolute inset-0 opacity-[0.07] [background-image:repeating-linear-gradient(115deg,#fff_0_2px,transparent_2px_14px)]" />
         <div className="relative grid min-h-[17rem] grid-cols-[minmax(0,38%)_minmax(0,1fr)] items-stretch">
           <div className="flex flex-col justify-between px-8 py-6 text-ink">
-            <div className="text-[12px] font-black uppercase tracking-[0.24em] opacity-70">GW{plan.event} · {pc ? "the pundit's call" : 'the call'}</div>
+            <div className="text-[12px] font-black uppercase tracking-[0.24em] opacity-70">GW{plan.event} · {pc ? 'our call' : 'the call'}</div>
             <div>
               <div className={`font-display font-black uppercase leading-[0.8] ${call.length > 14 ? 'text-[clamp(2.4rem,3.6vw,3.6rem)]' : 'text-[clamp(3.4rem,5vw,5.4rem)]'}`}>{call}</div>
               <div className="mt-3 max-w-[26rem] text-[14px] font-semibold opacity-80">{callSub}{captain && <> · armband {captain}</>}</div>
             </div>
             {(plan.doctor?.xp_gain ?? 0) > 0.5 && (
               <div className="w-fit -rotate-3 rounded bg-ink px-3 py-1 text-paper shadow-[0_10px_20px_-8px_rgba(0,0,0,0.8)]">
-                <span className="font-display text-[11px] font-black uppercase tracking-[0.14em] text-paper/60">set your eleven </span>
+                <span className="font-display text-[11px] font-black uppercase tracking-[0.14em] text-paper/60">fix your XI </span>
                 <span className="font-display text-[1.5rem] font-black text-[#3ddc84]">+{(plan.doctor?.xp_gain ?? 0).toFixed(1)}</span>
               </div>
             )}
@@ -101,7 +101,7 @@ export function MatchdayHeader({ plan }: { plan: WeekPlanPayload }) {
               )
             }) : (
               <div className="self-center pb-6 text-center">
-                <div className="font-display text-[clamp(3rem,5vw,5rem)] font-black uppercase leading-none text-paper/90">{pc ? call : 'Hold'}</div>
+                <div className="font-display text-[clamp(3rem,5vw,5rem)] font-black uppercase leading-none text-paper/90">{pc ? call : 'Roll'}</div>
                 <div className="voice mt-2 text-[18px] text-paper/60">{callSub}</div>
               </div>
             )}
@@ -121,7 +121,7 @@ export function MatchdayHeader({ plan }: { plan: WeekPlanPayload }) {
           value={rank ? fmtRank(rank) : '—'}
           sub={rank && prevRank ? (
             <span className={rank < prevRank ? 'text-pitch-green' : rank > prevRank ? 'text-alert-red' : ''}>
-              {rank < prevRank ? '▲' : rank > prevRank ? '▼' : '='} {fmtRank(Math.abs(prevRank - rank))} last gameweek
+              {rank < prevRank ? '▲' : rank > prevRank ? '▼' : '='} {fmtRank(Math.abs(prevRank - rank))} last GW
             </span>
           ) : undefined}
         />
@@ -132,8 +132,8 @@ export function MatchdayHeader({ plan }: { plan: WeekPlanPayload }) {
               value={top10k.gap > 0 ? `${top10k.gap}` : 'in'}
               tone={top10k.gap <= 0 ? 'text-pitch-green' : 'text-text'}
               sub={top10k.gap > 0
-                ? <>points behind {top10k.total} · <span className="font-semibold text-text">{top10k.per_week?.toFixed(1)}</span> a week over {plan.rank_targets?.weeks_left}</>
-                : <>{-top10k.gap} clear of the 10,000th</>}
+                ? <>pts off it · need <span className="font-semibold text-text">{top10k.per_week?.toFixed(1)}</span> a week for {plan.rank_targets?.weeks_left} weeks</>
+                : <>{-top10k.gap} pts inside it</>}
             />
           </Link>
         ) : (
@@ -146,14 +146,14 @@ export function MatchdayHeader({ plan }: { plan: WeekPlanPayload }) {
         {race ? (
           <Link to="/leagues" className="block hover:bg-raised/40">
             <Figure
-              label="Mini-league race"
+              label="Mini-league"
               value={`${Math.round((race.odds?.p_lead ?? 0) * 100)}%`}
               tone={(race.odds?.p_lead ?? 0) >= 0.5 ? 'text-pitch-green' : (race.odds?.p_lead ?? 0) >= 0.2 ? 'text-broadcast-gold' : 'text-text'}
-              sub={<>to lead {race.name} after GW{plan.event}</>}
+              sub={<>chance you top {race.name} after GW{plan.event}</>}
             />
           </Link>
         ) : (
-          <Figure label="Mini-league race" value="—" sub="no fully followed league" />
+          <Figure label="Mini-league" value="—" sub="no league synced yet" />
         )}
       </div>
     </section>

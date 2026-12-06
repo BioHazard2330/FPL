@@ -32,14 +32,14 @@ export function DeadlineChecklist({ plan, desk }: { plan: WeekPlanPayload; desk:
     items.push({
       tone: 'ok',
       title: 'The plan matches your squad',
-      detail: `Solved ${(plan.age_hours ?? 0) < 1 ? 'within the hour' : `${Math.round(plan.age_hours ?? 0)}h ago`} against the squad, bank and free transfers you have now.`,
+      detail: `Plan updated ${(plan.age_hours ?? 0) < 1 ? 'in the last hour' : `${Math.round(plan.age_hours ?? 0)}h ago`} with your current squad, bank and free transfers.`,
     })
   }
 
   if (desk) {
     const mine = desk.injuries.filter((i) => i.mine)
     if (mine.length === 0) {
-      items.push({ tone: 'ok', title: 'No injury note on your fifteen', detail: 'No official FPL flag on any of your players in the last ten days.' })
+      items.push({ tone: 'ok', title: 'No injuries in your squad', detail: 'Nobody flagged by FPL in the last ten days.' })
     } else {
       const worst = mine.some((i) => (i.chance ?? 0) <= 25)
       items.push({
@@ -65,7 +65,7 @@ export function DeadlineChecklist({ plan, desk }: { plan: WeekPlanPayload; desk:
     if (reports.length > 0) {
       items.push({
         tone: 'look',
-        title: 'Press reports touch your players or targets',
+        title: 'News on your players or targets',
         detail: (
           <>
             {reports.map((a, k) => (
@@ -92,11 +92,11 @@ export function DeadlineChecklist({ plan, desk }: { plan: WeekPlanPayload; desk:
       const out = doctor.take_out.length ? `, take out ${doctor.take_out.map((p) => p.name).join(', ')}` : ''
       items.push({
         tone: 'look',
-        title: 'Your lineup is not the best one from your squad',
-        detail: `Bring in ${doctor.bring_in.map((p) => p.name).join(', ') || 'nobody'}${out}${armband}. Worth ${doctor.xp_gain >= 0 ? '+' : ''}${doctor.xp_gain.toFixed(1)} xP.`,
+        title: 'Your XI isn’t the best you can pick',
+        detail: `Start ${doctor.bring_in.map((p) => p.name).join(', ') || 'nobody'}${out}${armband}. Worth ${doctor.xp_gain >= 0 ? '+' : ''}${doctor.xp_gain.toFixed(1)} xP.`,
       })
     } else {
-      items.push({ tone: 'ok', title: 'Your lineup is the best one from your squad', detail: 'Same eleven and armband the model would pick.' })
+      items.push({ tone: 'ok', title: 'Your XI is the best you can pick', detail: 'Right eleven, right armband.' })
     }
   }
 
@@ -108,18 +108,18 @@ export function DeadlineChecklist({ plan, desk }: { plan: WeekPlanPayload; desk:
       title: 'A price is about to move',
       detail:
         [
-          ...rising.map((m) => `${m.into.name} is ${m.into.price_p_rise != null ? `${Math.round(m.into.price_p_rise * 100)}% likely` : 'leaning'} to rise before you buy him`),
-          ...falling.map((m) => `${m.out.name} is ${m.out.price_p_fall != null ? `${Math.round(m.out.price_p_fall * 100)}% likely` : 'leaning'} to fall, so selling later costs the drop`),
-        ].join('; ') + '. The probability is the fitted price model\'s reading for tonight\'s run.',
+          ...rising.map((m) => `${m.into.name} is ${m.into.price_p_rise != null ? `${Math.round(m.into.price_p_rise * 100)}% likely` : 'leaning'} to rise, buy before it goes`),
+          ...falling.map((m) => `${m.out.name} is ${m.out.price_p_fall != null ? `${Math.round(m.out.price_p_fall * 100)}% likely` : 'leaning'} to drop, sell before it does`),
+        ].join('; ') + '.',
     })
   } else if (moves.length) {
     const strongest = Math.max(0, ...moves.flatMap((m) => [m.into.price_p_rise ?? 0, m.out.price_p_fall ?? 0]))
     items.push({
       tone: 'ok',
-      title: 'No price pressure on the moves',
+      title: 'No price changes to worry about',
       detail: strongest > 0
-        ? `The fitted price model puts the likeliest price change on any of these players at ${Math.round(strongest * 100)}% tonight, so there is no price reason to rush.`
-        : 'Nobody in or out is leaning either way on transfers.',
+        ? `Biggest chance of a price change tonight is ${Math.round(strongest * 100)}%. No need to rush.`
+        : 'Nobody in or out is close to a rise or fall.',
     })
   }
 
@@ -127,11 +127,11 @@ export function DeadlineChecklist({ plan, desk }: { plan: WeekPlanPayload; desk:
   if (risky.length) {
     items.push({
       tone: 'look',
-      title: 'A player coming in is a rotation risk',
-      detail: `${risky.map((m) => `${m.into.name} is predicted ${m.into.start_percent}% to start`).join('; ')}. Check team news before confirming.`,
+      title: 'Rotation risk on a new signing',
+      detail: `${risky.map((m) => `${m.into.name}: ${m.into.start_percent}% to start`).join('; ')}. Check team news before confirming.`,
     })
   } else if (moves.length) {
-    items.push({ tone: 'ok', title: 'Everyone coming in is expected to start', detail: 'Predicted start probability is 70% or higher for each.' })
+    items.push({ tone: 'ok', title: 'Everyone coming in should start', detail: 'All 70%+ to start.' })
   }
 
   const order: Tone[] = ['act', 'look', 'ok']
@@ -143,7 +143,7 @@ export function DeadlineChecklist({ plan, desk }: { plan: WeekPlanPayload; desk:
   return (
     <Panel
       title="Before the deadline"
-      sub={open === 0 ? 'Nothing open: every check below is clear.' : `${open} thing${open === 1 ? '' : 's'} to look at before you confirm.`}
+      sub={open === 0 ? 'All clear.' : `${open} thing${open === 1 ? '' : 's'} to check before the deadline.`}
     >
       <div className="space-y-3">
         {items.filter((it) => it.tone !== 'ok').map((it) => (

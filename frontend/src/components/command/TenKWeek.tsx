@@ -10,8 +10,8 @@ export function TenKWeek() {
   return (
     <section className="slab px-6 pb-6 pt-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-text">The 10k at the deadline</h2>
-        <Link to="/versus" className="text-[12px] font-bold uppercase tracking-[0.12em] text-spot hover:underline">Versus the 10k →</Link>
+        <h2 className="font-display text-text">What the top 10k did</h2>
+        <Link to="/versus" className="text-[12px] font-bold uppercase tracking-[0.12em] text-spot hover:underline">Full comparison →</Link>
       </div>
       <div className="mt-3"><WeekMoves d={state.data.week} compact /></div>
     </section>

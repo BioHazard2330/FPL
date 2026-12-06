@@ -60,7 +60,7 @@ export function MidweekWatch() {
           <div className="font-display text-[12px] font-black uppercase tracking-[0.24em] text-spot">Midweek watch</div>
           <h2 className="font-display text-paper">Europe and the cups</h2>
         </div>
-        <Info label="Midweek watch" className="text-paper">FPL sees none of this until the press conference. Red: a starter taken off before minute 36 (every such case this season was injury-linked).</Info>
+        <Info label="Midweek watch" className="text-paper">Cup and European games FPL doesn’t track. Red means a starter came off before 36 minutes, which has always meant an injury this season.</Info>
       </div>
       <div className="divide-y-2 divide-ink/10 px-6 py-2">
         {matches.map((m) => {

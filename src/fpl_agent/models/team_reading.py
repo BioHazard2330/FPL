@@ -106,26 +106,26 @@ def side_statements(name: str, r: dict, league: dict | None, rel: dict) -> list[
     n = r["matches"]
     thin = n < THIN_SAMPLE
     avg = league["xg"] if league else None
-    base = f" (league {avg:.2f} for)" if avg else ""
+    base = f" (league average {avg:.2f})" if avg else ""
     out.append({
-        "kind": "chances", "text": f"{name}: {r['xg']:.2f} xG for and {r['xga']:.2f} against a match over the last {n}{base}.",
+        "kind": "chances", "text": f"{name}: {r['xg']:.2f} xG for, {r['xga']:.2f} against a game, last {n}{base}.",
         "weight": "thin sample" if thin else None, "tone": "neutral",
     })
     gap_pts = r["points"] - r["xpts"]
     if abs(gap_pts) >= 2.0 and n >= 3:
         carries = rel["metrics"].get("goals_minus_xg", {})
-        note = " Finishing above or below xG has not carried from one match to the next (r %+.2f), so expect it to fade." % carries["r"] if carries.get("r") is not None and carries.get("verdict") == "none" else ""
+        note = (" Riding their luck, expect it to cool off." if gap_pts > 0 else " Unlucky, results should pick up.") if carries.get("r") is not None and carries.get("verdict") == "none" else ""
         out.append({
             "kind": "luck",
-            "text": f"{name} took {r['points']:.0f} points from {r['xpts']:.1f} deserved over the last {n}: results {'ahead of' if gap_pts > 0 else 'behind'} the chances by {abs(gap_pts):.1f}.{note}",
+            "text": f"{name} have {r['points']:.0f} points from the last {n}, their xG says {r['xpts']:.1f}.{note}",
             "weight": None, "tone": "caution" if gap_pts > 0 else "opportunity",
         })
     if r["flagged"]:
         bits = []
         for f in r["flagged"]:
-            now = {"a": "available again", "d": "doubtful", "i": "injured", "s": "suspended", "u": "unavailable", "n": "unavailable"}.get(f.get("status_now") or "a", f.get("status_now"))
-            bits.append(f"{f['name']} (off at minute {f['minute']}, {now}{': ' + f['news'] if f.get('news') and f.get('status_now') not in (None, 'a') else ''})")
-        out.append({"kind": "availability", "text": f"{name} had players come off and be flagged by FPL: " + "; ".join(bits) + ".", "weight": None, "tone": "caution"})
+            now = {"a": "fine now", "d": "doubtful", "i": "injured", "s": "suspended", "u": "out", "n": "out"}.get(f.get("status_now") or "a", f.get("status_now"))
+            bits.append(f"{f['name']} (off {f['minute']}', {now}{': ' + f['news'] if f.get('news') and f.get('status_now') not in (None, 'a') else ''})")
+        out.append({"kind": "availability", "text": f"{name} injury worries: " + "; ".join(bits) + ".", "weight": None, "tone": "caution"})
     return out
 
 
@@ -138,7 +138,7 @@ def matchup_statements(home_name: str, away_name: str, h: dict, a: dict, league:
             verdict = rel["metrics"].get("dead_ball_xg_share", {}).get("verdict", "unclear")
             out.append({
                 "kind": "set_pieces",
-                "text": f"{atk_name} take {_pct(share_for)} of their xG from dead balls and {dfn_name} concede {_pct(share_against)} of theirs that way (league {_pct(lg)}). Corners, free kicks and throw-ins are the likeliest route; dead-ball share is {verdict} as a match-to-match signal.",
+                "text": f"{atk_name} get {_pct(share_for)} of their xG from set pieces and {dfn_name} concede {_pct(share_against)} that way (league {_pct(lg)}). Watch the corners.",
                 "weight": None, "tone": "neutral",
             })
     gap = (h["xg"] - h["xga"]) - (a["xg"] - a["xga"])
@@ -146,7 +146,7 @@ def matchup_statements(home_name: str, away_name: str, h: dict, a: dict, league:
         better, worse = (home_name, away_name) if gap > 0 else (away_name, home_name)
         out.append({
             "kind": "form",
-            "text": f"On chances over the last {min(h['matches'], a['matches'])} matches {better} are {abs(gap):.1f} xG a match better than {worse} (xG difference per match).",
+            "text": f"On xG over the last {min(h['matches'], a['matches'])}, {better} are {abs(gap):.1f} a game better than {worse}.",
             "weight": None, "tone": "neutral",
         })
     return out

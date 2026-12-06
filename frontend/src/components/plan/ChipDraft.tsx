@@ -60,12 +60,12 @@ function LadderNote({ rows }: { rows: LadderRow[] }) {
     <div className="mt-4 flex items-center gap-3 border-t-2 border-ink/15 pt-3">
       <span className="font-display text-[15px] font-black uppercase text-text">best GW{best.event} {signed(best.gain)}</span>
       <span className={`px-1.5 font-display text-[13px] font-black uppercase ${spread < 6 ? 'bg-broadcast-gold text-ink' : 'bg-spot text-ink'}`}>
-        {spread < 6 ? `flat · ${spread.toFixed(1)} spread` : `timing matters · ${spread.toFixed(1)}`}
+        {spread < 6 ? `any week works · ${spread.toFixed(1)}` : `timing matters · ${spread.toFixed(1)}`}
       </span>
-      <Info label="Reading the ladder">
+      <Info label="What this means">
         {spread < 6
-          ? `Every week is within ${spread.toFixed(1)} points of the others over six gameweeks: on today's fixtures the week matters less than playing it, so hold it for a blank, a double or an injury crisis.`
-          : `The weeks differ by ${spread.toFixed(1)} points: the timing matters.`}
+          ? `Every week is within ${spread.toFixed(1)} pts of the rest. Hold it for a blank, a double or an injury crisis.`
+          : `${spread.toFixed(1)} pts between the best and worst week, so pick your moment.`}
       </Info>
     </div>
   )
@@ -107,7 +107,7 @@ function DraftView({ d }: { d: Draft }) {
       </div>
       <div className="flex flex-col gap-4">
         <div className="border-2 border-ink bg-paper p-4 shadow-[4px_4px_0_var(--ink)]">
-          <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">the chip adds</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">the chip is worth</div>
           <div className={`tabular font-display text-5xl font-black ${gain >= 4 ? 'text-pitch-green' : gain >= 0 ? 'text-text' : 'text-alert-red'}`}>{signed(gain)}</div>
           <div className="text-[12px] text-text-muted">
             over {d.horizon} gameweek{d.horizon === 1 ? '' : 's'}: {d.total?.toFixed(1)} with it, {d.without?.toFixed(1)} without
@@ -124,11 +124,11 @@ function DraftView({ d }: { d: Draft }) {
                 <span className="ml-auto text-[11px] text-text-faint">{p.position}</span>
               </div>
             ))}
-            {!d.out?.length && <div className="text-[13px] text-text-muted">None: the draft keeps your squad.</div>}
+            {!d.out?.length && <div className="text-[13px] text-text-muted">No changes: your squad is already right.</div>}
           </div>
         </div>
         <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
-          <Info label="What a draft assumes">Today's prices and the plan's projections, evidence shrink and eye gate. A draft weeks ahead reads fixtures and current form; injuries and price moves before then change it.{d.proven === false ? ' Solver stopped at its time limit: best found, not proven best.' : ''}</Info>
+          <Info label="Bear in mind">Built on today’s prices and form. Injuries and price changes before then will change it.{d.proven === false ? ' Ran out of time, so it may not be the very best.' : ''}</Info>
           today's prices
         </div>
       </div>
@@ -175,14 +175,14 @@ export function ChipDraft() {
 
   return (
     <section className="px-10 py-8">
-      <div className="voice text-lg text-text-muted">the squad a chip in hand would build, and what it is worth</div>
+      <div className="voice text-lg text-text-muted">the team you’d build with each chip, and what it’s worth</div>
       <h2 className="font-display text-text">Chip drafts</h2>
 
       {ladder && ladder.ladder.length > 0 && (
         <div className="mt-5 border-2 border-ink bg-paper/70 p-5">
           <div className="mb-3 flex items-baseline justify-between">
-            <div className="font-display text-xl font-black uppercase text-text">The wildcard ladder</div>
-            <div className="text-[11.5px] text-text-faint">a draft for every week, {age(ladder.computed_at)} · click a week to see its squad</div>
+            <div className="font-display text-xl font-black uppercase text-text">Best week to wildcard</div>
+            <div className="text-[11.5px] text-text-faint">updated {age(ladder.computed_at)} · click a week to see the team</div>
           </div>
           <Ladder rows={ladder.ladder} chosen={chip === 'wildcard' ? event : null} pick={(e) => run('wildcard', e)} />
           <LadderNote rows={ladder.ladder} />

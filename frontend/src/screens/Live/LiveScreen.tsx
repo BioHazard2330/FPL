@@ -23,10 +23,10 @@ import { LiveRaces } from '@/components/live/LiveRaces'
 type LiveTab = 'eleven' | 'matches' | 'rank' | 'season'
 const LIVE_TAB_KEYS = ['eleven', 'matches', 'rank', 'season'] as const
 const LIVE_TABS: ScreenTab<LiveTab>[] = [
-  { key: 'eleven', label: 'Your eleven', note: 'points as they land', blurb: 'Your team on the pitch with live points, bonus and events, and every match of the gameweek beside it.' },
-  { key: 'matches', label: 'The matches', note: 'play by play', blurb: 'The live tracker, the score, momentum and shots for every match, yours first.' },
-  { key: 'rank', label: 'Your rank', note: 'who to cheer', blurb: 'Your edge on the top 10k, which goal helps you in each match left, and where the gameweek is likely to end.' },
-  { key: 'season', label: 'Season', note: 'rank line', blurb: 'Your overall rank and points through the season.' },
+  { key: 'eleven', label: 'Your XI', note: 'points as they land', blurb: 'Your team with live points, bonus and events, plus every match this gameweek.' },
+  { key: 'matches', label: 'Matches', note: 'play by play', blurb: 'Live tracker, score, momentum and shots for every match, yours first.' },
+  { key: 'rank', label: 'Your rank', note: 'who to cheer for', blurb: 'How you’re doing against the top 10k, who to cheer for in each game left, and where you’ll likely finish.' },
+  { key: 'season', label: 'Season', note: 'rank over time', blurb: 'Your overall rank and points this season.' },
 ]
 
 const RETURN_KIND: Record<LiveMatchEvent['kind'], { label: string; color: string }> = {
@@ -81,12 +81,10 @@ export function LiveScreen() {
   if (state.status === 'error') {
     return (
       <ScreenError
-        title="Live channel unreachable"
+        title="Can’t reach live data"
         description={
           <>
-            The browser could not read <code className="font-mono text-text">/live_snapshot.json</code>, the fast poll file
-            the live-match poller writes. Nothing here is being shown from cache &mdash; there is simply no current state to
-            show. The rest of the app reads a different channel and may still be fine.
+            Couldn’t load live scores. The rest of the app may still be fine.
           </>
         }
         message={state.error.message}
@@ -122,9 +120,9 @@ export function LiveScreen() {
     <div className="data-in pb-16">
       <Masthead right={
         <span className="flex items-center gap-4">
-          <Link to="/arena" className="rounded bg-spot px-2.5 py-0.5 font-display text-[13px] font-black uppercase tracking-[0.06em] text-ink shadow-[0_0_18px_-4px_var(--spot)] hover:brightness-110">Enter the arena</Link>
+          <Link to="/arena" className="rounded bg-spot px-2.5 py-0.5 font-display text-[13px] font-black uppercase tracking-[0.06em] text-ink shadow-[0_0_18px_-4px_var(--spot)] hover:brightness-110">3D arena</Link>
           <Link to="/tv" className="border-2 border-ink bg-ink px-2.5 py-0.5 font-display text-[13px] font-black uppercase tracking-[0.06em] text-paper hover:bg-spot hover:text-ink">TV mode</Link>
-          <button type="button" onClick={crowd.toggle} title="A synthesised crowd: a murmur, and a roar when one of your players scores or assists"
+          <button type="button" onClick={crowd.toggle} title="Crowd noise: a roar when your players score or assist"
             className={`border-2 border-ink px-2.5 py-0.5 font-display text-[13px] font-black uppercase tracking-[0.06em] ${crowd.on ? 'bg-spot text-ink' : 'bg-paper text-ink'}`}>
             {crowd.on ? 'Crowd on' : 'Crowd off'}
           </button>
@@ -134,7 +132,7 @@ export function LiveScreen() {
 
       {snapshotOld && !anyInPlay(pbpMatches) && (
         <div className="border-b border-divider bg-panel px-10 py-3">
-          <span className="text-[12px] font-bold text-broadcast-gold">This is an old snapshot</span>
+          <span className="text-[12px] font-bold text-broadcast-gold">These scores are out of date</span>
           <span className="ml-3 text-sm text-text-muted">
             Written {relativeTime(p.generated_at)}. Nothing polls outside the active window (a deadline's run-up and a gameweek's matches), so everything below is how things stood
             then. &ldquo;Sync now&rdquo; in the header brings it up to date.
@@ -152,8 +150,8 @@ export function LiveScreen() {
         <section className="grid gap-6 px-10 py-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div>
             <div className="mb-3 flex flex-wrap items-baseline gap-3">
-              <h2 className="font-display text-text">Your eleven, live</h2>
-              <span className="text-[13px] text-text-faint">points with the armband once he has minutes, xP before · red box: playing now · bonus provisional until the match settles</span>
+              <h2 className="font-display text-text">Your XI, live</h2>
+              <span className="text-[13px] text-text-faint">points include the armband · red box: playing now · bonus is provisional until FPL confirms it</span>
             </div>
             <LivePitch squad={squad} byPlayer={livePointsById} bonus={bonusDefcon} events={events} upcoming={p.upcoming ?? []} />
           </div>
@@ -185,11 +183,9 @@ export function LiveScreen() {
         </div>
       ) : (p.upcoming ?? []).length > 0 ? null : (
         <div className="border-b border-divider px-10 py-8">
-          <div className="font-display text-2xl font-bold text-text-faint">No match is live right now</div>
+          <div className="font-display text-2xl font-bold text-text-faint">No games on right now</div>
           <Note>
-            The match centre &mdash; scoreline, possession and xG contest, momentum band, shot map, and your own players'
-            in-match returns &mdash; fills in here from the fast poll channel the moment a fixture kicks off. Nothing is
-            simulated in between.
+            Scores, xG, momentum, shots and your players’ points appear here once a game kicks off.
           </Note>
         </div>
       )}
@@ -198,8 +194,8 @@ export function LiveScreen() {
 
       {(p.autosubs ?? []).length > 0 && (
         <section className="px-10 py-6">
-          <h2 className="font-display text-text">Auto-sub watch</h2>
-          <Note>Starters on 0 minutes and the bench player FPL brings on, in your bench order with a legal formation. Standby: his match is still to finish.</Note>
+          <h2 className="font-display text-text">Autosubs</h2>
+          <Note>Starters who didn’t play and who comes off your bench. Standby means his game hasn’t finished yet.</Note>
           <div className="mt-4 flex flex-wrap gap-4">
             {(p.autosubs ?? []).map((a) => (
               <div key={a.out} className={`flex items-center gap-3 border-2 border-ink px-4 py-2.5 shadow-[4px_4px_0_var(--ink)] ${a.status === 'made' ? 'bg-paper' : 'bg-raised'}`}>
@@ -221,8 +217,8 @@ export function LiveScreen() {
         <div className={`grid grid-cols-1 gap-px border-t border-divider bg-divider ${wireCols > 1 ? 'lg:grid-cols-2' : ''}`}>
           {events.length > 0 && (
             <div className="bg-void px-10 py-8">
-              <div className="mb-1 text-[13px] font-bold text-text-faint">Squad returns</div>
-              <Note>Running totals this gameweek, not a timed feed.</Note>
+              <div className="mb-1 text-[13px] font-bold text-text-faint">Returns</div>
+              <Note>Totals so far this gameweek.</Note>
               <div className="divide-y divide-divider">
                 {events.map((e, i) => {
                   const kind = RETURN_KIND[e.kind]
@@ -385,7 +381,7 @@ export function LiveScreen() {
         <div className={`grid grid-cols-1 gap-px border-t border-divider bg-divider ${chartCols > 1 ? 'lg:grid-cols-2' : ''}`}>
           {charts.rank.events.length > 1 && (
             <div className="bg-void px-10 py-8">
-              <div className="mb-3 text-[13px] font-bold text-text-faint">Overall rank trajectory</div>
+              <div className="mb-3 text-[13px] font-bold text-text-faint">Overall rank</div>
               <Chart
                 type="area"
                 height={260}
@@ -435,7 +431,7 @@ export function LiveScreen() {
           )}
           {charts.captain_contribution.events.length > 1 && (
             <div className={`bg-void px-10 py-8 ${chartCols > 1 ? 'lg:col-span-2' : ''}`}>
-              <div className="mb-3 text-[13px] font-bold text-text-faint">Captain contribution per GW</div>
+              <div className="mb-3 text-[13px] font-bold text-text-faint">Captain points per GW</div>
               <Chart
                 type="bar"
                 height={220}
@@ -491,7 +487,7 @@ function Scoreboard({ p, starting }: { p: LiveSnapshot; starting: LiveSquadPlaye
         </div>
         <div className="flex items-end justify-between gap-2 overflow-hidden border-b-2 border-paper/15 p-5 pb-0 md:border-b-0 md:border-r-2">
           <div className="min-w-0 pb-5">
-            <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">Armband</div>
+            <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">Captain</div>
             <div className="tabular font-display text-4xl font-black text-broadcast-gold">
               {capStarted && points?.captain_points != null ? points.captain_points : cap?.xp != null ? <>{(cap.xp * 2).toFixed(1)}<span className="ml-1 text-[13px] text-paper/60">xP</span></> : '-'}
             </div>
@@ -501,7 +497,7 @@ function Scoreboard({ p, starting }: { p: LiveSnapshot; starting: LiveSquadPlaye
           {cap && <div className="shrink-0"><PlayerPhoto code={cap.photo_code ?? null} teamCode={cap.team_code ?? null} className="h-24 w-20" /></div>}
         </div>
         <div className="p-5">
-          <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">Your eleven</div>
+          <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">Your XI</div>
           {points ? (
             <div className="mt-1 grid grid-cols-3 gap-1 text-center">
               {([['Done', points.played, 'bg-paper text-ink'], ['Playing', points.live, 'bg-alert-red text-paper'], ['To play', points.yet_to_play, 'border-2 border-paper/50']] as const).map(([l, n, c]) => (

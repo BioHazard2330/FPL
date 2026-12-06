@@ -1,3 +1,4 @@
+import { READ_WORD } from '@/components/football/FootballRead'
 import { Link } from 'react-router-dom'
 import { Masthead } from '@/components/shell/Masthead'
 import { Skel, ScreenError } from '@/components/shell/ScreenStates'
@@ -79,7 +80,7 @@ function Card({ s, n }: { s: Sticker; n: number }) {
           <HeroPhoto code={s.photo_code} teamCode={s.team_code} isGkp={s.position === 'GKP'} className="absolute bottom-0 left-1/2 h-[12.5rem] w-[12.5rem] -translate-x-1/2" />
           {s.verdict && (
             <div className={`absolute bottom-3 left-2 z-10 rotate-[-6deg] border-2 border-ink px-2 py-0.5 font-display text-[14px] font-black uppercase shadow-[2px_2px_0_var(--ink)] ${STAMP[s.verdict.label] ?? 'bg-paper text-ink'}`} title={s.verdict.text}>
-              {s.verdict.label}
+              {READ_WORD[s.verdict.label] ?? s.verdict.label}
             </div>
           )}
           {flagged && <div className="absolute bottom-3 right-2 z-10 bg-alert-red px-1.5 font-display text-[12px] font-black uppercase text-paper" title={s.news ?? ''}>flagged</div>}
@@ -136,15 +137,15 @@ export function AlbumScreen() {
     <div className="data-in pb-16">
       <Masthead right={state.status === 'ready' && state.data.event ? <span>GW{state.data.event} · fifteen stickers</span> : undefined} />
       {state.status === 'loading' && <div className="animate-pulse px-10 py-8"><Skel className="h-96 w-full" /></div>}
-      {state.status === 'error' && <ScreenError title="The album is unavailable" description="The squad could not be read." message={state.error.message} />}
+      {state.status === 'error' && <ScreenError title="Squad album unavailable" description="The squad could not be read." message={state.error.message} />}
       {state.status === 'ready' && state.data.status === 'ok' && (
         <>
           <section className="relative overflow-hidden !bg-ink px-10 py-8 text-paper">
             <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(rgba(246,240,226,0.4)_1px,transparent_1.5px)] [background-size:7px_7px]" />
             <div className="relative flex flex-wrap items-end justify-between gap-6">
               <div>
-                <div className="voice text-xl text-paper/70">the official sticker album of one squad · 2026/27</div>
-                <div className="font-display text-[5.5rem] font-black uppercase leading-[0.85] [text-shadow:5px_5px_0_var(--spot)]">The squad album</div>
+                <div className="voice text-xl text-paper/70">2026/27</div>
+                <div className="font-display text-[5.5rem] font-black uppercase leading-[0.85] [text-shadow:5px_5px_0_var(--spot)]">Squad album</div>
               </div>
               <div className="max-w-md text-[13.5px] leading-relaxed text-paper/80">
                 Every sticker is a judgement: the stamp is the football read's verdict on him, the ribbon is what the plan intends,

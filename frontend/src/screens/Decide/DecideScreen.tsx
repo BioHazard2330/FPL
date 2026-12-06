@@ -132,7 +132,7 @@ function OptionCard({ o, chosen, event, onDone }: { o: Option; chosen: boolean; 
     <div className={`flex min-w-0 flex-col justify-between gap-3 border-2 border-ink p-3 ${chosen ? 'bg-paper shadow-[4px_4px_0_var(--spot)]' : 'bg-paper/60'}`}>
       <div>
         <div className="flex items-start justify-between gap-2">
-          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">{o.source === 'plan' ? `the plan · ${o.pairs.length} moves` : o.source === 'pundit' ? `the pundit · ${o.pairs.length} moves` : o.source === 'roll' ? 'do nothing' : 'your idea'}</span>
+          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">{o.source === 'plan' ? `optimiser · ${o.pairs.length} moves` : o.source === 'pundit' ? `our call · ${o.pairs.length} moves` : o.source === 'roll' ? 'roll' : 'your idea'}</span>
           <span className={`tabular font-display text-2xl font-black leading-none ${o.gain >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>{signed(o.gain)}</span>
         </div>
         {faces.length === 0 && <div className="mt-2 font-display text-lg font-black uppercase text-text">Roll</div>}
@@ -210,11 +210,11 @@ function TransferSection({ d, ideas, setIdeas, onDone, locked }: { d: DecidePayl
   return (
     <Verdict
       title="Transfers" tier={t.tier} chance={t.chance} left={call.lock.label} right={runner?.lock.label ?? ''}
-      tip={`Each option keeps the same fifteen for ${t.horizon} gameweeks, best eleven each week, hits charged. The percentage is the chance it outscores the runner-up over those weeks, from a measured ${d.sd} points of noise a player a week; the one-week version held up on GW8-9, the ${t.horizon}-week version assumes weeks are independent. Dots show if the new player makes your eleven each week.`}
+      tip={`Over the next ${t.horizon} GWs, best XI each week, hits counted. The percentage is how often it beats the next best option. Dots show whether the new player makes your XI each week.`}
     >
       <IdeaBar ideas={ideas} setIdeas={setIdeas} />
       {t.refused.map((r) => <div key={r.players.join()} className="mt-2 text-[13px] font-semibold text-alert-red">{r.players.join(' + ')}: {r.problem}</div>)}
-      {t.tie_break && <div className="mt-2 text-[13px] font-bold text-text">Too close on points. This one sits on your bench less.</div>}
+      {t.tie_break && <div className="mt-2 text-[13px] font-bold text-text">Too close to call on points. This one spends less time on your bench.</div>}
       <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <OptionCard o={call} chosen event={d.event} onDone={onDone} />
         {others.map((o) => <OptionCard key={o.key} o={o} chosen={false} event={d.event} onDone={onDone} />)}
@@ -263,7 +263,7 @@ export function DecideScreen() {
   const refresh = () => setTick((n) => n + 1)
 
   if (state.status === 'loading') return <div className="space-y-4 p-6"><Skel className="h-48 w-full" /><Skel className="h-48 w-full" /></div>
-  if (state.status === 'error') return <ScreenError title="The Decider is unavailable" description="This week's questions could not be scored." message={state.error.message} />
+  if (state.status === 'error') return <ScreenError title="Decide isn’t available" description="This week's questions could not be scored." message={state.error.message} />
   const d = state.data
   if (d.status !== 'ok') return <div className="p-6 text-[15px] font-semibold text-text">{d.reason ?? 'No synced squad yet.'}</div>
   const calls = d.locks.calls
@@ -274,7 +274,7 @@ export function DecideScreen() {
 
   return (
     <div className="space-y-6 pb-10">
-      <Masthead right={<span>nothing is sent to FPL</span>} />
+      <Masthead right={<span>nothing goes to FPL</span>} />
       <div className="bare flex flex-wrap items-end justify-between gap-4 px-1">
         <div>
           <div className="font-display text-5xl font-black uppercase leading-none text-text">GW{d.event}: {held} of {total} settled</div>
@@ -285,7 +285,7 @@ export function DecideScreen() {
         {rec.won + rec.lost > 0 && (
           <div className="text-right">
             <div className="tabular font-display text-3xl font-black text-text">{rec.won}–{rec.lost}</div>
-            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">your locks vs the runner-up · {signed(rec.edge)} pts</div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">your locked calls vs the alternative · {signed(rec.edge)} pts</div>
           </div>
         )}
       </div>
@@ -293,12 +293,12 @@ export function DecideScreen() {
       <div className="bare"><TransferSection d={d} ideas={ideas} setIdeas={setIdeas} onDone={refresh} locked={of('transfer')} /></div>
       <div className="bare grid gap-6 lg:grid-cols-2">
         {d.cards.armband && (
-          <PersonSection title="Armband" kind="armband" card={d.cards.armband} d={d} onDone={refresh} locked={of('armband')} doubled
-            tip={`Points shown are doubled. The percentage is the chance your pick outscores the next option this gameweek, from ${d.sd} points of noise a player.`} />
+          <PersonSection title="Captain" kind="armband" card={d.cards.armband} d={d} onDone={refresh} locked={of('armband')} doubled
+            tip={`Points shown with the armband. The percentage is how often your pick beats the next best this gameweek.`} />
         )}
         {d.cards.eleven && (
-          <PersonSection title="Last place in the eleven" kind="eleven" card={d.cards.eleven} d={d} onDone={refresh} locked={of('eleven')}
-            tip="Your lowest starter against your best substitute who could legally replace him, this gameweek." />
+          <PersonSection title="Last spot in the XI" kind="eleven" card={d.cards.eleven} d={d} onDone={refresh} locked={of('eleven')}
+            tip="Your weakest starter against the best bench option who could replace him." />
         )}
       </div>
     </div>

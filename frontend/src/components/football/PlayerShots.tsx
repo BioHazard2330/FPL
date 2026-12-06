@@ -88,7 +88,7 @@ export function PlayerShots({ playerId, name, teamShort, shots, mine }: {
           <span className="text-[13px] text-text-faint">
             {league.status === 'loading' ? 'loading the league’s shots…' : leagueLoaded ? `${league.data.totals.shots.toLocaleString()} league shots as a density field` : 'league shots unavailable'}
           </span>
-          <Link to="/atlas" className="ml-auto text-[12px] font-bold text-broadcast-blue hover:underline">Open on the Atlas</Link>
+          <Link to="/atlas" className="ml-auto text-[12px] font-bold text-broadcast-blue hover:underline">Full shot map</Link>
         </div>
         <div className="h-[520px]">
           <ShotAtlas shots={field} visible={allVisible} heroId={playerId} showHeat={leagueLoaded && showLeague} onHover={setHover} />
@@ -131,7 +131,7 @@ export function PlayerShots({ playerId, name, teamShort, shots, mine }: {
           </div>
         )}
         <div className="border-t border-divider pt-4">
-          <div className="text-[12px] font-bold text-text-faint">By situation</div>
+          <div className="text-[12px] font-bold text-text-faint">How the chances came</div>
           {bySituation.map(([k, v]) => (
             <div key={k} className="grid grid-cols-[1fr_auto_auto_auto] items-baseline gap-3 border-b border-divider py-1.5 text-xs">
               <span className="text-text">{SITUATION_LABEL[k] ?? k}</span>
@@ -142,7 +142,7 @@ export function PlayerShots({ playerId, name, teamShort, shots, mine }: {
           ))}
         </div>
         <div className="border-t border-divider pt-4">
-          <div className="text-[12px] font-bold text-text-faint">By match</div>
+          <div className="text-[12px] font-bold text-text-faint">Game by game</div>
           {byMatch.map(([k, v]) => (
             <Link key={k} to={`/match/${v.match_id ?? ''}`} className="grid grid-cols-[1fr_auto_auto_auto] items-baseline gap-3 border-b border-divider py-1.5 text-xs hover:bg-raised/60">
               <span className="text-text">{v.home ? 'v' : 'at'} {v.opp} <span className="text-text-faint">{v.score ?? ''}</span></span>

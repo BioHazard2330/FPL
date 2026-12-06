@@ -35,7 +35,7 @@ const DIMS: Dim[] = [
     x: { label: 'share of xG created on the break', get: (s) => s.fast_for, pct: true, decimals: 0 },
     y: { label: 'share of xG conceded on the break', get: (s) => s.fast_against, pct: true, decimals: 0 },
     corners: ['END-TO-END', 'EXPOSED ON THE BREAK', 'DANGEROUS ON THE BREAK', 'CONTROLLED BOTH WAYS'],
-    note: 'Shots FotMob labels as fast breaks, as a share of the chances a club creates and concedes.',
+    note: 'Share of chances made and given up on the break.',
   },
   {
     key: 'volume',
@@ -43,7 +43,7 @@ const DIMS: Dim[] = [
     x: { label: 'shots per match', get: (s) => s.shots_per_match, decimals: 1 },
     y: { label: 'xG per shot', get: (s) => s.xg_per_shot, decimals: 3 },
     corners: ['MANY SHOTS, GOOD SHOTS', 'FEW SHOTS, GOOD SHOTS', 'MANY SHOTS, POOR SHOTS', 'FEW SHOTS, POOR SHOTS'],
-    note: 'How many shots a club takes against what each one is worth. Which of these carries from match to match is on the Football screen.',
+    note: 'How many shots they take against how good each one is.',
   },
   {
     key: 'box',
@@ -51,7 +51,7 @@ const DIMS: Dim[] = [
     x: { label: 'share of xG from inside the box', get: (s) => s.box_share, pct: true, decimals: 0 },
     y: { label: 'share of shots from outside the box', get: (s) => s.outside_shot_share, pct: true, decimals: 0 },
     corners: ['DISTANCE SHOOTERS WITH BOX CHANCES', 'SHOOT FROM RANGE', 'WORK THE BOX', 'PATIENT, BOX-ONLY'],
-    note: 'Penalty box x >= 88.5 m and 13.84 <= y <= 54.16, FotMob coordinates.',
+    note: 'Inside the box against from distance.',
   },
 ]
 

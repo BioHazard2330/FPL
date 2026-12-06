@@ -14,12 +14,12 @@ export function DecisionHorizon({ checkpoint }: { checkpoint: CheckpointBlock })
   return (
     <section className="border-t border-divider bg-void px-10 py-10">
       <div className="mb-6 flex items-baseline gap-4">
-        <span className="text-[13px] font-bold text-text-faint">Decision horizon</span>
+        <span className="text-[13px] font-bold text-text-faint">Gain over the run</span>
         <span className="tabular font-display text-4xl font-bold text-pitch-green">
           {lastEdge >= 0 ? '+' : ''}
           {lastEdge.toFixed(1)}pts
         </span>
-        <span className="text-xs text-text-faint">at the {lastHorizon}-GW horizon</span>
+        <span className="text-xs text-text-faint">over {lastHorizon} GWs</span>
       </div>
 
       <div className="relative flex items-end gap-0">

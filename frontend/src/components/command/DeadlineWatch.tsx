@@ -23,7 +23,7 @@ export function DeadlineWatch() {
         <div>
           <h2 className="font-display text-text">Deadline watch · GW{d.event}</h2>
           <p className="voice mt-1 text-[15px] text-text-muted">
-            {d.hours_left}h to the deadline. {flagged.length === 0 ? 'Everyone who decides the week is clear.' : `${d.red} red, ${d.amber} amber among the players who decide the week.`}
+            {d.hours_left}h to the deadline. {flagged.length === 0 ? 'No worries on your key players.' : `${d.red} red, ${d.amber} amber on your key players.`}
           </p>
         </div>
         <div className="flex border-2 border-ink font-display text-xl font-black tabular">

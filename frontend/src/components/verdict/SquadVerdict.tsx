@@ -14,10 +14,10 @@ export function SquadVerdict() {
   return (
     <section className="bare">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-text">Your squad, judged</h2>
+        <h2 className="font-display text-text">Your squad, rated</h2>
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold uppercase text-text-muted">
           {lensKeys.map((k, i) => <span key={k}>{i + 1} {LENS_NAME[k]}</span>)}
-          <Link to="/verdict" className="border-2 border-ink bg-ink px-2 py-0.5 text-paper hover:bg-spot hover:text-ink">Full verdict board →</Link>
+          <Link to="/verdict" className="border-2 border-ink bg-ink px-2 py-0.5 text-paper hover:bg-spot hover:text-ink">All player ratings →</Link>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 md:grid-cols-5 xl:grid-cols-[repeat(15,minmax(0,1fr))]">

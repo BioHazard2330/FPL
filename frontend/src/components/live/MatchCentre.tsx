@@ -46,7 +46,7 @@ function ShotMap({ shots, homeTeamId }: { shots: LiveShot[]; homeTeamId: number 
         <span className="text-[12px] font-bold text-text-faint">Shot map</span>
         <span className="text-[12px] text-text-faint">{drawable.length} shots · radius = xG</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Shot map, ${drawable.length} real shots`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Shot map, ${drawable.length} shots`}>
         <rect x="0.4" y="0.4" width={W - 0.8} height={H - 0.8} fill="none" stroke="var(--divider)" strokeWidth="0.5" />
         <line x1={W / 2} y1="0.4" x2={W / 2} y2={H - 0.4} stroke="var(--divider)" strokeWidth="0.5" />
         <circle cx={W / 2} cy={H / 2} r="8" fill="none" stroke="var(--divider)" strokeWidth="0.5" />
@@ -180,7 +180,7 @@ export function MatchCard({ m }: { m: LiveMatch }) {
 
       <details open={m.is_squad_match} className="group border-t border-divider">
         <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-3 text-[13px] font-medium text-text-muted hover:text-text [&::-webkit-details-marker]:hidden">
-          <span>Match detail: win probability, stats, momentum, shots</span>
+          <span>Match stats, momentum and shots</span>
           <span aria-hidden className="transition-transform group-open:rotate-90">&#9656;</span>
         </summary>
 
@@ -188,7 +188,7 @@ export function MatchCard({ m }: { m: LiveMatch }) {
         <div className="border-t border-divider px-6 py-3" title={m.win_probability.basis}>
           <div className="mb-1.5 flex items-baseline justify-between text-[13px] text-text-faint">
             <span>Win probability</span>
-            <span>from the pre-match model; it does not move with the play</span>
+            <span>pre-match odds</span>
           </div>
           <div className="flex h-3 w-full overflow-hidden rounded-sm">
             <div className="bg-pitch-green" style={{ width: `${m.win_probability.home_win_pct}%` }} />

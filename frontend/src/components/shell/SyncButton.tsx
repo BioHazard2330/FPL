@@ -97,14 +97,14 @@ export function SyncButton() {
   if (phase === 'running') {
     const secs = startedAt ? Math.floor((Date.now() - startedAt) / 1000) : 0
     return (
-      <span className="text-[13px] text-broadcast-gold" title="Syncing FPL, news, lineups and odds, then rebuilding your plan">
+      <span className="text-[13px] text-broadcast-gold" title="Updating FPL data, news, line-ups and odds, then your plan">
         Syncing {secs}s
       </span>
     )
   }
   if (phase === 'failed') {
     return (
-      <button type="button" onClick={start} className="text-alert-red hover:text-text" title="The sync did not finish. Click to try again.">
+      <button type="button" onClick={start} className="text-alert-red hover:text-text" title="Sync didn’t finish. Click to try again.">
         Sync failed &middot; retry
       </button>
     )
@@ -115,7 +115,7 @@ export function SyncButton() {
       onClick={start}
       disabled={phase === 'starting'}
       className="shrink-0 rounded-md bg-spot px-3.5 py-1.5 font-display text-[15px] font-black uppercase text-ink shadow-[0_6px_18px_-6px_var(--spot)] transition hover:-translate-y-px hover:brightness-110"
-      title="Run the full sync now: FPL data, news, lineups, odds, then rebuild the plan"
+      title="Update everything now: FPL data, news, line-ups, odds and your plan"
     >
       Sync now
     </button>

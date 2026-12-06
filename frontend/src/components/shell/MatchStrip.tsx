@@ -49,7 +49,7 @@ export function MatchStrip() {
             {crestUrl(f.away.code) && <img src={crestUrl(f.away.code)!} alt="" className="size-4" />}
             {isLive && <span className="pbp-live font-display text-[11px] font-black text-alert-red">{f.status === 'HALFTIME' ? 'HT' : f.minute != null ? minuteLabel(f.minute) : 'LIVE'}</span>}
             {done && <span className="text-[10px] font-bold text-paper/40">FT</span>}
-            {n > 0 && <span className="rounded-full bg-broadcast-gold px-1.5 font-display text-[10.5px] font-black text-ink" title={`${n} of your eleven`}>{n}</span>}
+            {n > 0 && <span className="rounded-full bg-broadcast-gold px-1.5 font-display text-[10.5px] font-black text-ink" title={`${n} of your XI`}>{n}</span>}
           </>
         )
         const cls = `flex shrink-0 items-center gap-1.5 border-r border-white/8 px-3 transition-colors hover:bg-white/5 ${isLive ? 'bg-alert-red/10' : ''} ${n > 0 ? 'shadow-[inset_0_-2px_0_var(--broadcast-gold)]' : ''}`

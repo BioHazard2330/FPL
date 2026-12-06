@@ -60,7 +60,7 @@ export function ModelVsReality({ block }: { block: CalibrationBlock }) {
     <div className="grid grid-cols-[1fr_260px] gap-8">
       <div className="relative">
         <svg viewBox={`0 0 ${VW} ${VH}`} className="h-auto w-full" role="img"
-             aria-label="Predicted points against actual points, one dot per player-gameweek"
+             aria-label="Predicted against actual points"
              onMouseLeave={() => setHover(null)}>
           <polygon points={band} fill="var(--broadcast-gold)" fillOpacity={0.10} />
           <line x1={sx(0)} y1={sy(0)} x2={sx(max)} y2={sy(max)} stroke="var(--text)" strokeOpacity={0.35} strokeWidth={1} strokeDasharray="4 4" />
@@ -75,7 +75,7 @@ export function ModelVsReality({ block }: { block: CalibrationBlock }) {
           ))}
           <line x1={sx(0)} y1={sy(0)} x2={sx(max)} y2={sy(0)} stroke="var(--divider)" />
           <line x1={sx(0)} y1={sy(0)} x2={sx(0)} y2={sy(max)} stroke="var(--divider)" />
-          <text x={sx(max / 2)} y={VH - 4} textAnchor="middle" fontSize={9} fill="var(--text-faint)" letterSpacing="1.5">PREDICTED BEFORE THE DEADLINE</text>
+          <text x={sx(max / 2)} y={VH - 4} textAnchor="middle" fontSize={9} fill="var(--text-faint)" letterSpacing="1.5">PREDICTED</text>
           <text x={10} y={sy(max / 2)} textAnchor="middle" fontSize={9} fill="var(--text-faint)" letterSpacing="1.5" transform={`rotate(-90 10 ${sy(max / 2)})`}>ACTUAL POINTS</text>
 
           {hover && hover.floor !== null && hover.ceiling !== null && (
@@ -104,7 +104,7 @@ export function ModelVsReality({ block }: { block: CalibrationBlock }) {
 
       <div className="space-y-5">
         <div>
-          <div className="text-[12px] font-bold text-text-faint">Measured error</div>
+          <div className="text-[12px] font-bold text-text-faint">Average miss</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="tabular font-display text-3xl font-bold text-text">{block.mae.toFixed(2)}</span>
             <span className="text-[12px] text-text-faint">pts off, on average</span>
@@ -131,7 +131,7 @@ export function ModelVsReality({ block }: { block: CalibrationBlock }) {
 
         {block.band_coverage_pct !== null && (
           <div>
-            <div className="text-[12px] font-bold text-text-faint">Its own range held</div>
+            <div className="text-[12px] font-bold text-text-faint">Within the predicted range</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="tabular font-display text-3xl font-bold text-text">{block.band_coverage_pct}%</span>
               <span className="text-[12px] text-text-faint">of the time</span>
@@ -144,7 +144,7 @@ export function ModelVsReality({ block }: { block: CalibrationBlock }) {
 
         {tiers.length > 0 && (
           <div>
-            <div className="text-[12px] font-bold text-text-faint">By predicted tier</div>
+            <div className="text-[12px] font-bold text-text-faint">By prediction</div>
             <div className="mt-2 space-y-1">
               {tiers.map((t) => (
                 <div key={t.k} className="grid grid-cols-[2.2rem_1fr_1fr_2.4rem] items-baseline gap-2 text-xs">
@@ -181,7 +181,7 @@ export function ModelVsReality({ block }: { block: CalibrationBlock }) {
         <div className="text-[12px] leading-relaxed text-text-faint">
           <span className="mr-1 inline-block size-2 rounded-full bg-pitch-green align-middle" />scored more than predicted
           <span className="ml-3 mr-1 inline-block size-2 rounded-full bg-alert-red align-middle" />scored less
-          <span className="ml-3 mr-1 inline-block h-2 w-3 bg-broadcast-gold/30 align-middle" />±1 sd of measured error
+          <span className="ml-3 mr-1 inline-block h-2 w-3 bg-broadcast-gold/30 align-middle" />usual miss
         </div>
       </div>
     </div>

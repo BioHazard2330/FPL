@@ -22,7 +22,7 @@ export function PlanChanges({ changes }: { changes: Changes | null | undefined; 
   if (!changes) return null
   const moved = changes.dropped.length + changes.added.length > 0 || changes.captain
   const why = [
-    changes.model_changed ? 'the model was revised' : null,
+    changes.model_changed ? 'our numbers were updated' : null,
     changes.matches_finished ? `${changes.matches_finished} result${changes.matches_finished === 1 ? '' : 's'} came in` : null,
   ].filter(Boolean)
   return (

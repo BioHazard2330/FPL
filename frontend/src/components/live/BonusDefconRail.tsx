@@ -58,7 +58,7 @@ export function BonusDefconRail({ rows }: { rows: BonusDefconRow[] }) {
                   </span>
                 </span>
               ) : (
-                <span className="ml-auto shrink-0 text-[12px] text-text-faint">no defcon rule</span>
+                <span className="ml-auto shrink-0 text-[12px] text-text-faint">no defcon for keepers</span>
               )}
             </div>
           )

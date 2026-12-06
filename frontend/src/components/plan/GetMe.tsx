@@ -32,12 +32,12 @@ function RouteCard({ r, best, target, horizon }: { r: Route; best: boolean; targ
   const cost = r.cost_of_insisting ?? 0
   return (
     <div className={`relative border-2 border-ink p-5 ${best ? 'bg-paper shadow-[6px_6px_0_var(--spot)]' : 'bg-paper/70 shadow-[4px_4px_0_var(--ink)]'}`}>
-      {best && <div className="absolute -top-3 right-4 bg-spot px-2 py-0.5 font-display text-[12px] font-black uppercase text-ink">best route</div>}
+      {best && <div className="absolute -top-3 right-4 bg-spot px-2 py-0.5 font-display text-[12px] font-black uppercase text-ink">best way</div>}
       <div className="flex items-baseline justify-between">
         <div className="font-display text-xl font-black uppercase text-text">{r.moves} move{r.moves === 1 ? '' : 's'}</div>
         <div className="tabular font-display text-3xl font-black text-text">{r.total?.toFixed(1)}</div>
       </div>
-      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">points over {horizon} gameweeks{r.hits ? ` · ${r.hits} in hits` : ''}</div>
+      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">pts over {horizon} GWs{r.hits ? ` · ${r.hits} in hits` : ''}</div>
       <div className="mt-3 space-y-2">
         {r.pairs!.map((p) => (
           <div key={p.into.player_id} className="grid grid-cols-[2rem_minmax(0,1fr)_1rem_2rem_minmax(0,1fr)] items-center gap-2">
@@ -51,17 +51,17 @@ function RouteCard({ r, best, target, horizon }: { r: Route; best: boolean; targ
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2 border-t-2 border-ink/15 pt-3 text-[12px]">
         <div>
-          <div className="text-text-faint">cost of insisting</div>
+          <div className="text-text-faint">cost of forcing it</div>
           <div className={`tabular font-display text-xl font-black ${cost <= 0.5 ? 'text-pitch-green' : cost <= 2 ? 'text-broadcast-gold' : 'text-alert-red'}`}>
             {cost <= 0.05 ? 'free' : `−${cost.toFixed(1)}`}
           </div>
         </div>
         <div>
-          <div className="text-text-faint">against the plan</div>
+          <div className="text-text-faint">vs current plan</div>
           <div className={`tabular font-display text-xl font-black ${(r.vs_plan ?? 0) >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>{r.vs_plan !== null && r.vs_plan !== undefined ? signed(r.vs_plan) : '—'}</div>
         </div>
       </div>
-      {r.proven === false && <div className="mt-2 text-[11px] text-text-faint">Solver stopped at its time limit: best found, not proven best.</div>}
+      {r.proven === false && <div className="mt-2 text-[11px] text-text-faint">Ran out of time, so this may not be the very best.</div>}
     </div>
   )
 }
@@ -96,7 +96,7 @@ export function GetMe() {
     <section ref={anchor} className="scroll-mt-4 px-10 py-8">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <div className="voice text-lg text-text-muted">name the player; the solver finds the money</div>
+          <div className="voice text-lg text-text-muted">pick a player, we’ll find the money</div>
           <h2 className="font-display text-text">Get me…</h2>
         </div>
         <div className="relative w-[22rem]">
@@ -123,7 +123,7 @@ export function GetMe() {
       {busy && (
         <div className="mt-6 flex items-center gap-4 border-2 border-ink bg-ink px-5 py-4 text-paper">
           <div className="size-5 animate-spin rounded-full border-[3px] border-paper/30 border-t-spot" />
-          <div className="font-display text-lg font-black uppercase">Solving six plans</div>
+          <div className="font-display text-lg font-black uppercase">Working it out</div>
           <div className="tabular text-[13px] text-paper/60">{elapsed}s · about a minute: one, two and three moves, each with and without him</div>
         </div>
       )}

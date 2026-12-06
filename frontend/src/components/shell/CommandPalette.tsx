@@ -13,18 +13,18 @@ interface Item {
 }
 
 const HINTS: Record<string, string> = {
-  '/': 'The call this week', '/my-team': 'Squad and pitch', '/decide': 'One call on each question, then lock it', '/supercomputer': 'The rest of the season played 20,000 times', '/verdict': 'Every player on the model, his returns, value, track record, fixtures and whether he is nailed', '/dugout': 'Every manager and club: style, game state, changes, whose minutes are safe', '/plan': 'Transfers over the horizon', '/war-room': 'Drag in a transfer, priced at once',
-  '/album': 'The fifteen as stickers', '/programme': 'This gameweek as a matchday programme cover', '/eye': 'Your read of each player', '/live': 'Matches in play, auto-subs, departures',
-  '/matchweek': 'Every match of the week', '/map': 'The gameweek on a map: grounds, journeys, weather', '/table': 'How each side plays', '/previews': 'Next gameweek, match by match',
+  '/': 'This week’s call', '/my-team': 'Squad and pitch', '/decide': 'Make the call, lock it in', '/supercomputer': 'Rest of the season, simulated', '/verdict': 'Every player rated', '/dugout': 'Managers, systems and who’s nailed', '/plan': 'Transfer plan', '/war-room': 'Try a transfer',
+  '/album': 'Your squad as stickers', '/programme': 'The gameweek on one page', '/eye': 'Your notes on players', '/live': 'Live points, autosubs, kickoffs',
+  '/matchweek': 'League table and results', '/map': 'Grounds, away trips, weather', '/table': 'Points vs xG', '/previews': 'Next gameweek, game by game',
   '/football': 'Your clubs', '/atlas': 'Every shot of the season', '/scout': 'Player market', '/compare': 'Two players side by side',
-  '/explorer': 'Filter every player', '/desk': 'News, video, community', '/review': 'Last gameweek read back',
-  '/versus': 'Your season against the managers ranked around 10,000', '/story': 'Your season as a scroll-driven film', '/leagues': 'Rivals and odds', '/field': 'This week against everyone',
-  '/audit': 'Luck and deserved points', '/receipts': 'How the model has done', '/advanced': 'System health',
+  '/explorer': 'Filter every player', '/desk': 'News, videos, Reddit', '/review': 'Last gameweek',
+  '/versus': 'Your season vs the top 10k', '/story': 'Your season story', '/leagues': 'Mini-leagues', '/field': 'This week vs the top 10k',
+  '/audit': 'Luck check', '/receipts': 'Our track record', '/advanced': 'System health',
 }
 const ITEMS: Item[] = [
   ...DESTINATIONS.map((d) => ({ label: d.label, hint: HINTS[d.to] ?? '', to: d.to })),
   { label: 'Matchday TV', hint: 'Full-screen broadcast for a second screen', to: '/tv' },
-  { label: 'Screen wipes on / off', hint: 'The broadcast wipe between screens', to: '#stinger' },
+  { label: 'Screen transitions on / off', hint: 'The wipe between screens', to: '#stinger' },
 ]
 
 const MAX_PLAYERS = 6
@@ -129,7 +129,7 @@ export function CommandPalette() {
               go(filtered[active], e.shiftKey)
             }
           }}
-          placeholder="Jump to a screen or a player..."
+          placeholder="Find a screen or player..."
           className="w-full border-b border-divider bg-transparent px-4 py-3 text-text placeholder:text-text-faint focus:outline-none"
         />
         <div className="max-h-96 overflow-y-auto">
@@ -147,7 +147,7 @@ export function CommandPalette() {
           {filtered.length === 0 && <div className="px-4 py-3 text-sm text-text-faint">No match.</div>}
         </div>
         {filtered.some((i) => i.player) && (
-          <div className="border-t border-divider px-4 py-1.5 text-[12px] text-text-faint">Enter opens the file · Shift+Enter compares</div>
+          <div className="border-t border-divider px-4 py-1.5 text-[12px] text-text-faint">Enter opens · Shift+Enter compares</div>
         )}
       </div>
     </div>

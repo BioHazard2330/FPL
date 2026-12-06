@@ -51,7 +51,7 @@ export function NextKickoff({ compact = false }: { compact?: boolean }) {
             )
           })}
           <div className="ml-2 text-right">
-            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-paper/45">projected from these</div>
+            <div className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-paper/45">xP from these</div>
             <div className="tabular font-display text-[2.6rem] font-black leading-none">{xp.toFixed(1)}<span className="text-[14px] text-paper/50"> pts</span></div>
           </div>
         </div>

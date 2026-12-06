@@ -15,7 +15,7 @@ export function LinedUp({ plan }: { plan: WeekPlanPayload }) {
     <div className="bare flex flex-wrap items-center gap-x-5 gap-y-2 border-2 border-ink bg-paper px-5 py-3 shadow-[4px_4px_0_var(--ink)]">
       <span className="flex items-center gap-2 font-display text-[14px] font-black uppercase tracking-[0.08em] text-text">
         Lined up
-        <Info label="Lined up">Moves the plan expects to make in later weeks. It re-solves the whole road every week, so injuries, prices and news can change them.</Info>
+        <Info label="Lined up">Transfers pencilled in for later weeks. Injuries, prices and news can change them.</Info>
       </span>
       {weeks.flatMap((w) => w.moves.map((m) => {
         const short = m.why_later?.short_now_tenths ?? 0

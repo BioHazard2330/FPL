@@ -49,7 +49,7 @@ def test_results_far_ahead_of_the_chances_are_labelled_with_the_persistence_find
     r = {"matches": 5, "xg": 1.4, "xga": 1.1, "points": 13.0, "xpts": 8.0, "flagged": []}
     rel = {"metrics": {"goals_minus_xg": {"r": 0.03, "verdict": "none"}}}
     texts = [s["text"] for s in side_statements("MCI", r, {"xg": 1.5}, rel)]
-    assert any("13 points from 8.0 deserved" in t and "has not carried" in t for t in texts)
+    assert any("13 points" in t and "8.0" in t and "cool off" in t for t in texts)
     quiet = side_statements("MCI", {**r, "points": 8.5}, {"xg": 1.5}, rel)
     assert not any(s["kind"] == "luck" for s in quiet)
 
@@ -60,7 +60,7 @@ def test_two_dead_ball_sides_meeting_produce_one_set_piece_line_each_way_only_wh
     rel = {"metrics": {"dead_ball_xg_share": {"verdict": "unclear"}}}
     out = matchup_statements("LEE", "MUN", h, a, {"dead_ball_share": 0.24}, rel)
     assert [s["kind"] for s in out].count("set_pieces") == 1
-    assert "LEE take 55%" in out[0]["text"] and "MUN concede 50%" in out[0]["text"]
+    assert "LEE get 55%" in out[0]["text"] and "MUN concede 50%" in out[0]["text"]
 
 
 def test_a_thin_sample_is_flagged_not_hidden(db_conn):

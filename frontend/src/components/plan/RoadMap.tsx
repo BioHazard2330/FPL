@@ -28,12 +28,12 @@ function MoveCard({ m, event, plan, rise }: { m: Move; event: number; plan: Week
         <div className="truncate font-display text-[15px] font-black uppercase leading-tight text-text">{m.into}</div>
         {m.hit && <div className="text-[11px] font-bold uppercase text-alert-red">−4 hit</div>}
         {rise !== null && rise !== undefined && rise >= 0.1 && (
-          <div className={`mt-0.5 inline-block px-1 text-[10.5px] font-bold uppercase ${rise >= 0.25 ? 'bg-broadcast-gold text-ink' : 'text-broadcast-gold'}`} title="Fitted chance he rises £0.1m at the next overnight price update">
+          <div className={`mt-0.5 inline-block px-1 text-[10.5px] font-bold uppercase ${rise >= 0.25 ? 'bg-broadcast-gold text-ink' : 'text-broadcast-gold'}`} title="Chance he rises £0.1m tonight">
             rise tonight {Math.round(rise * 100)}%
           </div>
         )}
         {m.why_later && (
-          <div className="mt-1" title="Points this move adds in that gameweek alone, made now against made in its own week; and whether it can be paid for now at strict sale prices">
+          <div className="mt-1" title="Points it adds that week, and whether you can afford it now">
             <div className="grid grid-cols-2 gap-px border-2 border-ink bg-ink text-center">
               {([[`GW${plan.event}`, m.why_later.gain_this_week, false], [`GW${event}`, m.why_later.gain_in_its_week, true]] as const).map(([label, v, own]) => (
                 <div key={label} className={own ? 'bg-[color-mix(in_srgb,var(--pitch-green)_16%,var(--paper))]' : 'bg-raised'}>
@@ -68,7 +68,7 @@ export function RoadMap({ plan }: { plan: WeekPlanPayload }) {
     <section className="px-6 pb-7 pt-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="voice text-lg text-text-muted">the plan of record, as far as it can see</div>
+          <div className="voice text-lg text-text-muted">your transfer plan, week by week</div>
           <h2 className="font-display text-text">GW{plan.event} and beyond</h2>
         </div>
         <div className="flex gap-[2px] border-2 border-ink bg-ink">
@@ -97,7 +97,7 @@ export function RoadMap({ plan }: { plan: WeekPlanPayload }) {
                   <div className={`flex h-11 min-w-[4.5rem] items-center justify-center border-[3px] border-ink px-2 font-display text-xl font-black ${now ? 'bg-spot text-ink' : w.moves.length ? 'bg-ink text-paper' : 'bg-paper text-text'}`}>
                     GW{w.event}
                   </div>
-                  <div className="mt-1.5 flex gap-0.5" title={`${w.free_transfers ?? '?'} free transfer(s) before this week's moves`}>
+                  <div className="mt-1.5 flex gap-0.5" title={`${w.free_transfers ?? '?'} free transfer(s) going in`}>
                     {Array.from({ length: 5 }, (_, k) => (
                       <span key={k} className={`h-2.5 w-3.5 border border-ink ${k < (w.free_transfers ?? 0) ? 'bg-pitch-green' : 'bg-paper'}`} />
                     ))}
@@ -125,17 +125,17 @@ export function RoadMap({ plan }: { plan: WeekPlanPayload }) {
         const names = new Map([...(plan.lineup_now?.starting ?? []), ...(plan.lineup_now?.bench ?? [])].map((p) => [p.player_id, p.name]))
         return (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-2 border-ink bg-paper px-3 py-2">
-            <span className="bg-ink px-1.5 font-display text-[12px] font-black uppercase text-paper">the eye protects</span>
+            <span className="bg-ink px-1.5 font-display text-[12px] font-black uppercase text-paper">keep, don’t sell</span>
             {plan.eye.protected.map((id) => (
               <span key={id} className="border-2 border-ink bg-pitch-green px-1.5 font-display text-[12px] font-black uppercase text-pitch-green-ink">{names.get(id) ?? id}</span>
             ))}
-            <Info label="The eye gate">The football read backs them: selling one has to earn {plan.eye.penalty} more than any other move.</Info>
+            <Info label="Keepers">Playing well enough that selling needs {plan.eye.penalty} extra points to be worth it.</Info>
           </div>
         )
       })()}
       <div className="mt-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
-        <Info label="The road">Each later move had to earn {plan.min_move_gain} points over the horizon; the whole road is re-solved every week with that day's injuries and prices.{!road.proven && ' Best plan found within the time limit; not proven optimal.'}</Info>
-        re-solved every week
+        <Info label="The plan">Every move has to be worth {plan.min_move_gain}+ pts. Updated every week with the latest injuries and prices.{!road.proven && ' Ran out of time, so it may not be the very best.'}</Info>
+        updated every week
       </div>
     </section>
   )

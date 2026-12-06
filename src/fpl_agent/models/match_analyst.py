@@ -79,6 +79,9 @@ def _norm(text: str | None) -> str:
     return " ".join("".join(ch for ch in folded if not unicodedata.combining(ch)).lower().split())
 
 
+_OUTCOME_WORD = {"Goal": "scored", "Miss": "missed", "AttemptSaved": "saved", "Post": "hit the post", "BlockedShot": "blocked"}
+
+
 def _fmt(value: float, places: int = 2) -> str:
     return f"{value:.{places}f}"
 
@@ -576,26 +579,23 @@ def build_story(inputs: dict, league: dict | None = None, live_minute: int | Non
 
 
 def _uncertainties(ctx: dict, dropped: int) -> str:
-    parts = ["One match."]
+    parts = ["One game, so don’t overreact."]
     if not ctx["consistent"]:
-        parts.append("The goal timeline does not add up to the final score, so game-state splits were not computed.")
+        parts.append("Goal times don’t match the score, so the winning/losing splits are skipped.")
     own = [g for g in ctx["goals"] if g["own_goal"]]
     if own:
-        parts.append(f"{len(own)} own goal(s) count in the score and carry no xG.")
+        parts.append(f"{len(own)} own goal(s) in the score, with no xG.")
     if dropped:
-        parts.append(f"{dropped} duplicate goal or substitution event(s) were counted once.")
+        parts.append(f"{dropped} duplicate event(s) removed.")
     partial = ctx.get("shots_partial")
     if partial:
-        parts.append(f"The shot-by-shot record stops at minute {partial['last_minute']} ({partial['rows']} of {partial['team_shots']} shots): "
-                     "xG and shots are the final team figures, and no shot-level finding or replayed result is drawn.")
+        parts.append(f"Shot data stops at {partial['last_minute']}' ({partial['rows']} of {partial['team_shots']} shots), so the totals are team figures only.")
     ts = ctx.get("team_state_xg") or {}
-    diffs = [f"{ctx['names'][tid]} {_fmt(ctx['metrics'][side]['xg'])} against FotMob's team figure {_fmt(ts[tid])}" for side, tid in ctx["sides"].items()
+    diffs = [f"{ctx['names'][tid]} {_fmt(ctx['metrics'][side]['xg'])} v {_fmt(ts[tid])}" for side, tid in ctx["sides"].items()
              if ts.get(tid) is not None and abs(ts[tid] - ctx["metrics"][side]["xg"]) >= 0.15]
     if diffs:
-        parts.append("Shot-sum xG differs from FotMob's team xG: " + "; ".join(diffs) + ".")
-    if ctx["status_flags"]:
-        parts.append("Fitness flags are FPL status changes seen within 48 hours of kickoff.")
-    parts.append("Game state is read at minute resolution; shots are treated as independent when the result is replayed.")
+        parts.append("Shot xG and team xG differ slightly: " + "; ".join(diffs) + ".")
+
     return " ".join(parts)
 
 
@@ -713,9 +713,9 @@ def _team_findings(ctx: dict) -> list[dict]:
                 if lead_rate is not None and (lead_rate > 1.5 * max(other_rate, 0.2) and lead["xg_for"] >= 1.0):
                     out.append(_finding(
                         "team", tid, "TEAM_PATTERN",
-                        f"{name} led for {int(lead['minutes'])} of {ctx['length']} minutes and created {_fmt(lead['xg_for'])} of {_fmt(me['xg'])} xG while ahead ({_fmt(lead_rate, 1)} per 90, against {_fmt(other_rate, 1)} per 90 level or behind)",
-                        f"{oname} was chasing the game for those minutes, so the chance count after the first goals reflects the match state as much as {name}'s attack.",
-                        "NEUTRAL", "TEAM_ATTACK", "chances created while leading carry less weight", "medium", "xg by game state", 0.4 + min(lead["xg_for"], 2.5) / 5,
+                        f"{name} led for {int(lead['minutes'])} of {ctx['length']} minutes and made {_fmt(lead['xg_for'])} of their {_fmt(me['xg'])} xG while ahead",
+                        f"{oname} were chasing the game, so {name}’s later chances came against an open side. Don’t read too much into them.",
+                        "NEUTRAL", "TEAM_ATTACK", "chances while winning count for less", "medium", "xg by game state", 0.4 + min(lead["xg_for"], 2.5) / 5,
                         short=f"{name} created {_fmt(lead['xg_for'])} of {_fmt(me['xg'])} xG while leading",
                     ))
         early = [g for g in ctx["goals"] if g["side"] == side and (g["minute"] or 0) <= 20]
@@ -816,13 +816,13 @@ def _player_findings(ctx: dict) -> list[dict]:
             goal_part = f"{line['goals']} goal{'s' if line['goals'] != 1 else ''}" if line["goals"] else "no goal"
             assist_part = f", {line['assists']} assist{'s' if line['assists'] != 1 else ''}" if line["assists"] else ""
             share = line["xg"] / team_total if team_total else 0.0
-            quality = "low-value volume" if per_shot < 0.07 else "chance quality per shot above the league average" if per_shot >= 0.15 else "mid-value volume"
+            quality = "mostly long shots" if per_shot < 0.07 else "getting quality chances" if per_shot >= 0.15 else "decent volume, half-chances"
             direction = "POSITIVE" if line["xg"] >= 0.45 else "WATCH"
             volume_done.add(pid)
             out.append(_finding(
                 "player", pid, "BOX_INVOLVEMENT" if line["box_shots"] >= max(2, line["shots"] // 2) else "ATTACKING_ROLE",
                 f"{line['shots']} shot{'s' if line['shots'] != 1 else ''}, {_fmt(line['xg'])} xG ({_pct(share)} of the team's), {goal_part}{assist_part}, {mins_text}; {'; '.join(bits)}",
-                (f"{_fmt(per_shot, 3)} xG per shot: {quality}." if line["shots"] > 1 else "A single chance.") + (f" Biggest chance: minute {line['biggest_chance']['minute']} at {_fmt(line['biggest_chance']['xg'])} xG, {line['biggest_chance']['outcome']}." if line["biggest_chance"] else ""),
+                (f"{_fmt(per_shot, 2)} xG a shot, {quality}." if line["shots"] > 1 else "One chance.") + (f" Best chance {line['biggest_chance']['minute']}' ({_fmt(line['biggest_chance']['xg'])} xG): {_OUTCOME_WORD.get(line['biggest_chance']['outcome'], line['biggest_chance']['outcome'].lower())}." if line["biggest_chance"] else ""),
                 direction, "GOAL_THREAT", f"{line['shots']} shots, {_fmt(line['xg'])} xG in {mins_text}", "medium" if line["xg"] >= 0.45 else "low",
                 "player shots in match", 0.4 + line["xg"] + (0.2 if line["goals"] else 0),
                 metric="player_xg_per90" if line["shots"] >= 3 else None,
@@ -844,7 +844,7 @@ def _player_findings(ctx: dict) -> list[dict]:
             out.append(_finding(
                 "player", pid, "SUBSTITUTION_PATTERN",
                 f"Came on at minute {line['on_minute']} and had {line['shots']} shot{'s' if line['shots'] != 1 else ''}, {_fmt(line['xg'])} xG, {line['goals']} goal{'s' if line['goals'] != 1 else ''}",
-                f"A bench player with a chance of {_fmt(line['biggest_chance']['xg'] if line['biggest_chance'] else 0)} xG or more in {mins_text}.", "WATCH", "MINUTES",
+                f"Off the bench for {mins_text} and got a {_fmt(line['biggest_chance']['xg'] if line['biggest_chance'] else 0)} xG chance.", "WATCH", "MINUTES",
                 f"{_fmt(line['xg'])} xG from the bench in {mins_text}", "low", "player shots, substitution minute", 0.35 + line["xg"] / 2,
             ))
     for chance in sorted([s for s in shots if s["xg"] >= 0.45 and s["outcome"] != "Goal"], key=lambda s: -s["xg"])[:2]:
@@ -883,7 +883,7 @@ def _sub_findings(ctx: dict) -> list[dict]:
     for flag in ctx["status_flags"]:
         if flag["status"] == "s":
             out.append(_finding(
-                "player", flag["player_id"], "MINUTES", f"Played {flag['minutes']} minutes; FPL then listed him suspended" + (f": {flag['news']}" if flag.get("news") else ""),
+                "player", flag["player_id"], "MINUTES", f"Played {flag['minutes']} minutes, now suspended" + (f": {flag['news']}" if flag.get("news") else ""),
                 "He is out for the next fixture(s) FPL names.", "NEGATIVE", "MINUTES", "suspension", "high", "players.status", 0.85,
             ))
     returned = [f for f in ctx["status_flags"] if f["status"] in ("d", "i", "u") and not f["off_minute"] and (f["minutes"] or 0) == 0]
@@ -901,7 +901,7 @@ def _sub_findings(ctx: dict) -> list[dict]:
             names_text = ", ".join(f"{r['off']} (minute {r['minute']})" for r in rows)
             out.append(_finding(
                 "team", tid, "TEAM_PATTERN", f"{len(rows)} {ctx['names'][tid]} players came off and were then flagged by FPL: {names_text}",
-                "Three or more fitness flags from one match is a squad-availability story, not a set of separate knocks." if len(rows) >= 3 else "Two fitness flags from one match.",
+                "Three or more injuries from one game: a squad problem, not bad luck." if len(rows) >= 3 else "Two injuries from one game.",
                 "NEGATIVE", "MINUTES", f"{len(rows)} injury-linked substitutions", "high", "substitutions + change_events status_change", 0.95,
                 short=f"{len(rows)} {ctx['names'][tid]} players subbed off and flagged by FPL",
             ))
@@ -911,8 +911,8 @@ def _sub_findings(ctx: dict) -> list[dict]:
         if not line or not line["started"] or (line["xg"] < 0.2 and not line["goals"]):
             continue
         out.append(_finding(
-            "player", s["off_id"], "SUBSTITUTION_PATTERN", f"Withdrawn at minute {s['minute']} with {s['note']}; no FPL fitness flag",
-            "A managed-minutes substitution; his minutes were capped by the scoreline, not by form or fitness.", "NEUTRAL", "MINUTES",
+            "player", s["off_id"], "SUBSTITUTION_PATTERN", f"Subbed off {s['minute']}' with {s['note']}, no injury",
+            "Rested with the game won, not dropped.", "NEUTRAL", "MINUTES",
             "managed substitution with the game won", "medium", "substitution + score state", 0.4,
         ))
     chasing = [s for s in ctx["subs"] if s["kind"] == "CHASING"]

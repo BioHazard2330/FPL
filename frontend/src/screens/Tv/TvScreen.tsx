@@ -496,7 +496,7 @@ export function TvScreen() {
           <span className="tabular font-display text-[2.4rem] font-black leading-none" style={{ color: GOLD }}>+{bonusHeld}</span>
           <span className="tabular pb-1 font-display text-[1.3rem] font-black leading-none" style={{ color: GREEN }}>{dcHits ? `+${dcHits * 2} DC` : ''}</span>
         </Cell>
-        <Cell label={`armband · ${(points?.captain_play_state ?? '').replace(/_/g, ' ')}`} tone={GOLD}>
+        <Cell label={`captain · ${(points?.captain_play_state ?? '').replace(/_/g, ' ')}`} tone={GOLD}>
           <div className="flex w-full items-center gap-3">
             {cap && <PlayerPhoto code={cap.photo_code ?? null} teamCode={cap.team_code ?? null} className="h-12 w-10" />}
             <span className="min-w-0 flex-1 truncate font-display text-[1.6rem] font-black uppercase leading-none">{points?.captain_name ?? '—'}</span>
@@ -562,7 +562,7 @@ export function TvScreen() {
           )}
           {banked.length > 0 && (
             <div className="tv-glass mt-3 p-3">
-              <Kicker color={GOLD}>bonus held from matches over</Kicker>
+              <Kicker color={GOLD}>bonus banked from finished games</Kicker>
               <div className="flex flex-wrap gap-2">
                 {banked.map(({ s, r }) => (
                   <span key={s.player_id} className="flex items-center gap-2 rounded-md bg-[#ffc400]/10 px-2 py-1 ring-1 ring-[#ffc400]/40">

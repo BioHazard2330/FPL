@@ -44,7 +44,7 @@ function LeagueTable({ rows }: { rows: LeagueTableRow[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[54rem] text-left text-sm">
-        <caption className="sr-only">Premier League table, computed from real played fixtures</caption>
+        <caption className="sr-only">Premier League table</caption>
         <thead>
           <tr className="border-b border-divider text-[12px] text-text-faint">
             <th scope="col" className="w-10 py-2 pr-2 text-right font-bold">#</th>
@@ -261,8 +261,8 @@ export function MatchweekScreen() {
   if (state.status === 'error') {
     return (
       <ScreenError
-        title="Football data unavailable"
-        description="The table, the fixture calendar and the results could not be fetched. Nothing here is being shown from cache, and no standings are being estimated."
+        title="League data unavailable"
+        description="Couldn’t load the table and results. Try again in a minute."
         message={state.error.message}
       />
     )
@@ -315,7 +315,7 @@ export function MatchweekScreen() {
           />
           <LeaderBoard
             title="Underlying numbers"
-            sub="xG plus xA, the chances behind the output"
+            sub="xG plus xA"
             rows={p.leaders.underlying}
             metric={(r) => (r.xgi !== null ? r.xgi.toFixed(2) : '—')}
           />

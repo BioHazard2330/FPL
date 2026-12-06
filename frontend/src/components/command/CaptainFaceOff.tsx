@@ -85,7 +85,7 @@ export function CaptainFaceOff({ block, fixtures }: { block: CaptainBlock; fixtu
             </div>
           </div>
         ) : (
-          <div className="text-sm text-text-faint">No genuine second option this week.</div>
+          <div className="text-sm text-text-faint">No real alternative this week.</div>
         )}
       </div>
 

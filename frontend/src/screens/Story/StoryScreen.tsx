@@ -87,7 +87,7 @@ function Race({ story, step }: { story: Story; step: number }) {
     <div>
       <div className="mb-4 flex items-end justify-between">
         <div className="font-display text-[7rem] font-black leading-[0.8] text-[#ffc400]">GW{ev}</div>
-        <div className="text-right text-[13px] text-paper/60">{story.league}<br />and the managers ranked around 10,000</div>
+        <div className="text-right text-[13px] text-paper/60">{story.league}<br />and the top 10k</div>
       </div>
       <div className="relative" style={{ height: rows.length * 52 }}>
         {all.map((r) => (
@@ -156,7 +156,7 @@ export function StoryScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [story])
 
-  if (state.status === 'loading') return <div className="p-10 text-text-muted">Rolling the film…</div>
+  if (state.status === 'loading') return <div className="p-10 text-text-muted">Loading your season…</div>
   if (!story || !first || !last) return <div className="p-10 text-text-muted">No finished gameweeks yet.</div>
   const sign = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v)}`
 
@@ -165,7 +165,7 @@ export function StoryScreen() {
     <div ref={root} className="story bare -mx-9 -mt-7 !bg-[#07090d] text-paper">
       <div className="!bg-[#07090d] story-hero relative flex min-h-[calc(100vh-4rem)] flex-col justify-center overflow-hidden px-14">
         <div className="pointer-events-none absolute -right-20 top-0 select-none font-display text-[30rem] font-black leading-none text-paper/[0.03]">{last.event}</div>
-        <div className="story-hero-line font-display text-[15px] font-black uppercase tracking-[0.4em] text-[#ff4614]">The story of your season · GW1–{last.event}</div>
+        <div className="story-hero-line font-display text-[15px] font-black uppercase tracking-[0.4em] text-[#ff4614]">Your season · GW1–{last.event}</div>
         <div className="story-hero-line mt-4 font-display text-[7.5rem] font-black uppercase leading-[0.82]">From {fmtRank(first.rank ?? 0)}<br />to {fmtRank(last.rank ?? 0)}</div>
         <div className="story-hero-line mt-8 flex items-end gap-10">
           <div>
@@ -179,7 +179,7 @@ export function StoryScreen() {
 
       <div className="!bg-[#07090d] story-river flex h-[calc(100vh-4rem)] flex-col justify-center px-14">
         <div className="font-display text-[15px] font-black uppercase tracking-[0.4em] text-[#ff4614]">Chapter one</div>
-        <h2 className="font-display text-[4rem] font-black uppercase leading-none text-paper">The rank river</h2>
+        <h2 className="font-display text-[4rem] font-black uppercase leading-none text-paper">Your rank</h2>
         <div className="mt-6"><River weeks={weeks} moments={story.moments} /></div>
       </div>
 
@@ -231,8 +231,8 @@ export function StoryScreen() {
         <div className="mt-12 grid grid-cols-2 gap-8">
           {best && <Moment title="Best week" big={String(best.points)} sub={`GW${best.event}, ${sign(best.points - (best.average ?? 0))} on the average${best.star ? ` · ${best.star.name} ${best.star.points}` : ''}`} tone="#4fd88a" />}
           {worst && <Moment title="Worst week" big={String(worst.points)} sub={`GW${worst.event}, ${sign(worst.points - (worst.average ?? 0))} on the average${worst.chip ? ` · on the ${CHIP[worst.chip].toLowerCase()}` : ''}`} tone="#ff6b57" />}
-          {cap?.captain && <Moment title="Best armband" big={String(cap.captain.points * cap.captain.multiplier!)} sub={`${cap.captain.name}, GW${cap.event}${cap.captain.multiplier! > 2 ? ' · triple captain' : ''}`} tone="#ffc400" />}
-          {bench && <Moment title="The bench that hurt" big={String(bench.bench)} sub={`points left on the bench in GW${bench.event}`} tone="#7fb6ff" />}
+          {cap?.captain && <Moment title="Best captain" big={String(cap.captain.points * cap.captain.multiplier!)} sub={`${cap.captain.name}, GW${cap.event}${cap.captain.multiplier! > 2 ? ' · triple captain' : ''}`} tone="#ffc400" />}
+          {bench && <Moment title="Worst bench" big={String(bench.bench)} sub={`points left on the bench in GW${bench.event}`} tone="#7fb6ff" />}
         </div>
       </div>
 
@@ -240,8 +240,8 @@ export function StoryScreen() {
         <div className="font-display text-[15px] font-black uppercase tracking-[0.4em] text-[#ff4614]">To be continued</div>
         <div className="mt-4 max-w-4xl font-display text-[4.5rem] font-black uppercase leading-[0.9]">{38 - last.event} gameweeks left</div>
         <div className="mt-8 flex gap-4">
-          <Link to="/versus" className="border-2 border-paper bg-paper px-5 py-2 font-display text-lg font-black uppercase text-[#07090d] hover:bg-[#ff4614]">Versus the 10k</Link>
-          <Link to="/" className="border-2 border-paper px-5 py-2 font-display text-lg font-black uppercase text-paper hover:bg-paper hover:text-[#07090d]">This week's call</Link>
+          <Link to="/versus" className="border-2 border-paper bg-paper px-5 py-2 font-display text-lg font-black uppercase text-[#07090d] hover:bg-[#ff4614]">Vs the top 10k</Link>
+          <Link to="/" className="border-2 border-paper px-5 py-2 font-display text-lg font-black uppercase text-paper hover:bg-paper hover:text-[#07090d]">This week’s call</Link>
         </div>
       </div>
     </div>

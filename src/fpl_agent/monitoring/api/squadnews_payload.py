@@ -239,8 +239,8 @@ def build_squad_news(ctx=None, params: dict | None = None) -> dict:
                 yellows, chance, last_event = ban
                 facts.append({
                     "source": "Discipline",
-                    "text": f"{yellows} yellow cards; five by his club's 19th match is a one-match ban. "
-                            f"{round(chance * 100)}% chance he serves one in GW{upcoming}-{last_event}.",
+                    "text": f"{yellows} yellows, one more and he’s banned. "
+                            f"{round(chance * 100)}% chance he misses a game in GW{upcoming}-{last_event}.",
                 })
                 if chance >= BAN_RISK_FLAG:
                     severity = max(severity, 1)

@@ -23,10 +23,10 @@ export function Workload() {
   const day = 86_400_000
   return (
     <section className="px-10 py-8">
-      <div className="voice text-lg text-text-muted">every match of the last four weeks, league and cup</div>
+      <div className="voice text-lg text-text-muted">every game in the last four weeks, league and cups</div>
       <h2 className="font-display text-text">Workload</h2>
       <div className="mt-4 grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_4.5rem_4.5rem_5rem_6.5rem] items-center gap-x-4 border-b-2 border-ink pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-text-faint">
-        <span>player</span><span>last 28 days (bar height = minutes)</span><span className="text-right">7 days</span><span className="text-right">14 days</span><span className="text-right">km, 14d</span><span className="text-right">top speed</span>
+        <span>player</span><span>last 28 days</span><span className="text-right">7 days</span><span className="text-right">14 days</span><span className="text-right">km, 14d</span><span className="text-right">top speed</span>
       </div>
       {rows.map((r) => {
         const speedDrop = r.last?.top_speed && r.top_speed_avg ? r.last.top_speed - r.top_speed_avg : null
@@ -63,8 +63,8 @@ export function Workload() {
       })}
       <div className="mt-2 flex flex-wrap gap-4 text-[11.5px] text-text-muted">
         <span className="flex items-center gap-1.5"><span className="inline-block size-3 border border-ink bg-pitch-green" />league</span>
-        <span className="flex items-center gap-1.5"><span className="inline-block size-3 border border-ink bg-broadcast-blue" />cup and Europe</span>
-        <span>14-day minutes: league, then cup (c). Top speed in km/h, last match against his own average. Red: 170+ minutes in 7 days.</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block size-3 border border-ink bg-broadcast-blue" />cups and Europe</span>
+        <span>Minutes in 14 days, league then cups (c). Top speed is last game vs his usual. Red means 170+ minutes in a week.</span>
       </div>
     </section>
   )

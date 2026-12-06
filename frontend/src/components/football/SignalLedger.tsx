@@ -30,7 +30,7 @@ function Whisker({ m }: { m: SignalMetric }) {
     <div className="relative h-6 w-full">
       <div className="absolute inset-x-0 top-1/2 h-px bg-divider" />
       <div className="absolute top-1 h-4 w-px bg-text-faint" style={{ left: pos(0) }} />
-      <div className="absolute top-0 h-6 w-px bg-broadcast-gold" style={{ left: pos(0.1) }} title="the 0.10 line a signal must clear" />
+      <div className="absolute top-0 h-6 w-px bg-broadcast-gold" style={{ left: pos(0.1) }} title="Needs to clear 0.10 to matter" />
       {m.ci && m.r !== null && (
         <>
           <div className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-text-muted" style={{ left: pos(m.ci[0]), width: `calc(${pos(m.ci[1])} - ${pos(m.ci[0])})` }} />
@@ -51,7 +51,7 @@ function Ratio({ row }: { row: StreakRow }) {
   return (
     <div className="relative h-6 w-full">
       <div className="absolute inset-x-0 top-1/2 h-px bg-divider" />
-      <div className="absolute top-0 h-6 w-px bg-text-faint" style={{ left: p(1) }} title="1.00: the baseline already knew" />
+      <div className="absolute top-0 h-6 w-px bg-text-faint" style={{ left: p(1) }} title="1.00 means nothing new" />
       {row.ci && row.ratio !== null && (
         <>
           <div className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-text-muted" style={{ left: p(row.ci[0]), width: `calc(${p(row.ci[1])} - ${p(row.ci[0])})` }} />
@@ -65,20 +65,20 @@ function Ratio({ row }: { row: StreakRow }) {
 export function SignalLedger() {
   const state = useFetch(fetchSignalsPayload, [], 600000)
   if (state.status === 'loading') {
-    return <div className="mt-10 border-t border-divider px-10 py-8 text-[13px] text-text-faint">Measuring which signals persist&hellip;</div>
+    return <div className="mt-10 border-t border-divider px-10 py-8 text-[13px] text-text-faint">Working out what lasts&hellip;</div>
   }
   if (state.status === 'error') return null
   const d = state.data
   return (
     <div className="mt-10 border-t border-divider px-10 py-8">
-      <div className="mb-1 text-[13px] font-bold text-text-faint">How much to trust a football signal</div>
+      <div className="mb-1 text-[13px] font-bold text-text-faint">Which stats actually last</div>
       <Note>
         A finding is one match. This is how far each kind of signal has carried into the next match, measured on {d.stories} analysed matches this season and on every
         season in the history. Where a signal does not carry, the analyst marks its findings low confidence.
       </Note>
 
       <div className="grid grid-cols-[minmax(0,15rem)_minmax(0,1fr)_5.5rem_4.5rem] items-end gap-x-5 border-b border-divider pb-2 text-[12px] font-bold text-text-faint">
-        <span>Signal</span>
+        <span>Stat</span>
         <span className="relative block h-3">
           {[-0.3, 0, 0.1, 0.3, 0.5, 0.7].map((t) => (
             <span key={t} className={`absolute -translate-x-1/2 ${t === 0.1 ? 'text-broadcast-gold' : ''}`} style={{ left: pos(t) }}>{t}</span>
@@ -104,13 +104,13 @@ export function SignalLedger() {
         </div>
       ))}
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-text-faint">
-        <span><span className="mr-1.5 inline-block size-2 rotate-45 bg-pitch-green align-middle" />persistent</span>
+        <span><span className="mr-1.5 inline-block size-2 rotate-45 bg-pitch-green align-middle" />lasts</span>
         <span><span className="mr-1.5 inline-block size-2 rotate-45 bg-broadcast-gold align-middle" />unclear</span>
-        <span><span className="mr-1.5 inline-block size-2 rotate-45 bg-alert-red align-middle" />does not carry</span>
+        <span><span className="mr-1.5 inline-block size-2 rotate-45 bg-alert-red align-middle" />doesn’t last</span>
         <span><span className="mr-1.5 inline-block h-3 w-px bg-broadcast-gold align-middle" />the 0.10 line</span>
       </div>
 
-      <div className="mb-1 mt-10 text-[13px] font-bold text-text-faint">What a two-match streak is worth</div>
+      <div className="mb-1 mt-10 text-[13px] font-bold text-text-faint">Is a two-game hot streak real?</div>
       <p className="mb-4 max-w-3xl text-sm text-text-muted">
         Next-match output against a flat season rate that already contains the streak, over {d.streak_pairs.toLocaleString()} player-matches. 1.00 means the rate already knew.
         The projection adds the share in the last column, down from a flat {Math.round(d.default_fraction * 100)}% before this was measured.

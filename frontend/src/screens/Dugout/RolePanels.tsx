@@ -35,7 +35,7 @@ function ManagerBrain({ b }: { b: Brain }) {
   return (
     <div className="mt-6 grid gap-6 border-t-2 border-ink pt-4 lg:grid-cols-3">
       <div>
-        <div className="font-display text-xl font-black uppercase text-text">First change, by score</div>
+        <div className="font-display text-xl font-black uppercase text-text">When he makes his first sub</div>
         <div className="mt-2 space-y-1.5">
           {order.map((k) => b.first_change[k] && (
             <div key={k} className="grid grid-cols-[4rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-[13px]">
@@ -56,16 +56,16 @@ function ManagerBrain({ b }: { b: Brain }) {
         <div className="mt-1 text-[11.5px] text-text/70">{Object.entries(b.kinds).slice(0, 4).map(([k, n]) => `${SUB_KIND[k] ?? k} ${Math.round((n / total) * 100)}%`).join(' · ')}</div>
       </div>
       <div className="space-y-2 text-[13px]">
-        <div className="font-display text-xl font-black uppercase text-text">Who he moves</div>
+        <div className="font-display text-xl font-black uppercase text-text">Who he subs</div>
         {b.first_off.length > 0 && <div><b className="font-display uppercase">First off:</b> {b.first_off.map((x) => `${x.name} ×${x.times} (~${x.usual_minute}')`).join(', ')}</div>}
-        {b.pairs.length > 0 && <div><b className="font-display uppercase">Swaps he repeats:</b> {b.pairs.map((x) => `${x.off} → ${x.on} ×${x.times}`).join(', ')}</div>}
+        {b.pairs.length > 0 && <div><b className="font-display uppercase">Regular swaps:</b> {b.pairs.map((x) => `${x.off} → ${x.on} ×${x.times}`).join(', ')}</div>}
         {b.impact_subs.length > 0 && <div><b className="font-display uppercase">Off the bench:</b> {b.impact_subs.map((x) => `${x.name} ${x.apps} apps, ${x.goals}G ${x.assists}A`).join(' · ')}</div>}
       </div>
       <div className="space-y-2 text-[13px]">
         <div className="font-display text-xl font-black uppercase text-text">Rotation and cover</div>
         {b.midweek && b.midweek.after_cup != null && (
           <div className={b.midweek.otherwise != null && b.midweek.after_cup >= b.midweek.otherwise + 1 ? 'border-2 border-alert-red px-2 py-1 font-semibold' : ''}>
-            <b className="font-display uppercase">After midweek football:</b> {b.midweek.after_cup} changes to the eleven ({b.midweek.after_matches} matches) against {b.midweek.otherwise ?? '-'} otherwise
+            <b className="font-display uppercase">After a midweek game:</b> {b.midweek.after_cup} changes to the XI ({b.midweek.after_matches} matches) against {b.midweek.otherwise ?? '-'} otherwise
             {b.midweek.rested.length > 0 && <>; rests {b.midweek.rested.map((r) => `${r.name} (${r.after_cup} after, ${r.otherwise} otherwise)`).join(', ')}</>}
           </div>
         )}
@@ -91,8 +91,8 @@ export function LeagueChanges() {
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div className="border-2 border-ink bg-paper p-4 shadow-[4px_4px_0_var(--ink)]">
-        <div className="font-display text-xl font-black uppercase text-text">What changed in the league</div>
-        <div className="text-[12px] text-text/60">From every league match&apos;s line-ups and player records: new roles, new set-piece takers, who came into the eleven and who fell out of it.</div>
+        <div className="font-display text-xl font-black uppercase text-text">Changes around the league</div>
+        <div className="text-[12px] text-text/60">New roles, new set-piece takers, who’s broken into the XI and who’s dropped out.</div>
         <div className="mt-3 max-h-[26rem] space-y-1.5 overflow-y-auto pr-1">
           {changes.map((c, i) => (
             <div key={i} className="flex items-baseline gap-2 text-[13.5px]">
@@ -105,8 +105,8 @@ export function LeagueChanges() {
         </div>
       </div>
       <div className="border-2 border-ink bg-ink p-4 text-paper shadow-[4px_4px_0_var(--spot)]">
-        <div className="font-display text-xl font-black uppercase">Out of position: FPL scores them wrong</div>
-        <div className="text-[12px] text-paper/60">Listed deeper than they play. A defender on the wing gets clean-sheet points with a winger&apos;s chances.</div>
+        <div className="font-display text-xl font-black uppercase">Out of position: FPL has them wrong</div>
+        <div className="text-[12px] text-paper/60">Listed deeper than they play. A defender playing on the wing gets clean sheets and a winger’s chances.</div>
         <div className="mt-3 space-y-2.5">
           {oop.map((o) => (
             <Link key={o.player_id} to={`/player/${o.player_id}`} className="flex items-center gap-3 border-b border-paper/15 pb-2 hover:bg-paper/5">
@@ -163,7 +163,7 @@ export function ClubRoles({ team }: { team: number }) {
             </div>
           ))}
         </div>
-        <div className="mt-1 text-[11.5px] text-text/60">The latest eleven on FotMob&apos;s grid, attacking to the right. Under each starter: who else has started in that slot this season, and how often. A red outline means flagged.</div>
+        <div className="mt-1 text-[11.5px] text-text/60">Latest XI, attacking right. Under each starter: who else has played there and how often. Red outline means flagged.</div>
       </div>
       <div className="space-y-3 text-[13.5px]">
         <div className="font-display text-xl font-black uppercase text-text">Set pieces</div>
@@ -175,7 +175,7 @@ export function ClubRoles({ team }: { team: number }) {
         <div><b className="font-display uppercase">Corners, season:</b> {list(sp.corners)}</div>
         <div><b className="font-display uppercase">Corners, last 3:</b> {list(sp.corners_last3)}</div>
         <div><b className="font-display uppercase">Penalties taken:</b> {list(sp.penalties)}</div>
-        <div><b className="font-display uppercase">Direct free kicks shot:</b> {list(sp.free_kicks)}</div>
+        <div><b className="font-display uppercase">Direct free kicks:</b> {list(sp.free_kicks)}</div>
       </div>
       {manager && <div className="lg:col-span-2"><ManagerBrain b={manager} /></div>}
     </div>

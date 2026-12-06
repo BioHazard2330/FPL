@@ -179,7 +179,7 @@ export function MapScreen() {
                   {longest && longest.km ? <> · longest {clubs.get(longest.away)?.short} to {clubs.get(longest.home)?.short}, {longest.km} km</> : null}
                 </div>
                 <div className="mt-2 flex items-center gap-3 text-[11.5px] text-text-muted">
-                  <span className="flex items-center gap-1.5"><span className="inline-block h-[3px] w-6 bg-spot" />your players' ties</span>
+                  <span className="flex items-center gap-1.5"><span className="inline-block h-[3px] w-6 bg-spot" />your players’ games</span>
                   <span className="flex items-center gap-1.5"><span className="inline-block h-[2px] w-6 bg-ink/50" />the rest</span>
                 </div>
               </div>

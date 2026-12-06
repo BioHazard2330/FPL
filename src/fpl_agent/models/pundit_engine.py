@@ -235,17 +235,17 @@ def build_board(conn: sqlite3.Connection, upto: int | None = None) -> dict:
         team_matches = unit_team["matches"] if unit_team else len(events)
         reasons = []
         if ps is not None:
-            reasons.append(f"{int(s.get('raw_pts', 0))} pts in his last {len(events)} gameweeks, {starts} starts of {team_matches}")
-            reasons.append(f"form {ps:.0f}/100 among {pos}s")
+            reasons.append(f"{int(s.get('raw_pts', 0))} pts in his last {len(events)}, started {starts} of {team_matches}")
+            reasons.append(f"form {ps:.0f}/100 for a {pos}")
         else:
-            reasons.append(f"{int(s.get('min', 0))} minutes in his last {len(events)} gameweeks")
+            reasons.append(f"{int(s.get('min', 0))} minutes in his last {len(events)}")
         if unit_team:
             if pos in ("GKP", "DEF"):
-                reasons.append(f"{unit_team['goals_against']:.1f} conceded a match ({unit_team['xg_against']:.2f} xG against), "
-                               f"{unit_team['clean_sheets']} clean sheets in {team_matches}: defence {_ordinal(unit_team['defence_rank'])} of {unit_team['teams']}")
+                reasons.append(f"{unit_team['clean_sheets']} clean sheets in {team_matches}, conceding {unit_team['goals_against']:.1f} a game "
+                               f"({unit_team['xg_against']:.2f} xG): {_ordinal(unit_team['defence_rank'])} best defence")
             else:
-                reasons.append(f"club scoring {unit_team['goals_for']:.1f} a match ({unit_team['xg_for']:.2f} xG): "
-                               f"attack {_ordinal(unit_team['attack_rank'])} of {unit_team['teams']}")
+                reasons.append(f"team scoring {unit_team['goals_for']:.1f} a game ({unit_team['xg_for']:.2f} xG): "
+                               f"{_ordinal(unit_team['attack_rank'])} best attack")
         available = meta["status"] == "a"
         p = price.get(pid)
         served = served_ban.get(meta["team_id"], set())
@@ -294,7 +294,7 @@ def _apply_value_rule(players: dict[int, dict]) -> None:
             j["approved"] = False
             j["outplayed_by"] = [r["player_id"] for r in rivals[:3]]
             names = ", ".join(f"{r['name']} (£{r['price']}m)" for r in rivals[:3])
-            j["reasons"].append(f"outplayed for less by {names}")
+            j["reasons"].append(f"better value: {names}")
 
 
 LEDGER_KEY = "pundit_board_gw{}"

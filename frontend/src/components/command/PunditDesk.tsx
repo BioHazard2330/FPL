@@ -71,7 +71,7 @@ function MoveBrief({ m, i, photos }: { m: PunditMove; i: number; photos: Record<
         </div>
         <div className="text-right">
           <div className="tabular font-display text-[2rem] font-black leading-none text-pitch-green">{(m.gain ?? 0) >= 0 ? '+' : ''}{(m.gain ?? 0).toFixed(1)}</div>
-          <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-text-faint">pts gained over 5 GWs</div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.1em] text-text-faint">pts over 5 GWs</div>
         </div>
         <div className={`pundit-stamp shrink-0 -rotate-3 border-2 border-ink px-3 py-1 font-display text-[1.2rem] font-black uppercase ${g.tone}`}>{g.label}</div>
       </div>
@@ -97,8 +97,8 @@ function Armband({ brief }: { brief: PunditBrief }) {
     <div className="pundit-card border-2 border-ink bg-paper shadow-[5px_5px_0_var(--ink)]">
       <div className="flex items-center justify-between border-b-2 border-ink px-5 py-3">
         <div className="flex items-center gap-2">
-          <span className="font-display text-[1.6rem] font-black uppercase leading-none text-text">The armband</span>
-          <Info label="The armband, argued">{c.lines.map((l, i) => <p key={i}>{l}</p>)}</Info>
+          <span className="font-display text-[1.6rem] font-black uppercase leading-none text-text">Captain</span>
+          <Info label="Why this captain">{c.lines.map((l, i) => <p key={i}>{l}</p>)}</Info>
         </div>
         {differential && (
           <span className="bg-spot px-2 py-0.5 font-display text-[13px] font-black uppercase text-ink">
@@ -115,7 +115,7 @@ function Armband({ brief }: { brief: PunditBrief }) {
               <div className={`pundit-bar absolute inset-y-0 left-0 ${o.chosen ? 'bg-spot' : 'bg-ink/35'}`} style={{ width: `${(o.xp / top) * 100}%` }} />
             </div>
             <span className="tabular text-right font-display text-lg font-black text-text">{o.xp.toFixed(1)}</span>
-            <span className="tabular text-right text-[12px] text-text-muted" title="top-10k managers captaining him">{o.field_captain_share === null ? '—' : `${Math.round(o.field_captain_share * 100)}% C`}</span>
+            <span className="tabular text-right text-[12px] text-text-muted" title="Share of the top 10k captaining him">{o.field_captain_share === null ? '—' : `${Math.round(o.field_captain_share * 100)}% C`}</span>
           </div>
         ))}
       </div>
@@ -142,23 +142,22 @@ export function PunditDesk({ plan }: { plan: WeekPlanPayload }) {
         <div className="relative flex flex-wrap items-end gap-x-12 gap-y-4">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-paper/55">
-              the pundit&apos;s desk · chance of top 10k
+              chance of a top-10k finish
               {rank && (
-                <Info label="How the chance is worked out" className="text-paper">
-                  <p>This gameweek simulated against the top-10k field ({rank.field.sample_size} sampled managers, GW{rank.field.sample_event} picks aged to now).</p>
-                  <p>Later horizon weeks at each option's projected gain; the rest of the season at your measured pace ({rank.pace.mean >= 0 ? '+' : ''}{rank.pace.mean.toFixed(1)} a week, sd {rank.pace.sd.toFixed(1)}, {rank.pace.weeks} weeks).</p>
+                <Info label="How we get this" className="text-paper">
+                  <p>This gameweek played out against {rank.field.sample_size} top-10k teams, then the rest of the season at your current pace ({rank.pace.mean >= 0 ? '+' : ''}{rank.pace.mean.toFixed(1)} pts a week on them).</p>
                   {brief.overview.map((l, i) => <p key={i}>{l}</p>)}
                 </Info>
               )}
             </div>
             <div className="tabular font-display text-[4.2rem] font-black leading-none text-spot">{pct(planOpt?.chance)}</div>
-            <div className="text-[13px] text-paper/70">with the plan · {pct(roll?.chance)} rolling</div>
+            <div className="text-[13px] text-paper/70">making the moves · {pct(roll?.chance)} if you roll</div>
           </div>
           {rank && (
             <div className="flex gap-6">
               {[
-                { v: `${rank.gap}`, l: 'points behind' },
-                { v: (rank.gap / Math.max(rank.weeks_left, 1)).toFixed(1), l: 'needed a week' },
+                { v: `${rank.gap}`, l: 'pts off top 10k' },
+                { v: (rank.gap / Math.max(rank.weeks_left, 1)).toFixed(1), l: 'pts needed a week' },
                 { v: `${Math.abs(rank.pace.mean).toFixed(1)}`, l: `pts a week ${aheadWord(rank.pace.mean)} of the 10k` },
                 { v: `${rank.weeks_left}`, l: 'weeks left' },
               ].map((t) => (

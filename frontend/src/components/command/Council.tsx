@@ -11,7 +11,7 @@ interface CapOption { player_id: number; name: string; xp: number; votes: Vote[]
 interface Cap { kind: 'captain'; label: string; options: CapOption[] }
 interface Payload { status: string; event?: number; decisions?: (Move | Cap)[]; sources?: string[] }
 
-const NAME: Record<string, string> = { model: 'Model', verdict: 'Verdict', read: 'Football read', manager: 'Manager', analyst: 'Analyst', crowd: 'Crowd', eye: 'Your eye', checks: 'Checks' }
+const NAME: Record<string, string> = { model: 'xP', verdict: 'Rating', read: 'Scout', manager: 'Presser', analyst: 'Match notes', crowd: 'Transfers', eye: 'Your eye', checks: 'Checks' }
 
 function Tiles({ votes }: { votes: Vote[] }) {
   return (
@@ -38,7 +38,7 @@ function Tally({ f, a, n }: { f: number; a: number; n: number }) {
   return (
     <div className="shrink-0 text-right">
       <div className="tabular font-display text-3xl font-black leading-none"><span className="text-pitch-green">{f}</span><span className="text-text-faint">–</span><span className="text-alert-red">{a}</span></div>
-      <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-text-faint">of {n} for–against</div>
+      <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-text-faint">of {n} sources</div>
     </div>
   )
 }
@@ -50,14 +50,14 @@ export function Council() {
   const n = d.sources?.length ?? 8
   return (
     <section className="px-8 py-6">
-      <h2 className="font-display text-text">The council · GW{d.event}</h2>
-      <p className="voice mt-1 text-[15px] text-text-muted">Every source the system reads, voting on the call. Hover a tile for its reason.</p>
+      <h2 className="font-display text-text">Every source · GW{d.event}</h2>
+      <p className="mt-1 text-[14px] text-text-muted">Every source we check, for or against the call. Hover for why.</p>
       <div className="mt-4 space-y-3">
         {d.decisions!.map((x, i) => x.kind === 'move' ? (
           <div key={i} className="flex items-center gap-4 border-2 border-ink bg-paper p-3">
             <div className="w-56 shrink-0">
               <div className="font-display text-xl font-black uppercase leading-none">{x.label}</div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">{x.source === 'plan' ? 'the plan' : "the pundit's call"}</div>
+              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">{x.source === 'plan' ? 'optimiser' : 'our call'}</div>
             </div>
             <div className="min-w-0 flex-1"><Tiles votes={x.votes} /></div>
             <Tally f={x.for} a={x.against} n={n} />
@@ -73,8 +73,8 @@ export function Council() {
                 <div key={o.player_id} className="flex items-center gap-4">
                   <div className="w-56 shrink-0 font-display text-lg font-black uppercase">
                     {o.name} <span className="tabular text-[13px] text-text-faint">{o.xp.toFixed(1)}</span>
-                    {k === 0 && <span className="ml-2 bg-ink px-1 text-[10px] text-paper">plan</span>}
-                    {pick && <span className="ml-1 bg-spot px-1 text-[10px] text-ink">council</span>}
+                    {k === 0 && <span className="ml-2 bg-ink px-1 text-[10px] text-paper">optimiser</span>}
+                    {pick && <span className="ml-1 bg-spot px-1 text-[10px] text-ink">most backed</span>}
                   </div>
                   <div className="min-w-0 flex-1"><Tiles votes={o.votes} /></div>
                   <Tally f={o.for} a={o.against} n={n} />

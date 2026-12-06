@@ -161,7 +161,7 @@ function Spotlight({ plan }: { plan: WeekPlanPayload }) {
       />
       <div className="absolute left-6 top-5 flex items-center gap-2">
         <span className="flex size-8 items-center justify-center rounded-full bg-broadcast-gold font-display text-base font-bold text-broadcast-gold-ink">C</span>
-        <span className="bg-ink px-2 py-1 text-[11.5px] font-bold uppercase tracking-[0.16em] text-paper">The armband · GW{plan.event}</span>
+        <span className="bg-ink px-2 py-1 text-[11.5px] font-bold uppercase tracking-[0.16em] text-paper">Captain · GW{plan.event}</span>
       </div>
       <div className="relative bg-ink px-6 pb-5 pt-4 text-paper">
         <Link to={`/player/${cap.player_id}`} className="-mt-14 block font-display text-[4.6rem] font-black uppercase leading-[0.82] text-paper [text-shadow:4px_4px_0_var(--spot)] hover:text-spot">
@@ -169,11 +169,11 @@ function Spotlight({ plan }: { plan: WeekPlanPayload }) {
         </Link>
         <div className="mt-3 flex items-baseline gap-4">
           {Number.isFinite(cap.median) && <span className="font-display text-4xl font-bold tabular text-pitch-green">{cap.median.toFixed(1)}</span>}
-          <span className="text-[13px] text-paper/70">{useP ? "the pundit's armband" : 'expected points, doubled'}</span>
+          <span className="text-[13px] text-paper/70">{useP ? 'our pick' : 'xP with the armband'}</span>
           {next && <span className={`ml-auto px-2 py-0.5 text-[12px] font-bold ${fdrFill(next.difficulty)}`}>{next.opponent_short} {next.is_home ? 'H' : 'A'}</span>}
         </div>
-        {useP && model ? <div className="mt-2 font-serif text-[17px] italic text-paper/75">the model's pick, {model.name} on {model.median.toFixed(1)}</div>
-          : second && <div className="mt-2 font-serif text-[17px] italic text-paper/75">next best, {second.name} on {second.median.toFixed(1)}</div>}
+        {useP && model ? <div className="mt-2 font-serif text-[17px] italic text-paper/75">optimiser would go {model.name}, {model.median.toFixed(1)}</div>
+          : second && <div className="mt-2 font-serif text-[17px] italic text-paper/75">next best {second.name}, {second.median.toFixed(1)}</div>}
       </div>
     </div>
   )
@@ -249,22 +249,22 @@ export function CommandStage({ plan }: { plan: WeekPlanPayload }) {
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="relative overflow-hidden bg-panel">
           <div className={`absolute left-6 top-5 z-10 ${floodlit ? '[&_*]:!text-paper' : ''}`}>
-            <h2 className="font-display text-xl font-semibold text-text">{pBlock ? `The pundit's GW${plan.event} eleven` : `Your GW${plan.event} eleven`}</h2>
+            <h2 className="font-display text-xl font-semibold text-text">{pBlock ? `Our GW${plan.event} XI` : `Your GW${plan.event} XI`}</h2>
             <div className="mt-1 text-[13px] text-text-muted">
-              {formation} · <span className="font-semibold text-text">{total.toFixed(1)}</span> xP from the eleven
-              {(plan.moves ?? []).length > 0 ? ' · after the moves' : ''}
+              {formation} · <span className="font-semibold text-text">{total.toFixed(1)}</span> xP
+              {(plan.moves ?? []).length > 0 ? ' · after transfers' : ''}
             </div>
           </div>
           <button
             type="button"
             onClick={() => setFloodlit((v) => !v)}
             className="absolute right-5 top-5 z-20 border-2 border-ink bg-paper px-3 py-1 font-display text-[13px] font-black uppercase tracking-[0.08em] text-ink shadow-[3px_3px_0_var(--color-ink)] hover:bg-spot"
-            title="The eleven in a floodlit 3D stadium: drag to orbit, scroll to zoom, click a player for his file"
+            title="Drag to orbit, scroll to zoom, click a player to open him"
           >
-            {floodlit ? 'Broadcast view' : 'Under the lights 3D'}
+            {floodlit ? 'Pitch view' : '3D stadium'}
           </button>
           {floodlit ? (
-            <Suspense fallback={<div className="grid h-[560px] place-items-center bg-[#0a0d14] font-display text-paper">Switching on the floodlights</div>}>
+            <Suspense fallback={<div className="grid h-[560px] place-items-center bg-[#0a0d14] font-display text-paper">Loading the stadium</div>}>
               <Stadium3D players={lit} ticker={ticker} />
             </Suspense>
           ) : (
@@ -279,7 +279,7 @@ export function CommandStage({ plan }: { plan: WeekPlanPayload }) {
           )}
           {block.bench.length > 0 && (
             <div className="flex flex-wrap items-center gap-4 border-t-2 border-ink bg-raised px-6 py-3">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint" title="Outfield order set for the most expected points from automatic substitutions">Bench</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint" title="Bench order set for autosubs">Bench</span>
               {block.bench.map((p, i) => (
                 <Link key={p.player_id} to={`/player/${p.player_id}`} className="flex items-center gap-2 opacity-85 hover:opacity-100">
                   <span className="font-display text-[13px] text-text-faint">{i + 1}</span>
@@ -289,7 +289,7 @@ export function CommandStage({ plan }: { plan: WeekPlanPayload }) {
                 </Link>
               ))}
               {(plan.lineup_after?.bench_gain ?? 0) >= 0.05 && (
-                <span className="ml-auto bg-ink px-2 py-0.5 font-display text-[12px] font-black uppercase text-paper">order set for auto-subs +{plan.lineup_after!.bench_gain!.toFixed(2)}</span>
+                <span className="ml-auto bg-ink px-2 py-0.5 font-display text-[12px] font-black uppercase text-paper">bench order for autosubs +{plan.lineup_after!.bench_gain!.toFixed(2)}</span>
               )}
             </div>
           )}

@@ -39,7 +39,7 @@ export function RunOfFixtures({ ticker, mine }: { ticker: NonNullable<PreviewsPa
     <section className="border-b border-divider px-10 py-7">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-text">The run of fixtures</h2>
+          <h2 className="font-display text-2xl font-bold text-text">Fixture run</h2>
           <Note>
             The next six gameweeks from the team model, not the official difficulty number.{' '}
             {mode === 'attack' ? 'Goals each club is expected to score.' : 'Chance each club keeps a clean sheet.'} Colour is rank across every cell.

@@ -167,26 +167,26 @@ def _labels(p: dict) -> list[dict]:
     lo = lambda k, t=25: q.get(k) is not None and q[k] <= t
     add(hi("possession"), "Keeps the ball", "neutral", f"{m['possession']:.0f}% possession" if m["possession"] else "")
     add(lo("possession"), "Plays without the ball", "neutral", f"{m['possession']:.0f}% possession" if m["possession"] else "")
-    add(hi("ball_winning"), "Wins it back", "good", f"{m['ball_winning']:.0f} tackles + interceptions a match" if m["ball_winning"] else "")
-    add(hi("box_defending") and lo("possession", 40), "Defends the box", "neutral", f"{m['box_defending']:.0f} clearances + blocks a match" if m["box_defending"] else "")
-    add(hi("distance_km") or hi("sprints"), "Runs hard", "good", f"{m['distance_km'] or 0:.1f} km, {m['sprints'] or 0:.0f} sprints a match")
-    add(hi("box_touches"), "Lives in the box", "good", f"{m['box_touches']:.0f} touches in the opposition box a match" if m["box_touches"] else "")
+    add(hi("ball_winning"), "Wins it back", "good", f"{m['ball_winning']:.0f} tackles and interceptions a game" if m["ball_winning"] else "")
+    add(hi("box_defending") and lo("possession", 40), "Defends the box", "neutral", f"{m['box_defending']:.0f} clearances and blocks a game" if m["box_defending"] else "")
+    add(hi("distance_km") or hi("sprints"), "Runs hard", "good", f"{m['distance_km'] or 0:.1f} km, {m['sprints'] or 0:.0f} sprints a game")
+    add(hi("box_touches"), "Lives in the box", "good", f"{m['box_touches']:.0f} box touches a game" if m["box_touches"] else "")
     add(hi("xg_per_shot"), "Shoots from good places", "good", f"{m['xg_per_shot']:.2f} xG a shot" if m["xg_per_shot"] else "")
     add(lo("xg_per_shot") and hi("shots", 50), "Shoots from distance", "bad", f"{m['xg_per_shot']:.2f} xG a shot" if m["xg_per_shot"] else "")
-    add(lo("xg_against"), "Hard to create against", "good", f"{m['xg_against']:.2f} xG conceded a match" if m["xg_against"] else "")
-    add(hi("xg_against"), "Opens up", "bad", f"{m['xg_against']:.2f} xG conceded a match" if m["xg_against"] else "")
+    add(lo("xg_against"), "Hard to create against", "good", f"{m['xg_against']:.2f} xG against a game" if m["xg_against"] else "")
+    add(hi("xg_against"), "Opens up", "bad", f"{m['xg_against']:.2f} xG against a game" if m["xg_against"] else "")
     lead = _push(p, "leading")
     if lead is not None:
-        add(q.get("leading_push") is not None and q["leading_push"] <= 25, "Sits on a lead", "neutral", f"attack {lead:.0%} of its level-score rate when ahead, over {p['states']['leading']['minutes']} minutes ahead")
-        add(q.get("leading_push") is not None and q["leading_push"] >= 75, "Keeps going when ahead", "good", f"attack {lead:.0%} of its level-score rate when ahead, over {p['states']['leading']['minutes']} minutes ahead")
+        add(q.get("leading_push") is not None and q["leading_push"] <= 25, "Sits on a lead", "neutral", f"attacks at {lead:.0%} of their normal rate once ahead")
+        add(q.get("leading_push") is not None and q["leading_push"] >= 75, "Keeps going when ahead", "good", f"attacks at {lead:.0%} of their normal rate once ahead")
     trail = _push(p, "trailing")
     if trail is not None:
-        add(q.get("trailing_push") is not None and q["trailing_push"] >= 75, "Chases hard when behind", "good", f"attack {trail:.0%} of its level-score rate when behind, over {p['states']['trailing']['minutes']} minutes behind")
-        add(q.get("trailing_push") is not None and q["trailing_push"] <= 25, "Flat when behind", "bad", f"attack {trail:.0%} of its level-score rate when behind, over {p['states']['trailing']['minutes']} minutes behind")
+        add(q.get("trailing_push") is not None and q["trailing_push"] >= 75, "Chases hard when behind", "good", f"attacks at {trail:.0%} of their normal rate when behind")
+        add(q.get("trailing_push") is not None and q["trailing_push"] <= 25, "Flat when behind", "bad", f"attacks at {trail:.0%} of their normal rate when behind")
     add(lo("first_sub"), "Early changes", "bad", f"first change at {m['first_sub']:.0f}' (median)" if m["first_sub"] else "")
     add(hi("first_sub"), "Late changes", "good", f"first change at {m['first_sub']:.0f}' (median)" if m["first_sub"] else "")
-    add(hi("rotation"), "Rotates", "bad", f"{m['rotation']:.1f} changes to the eleven a match" if m["rotation"] is not None else "")
-    add(lo("rotation"), "Settled eleven", "good", f"{m['rotation']:.1f} changes to the eleven a match" if m["rotation"] is not None else "")
+    add(hi("rotation"), "Rotates", "bad", f"{m['rotation']:.1f} changes to the XI a game" if m["rotation"] is not None else "")
+    add(lo("rotation"), "Settled XI", "good", f"{m['rotation']:.1f} changes to the XI a game" if m["rotation"] is not None else "")
     return out
 
 

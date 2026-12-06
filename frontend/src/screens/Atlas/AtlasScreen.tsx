@@ -156,7 +156,7 @@ export function AtlasScreen() {
     return (
       <ScreenError
         title="No shots to show"
-        description="The shot atlas could not be fetched. Every dot on this screen is a real recorded shot, so an empty atlas means the data is unavailable right now, not that nobody has shot."
+        description="Couldn’t load the shot map. Try again in a minute."
         message={state.error.message}
       />
     )
@@ -165,7 +165,7 @@ export function AtlasScreen() {
     return (
       <div>
         <Masthead edition="The Atlas" title="Every shot this season" />
-        <div className="px-10 py-16 text-sm text-text-muted">No synced matches carry shot data yet.</div>
+        <div className="px-10 py-16 text-sm text-text-muted">No shot data yet.</div>
       </div>
     )
   }
@@ -240,8 +240,8 @@ export function AtlasScreen() {
             <span><span className="mr-1.5 inline-block size-2 rounded-full bg-broadcast-blue align-middle" />league, goal</span>
             <span><span className="mr-1.5 inline-block size-2 rounded-full border border-broadcast-blue align-middle" />league, no goal</span>
             <span><span className="mr-1.5 inline-block size-2 rounded-full border-2 border-alert-red align-middle" />woodwork</span>
-            {showHeat && <span><span className="mr-1.5 inline-block h-2 w-3 bg-pitch-green/70 align-middle" />smoothed shot density, xG-weighted</span>}
-            <span className="ml-auto">dot area = xG · attacking right</span>
+            {showHeat && <span><span className="mr-1.5 inline-block h-2 w-3 bg-pitch-green/70 align-middle" />where the best chances come from</span>}
+            <span className="ml-auto">bigger dot = better chance · attacking right</span>
           </div>
 
           {hover && (
@@ -320,7 +320,7 @@ export function AtlasScreen() {
       )}
 
       <div className="border-t border-divider bg-raised/40 px-10 py-6">
-        <div className="mb-2 text-[13px] font-bold text-broadcast-gold">What this is</div>
+        <div className="mb-2 text-[13px] font-bold text-broadcast-gold">How it works</div>
         <div className="max-w-3xl text-xs leading-relaxed text-text-muted">{data.method}</div>
       </div>
     </div>

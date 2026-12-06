@@ -11,7 +11,7 @@ export function DeskStrip({ desk: d }: { desk: DeskPayload | null }) {
   const flagged = d.injuries.filter((i) => i.mine || i.target).slice(0, 4)
   if (items.length === 0 && flagged.length === 0) return null
   return (
-    <Panel title="In the news" right={<Link to="/desk" className="font-medium hover:text-text">Open the desk &rarr;</Link>}>
+    <Panel title="In the news" right={<Link to="/desk" className="font-medium hover:text-text">All news &rarr;</Link>}>
       <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div>
           {items.map((a) => (
@@ -24,7 +24,7 @@ export function DeskStrip({ desk: d }: { desk: DeskPayload | null }) {
           ))}
         </div>
         <div>
-          {flagged.length > 0 && <div className="mb-1 text-[13px] font-medium text-text-faint">Official injury notes</div>}
+          {flagged.length > 0 && <div className="mb-1 text-[13px] font-medium text-text-faint">FPL injury notes</div>}
           {flagged.map((i) => (
             <div key={i.player_id} className="border-b border-divider py-2 text-sm last:border-0">
               <Link to={`/player/${i.player_id}`} className="font-semibold text-text hover:text-pitch-green">{i.name}</Link>{' '}

@@ -72,7 +72,7 @@ function Hero({ d, pick }: { d: ReviewPayload; pick: (e: number) => void }) {
             <div className="voice text-xl text-paper/70">the gameweek {d.event} report{d.chip ? ` · ${CHIP[d.chip] ?? d.chip}` : ''}</div>
             <div className="flex items-end gap-4">
               <div className="tabular font-display text-[9.5rem] font-black leading-[0.78] [text-shadow:6px_6px_0_var(--spot)]">{d.points}</div>
-              <div className="pb-3 font-display text-2xl font-black uppercase leading-none text-paper/80">points{d.hits ? <><br /><span className="text-alert-red">−{d.hits} hits</span></> : null}{d.provisional ? <><br /><span className="text-broadcast-gold" title="FPL has not finished counting this gameweek: this is your eleven on the player points so far. Its average and your rank catch up later.">provisional</span></> : null}</div>
+              <div className="pb-3 font-display text-2xl font-black uppercase leading-none text-paper/80">points{d.hits ? <><br /><span className="text-alert-red">−{d.hits} hits</span></> : null}{d.provisional ? <><br /><span className="text-broadcast-gold" title="FPL hasn’t finished this gameweek yet. Average and rank update later.">provisional</span></> : null}</div>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-[2px] self-end border-2 border-paper/30 bg-paper/30">
@@ -117,8 +117,8 @@ function Tile({ p }: { p: ReviewPlayer }) {
       </div>
       <div className="border-t-2 border-ink bg-ink px-1.5 py-0.5 font-display text-[14px] font-black uppercase leading-tight text-paper">{p.name}</div>
       <div className="flex justify-between bg-paper px-1.5 py-0.5 text-[11px] text-text-muted">
-        <span title="projected at the deadline">xP {p.predicted !== null ? p.predicted.toFixed(1) : '—'}</span>
-        <span title="points with the finishing and goals-against luck taken out">fair {p.deserved !== null ? p.deserved.toFixed(1) : '—'}</span>
+        <span title="xP at the deadline">xP {p.predicted !== null ? p.predicted.toFixed(1) : '—'}</span>
+        <span title="points with the luck taken out">deserved {p.deserved !== null ? p.deserved.toFixed(1) : '—'}</span>
       </div>
     </Link>
   )
@@ -131,7 +131,7 @@ function Eleven({ d }: { d: ReviewPayload }) {
   return (
     <section className="px-10 pb-8 pt-7">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="font-display text-text">The eleven, as it scored</h2>
+        <h2 className="font-display text-text">Your XI</h2>
         <div className="text-[13px] text-text-muted">
           projected {d.predicted.toFixed(1)} · fair {d.deserved.toFixed(1)} · scored <span className="font-semibold text-text">{d.counted}</span>
           {d.subs.length > 0 && <> · auto-subs: {d.subs.map((s) => `${s.out} → ${s.into}`).join(', ')}</>}
@@ -179,7 +179,7 @@ function Swings({ d }: { d: ReviewPayload }) {
   return (
     <section className="px-10 pb-8 pt-7">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="font-display text-text">Where the rank was won and lost</h2>
+        <h2 className="font-display text-text">Where you won and lost rank</h2>
         {net !== null && <span className={`tabular font-display text-2xl font-black ${net >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>{signed(net, 1)} on the top 10k</span>}
       </div>
       <Note>
@@ -204,21 +204,21 @@ function Verdicts({ d }: { d: ReviewPayload }) {
   return (
     <section className="grid grid-cols-1 gap-6 px-10 pb-8 pt-7 xl:grid-cols-3">
       <div className={card}>
-        <div className={label}>The armband</div>
+        <div className={label}>Captain</div>
         {c ? (
           <>
             <div className="mt-1 font-display text-3xl font-black uppercase text-text">{c.captain.name}</div>
             <div className="tabular font-display text-5xl font-black leading-none text-text">{c.captain.actual * c.multiplier}<span className="ml-2 text-lg text-text-muted">pts ×{c.multiplier}</span></div>
             <p className="mt-3 text-[13.5px] leading-snug text-text-muted">
               Best in your eleven: <span className="font-semibold text-text">{c.best_actual.name}</span> ({c.best_actual.actual}).
-              {c.cost > 0 ? <> The armband left <span className="font-semibold text-alert-red">{c.cost}</span> on the table, </> : <> Nothing left on the table, </>}
+              {c.cost > 0 ? <> Captaincy left <span className="font-semibold text-alert-red">{c.cost}</span> pts on the table, </> : <> Right captain, </>}
               and on the chances it was worth {c.captain.deserved.toFixed(1)} a go.
             </p>
           </>
-        ) : <p className="mt-2 text-sm text-text-muted">No captain record for this gameweek.</p>}
+        ) : <p className="mt-2 text-sm text-text-muted">No captain this gameweek.</p>}
       </div>
       <div className={`${card} ${d.plan && d.plan.score > d.counted - d.hits ? '!bg-[color-mix(in_srgb,var(--broadcast-gold)_14%,var(--paper))]' : ''}`}>
-        <div className={label}>The plan of record</div>
+        <div className={label}>What our plan said</div>
         {d.plan ? (
           <>
             <div className="mt-1 flex items-baseline gap-3">
@@ -228,25 +228,25 @@ function Verdicts({ d }: { d: ReviewPayload }) {
               </span>
             </div>
             <ul className="mt-3 space-y-1 text-[13.5px] text-text-muted">
-              {d.plan.moves.length === 0 && <li>It said roll.</li>}
+              {d.plan.moves.length === 0 && <li>Roll.</li>}
               {d.plan.moves.map((m) => (
                 <li key={m.into.player_id ?? 0}>
                   {m.out.name} <span className="tabular">({m.out.points})</span> → <span className="font-semibold text-text">{m.into.name}</span>{' '}
                   <span className={`tabular font-semibold ${m.into.points - m.out.points >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>({m.into.points}, {signed(m.into.points - m.out.points)})</span>
                 </li>
               ))}
-              <li>Armband: {d.plan.captain.name} ({d.plan.captain.points}){d.plan.hits ? ` · ${d.plan.hits} in hits` : ''}</li>
+              <li>Captain: {d.plan.captain.name} ({d.plan.captain.points}){d.plan.hits ? ` · ${d.plan.hits} in hits` : ''}</li>
             </ul>
-            <Note>Its eleven on the real points, its bench covering anyone who did not play.</Note>
+            <Note>Its XI on the actual points, with autosubs.</Note>
             {(d.plan.eye_held_back ?? []).length > 0 && (
               <div className="mt-3 border-t-2 border-ink pt-2">
-                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">the football eye held back</div>
+                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">moves held back on form</div>
                 <ul className="mt-1 space-y-1 text-[13px] text-text-muted">
                   {d.plan.eye_held_back!.map((m) => (
                     <li key={`${m.out.player_id}-${m.into.player_id}`}>
                       {m.out.name} <span className="tabular">({m.out.points})</span> → {m.into.name} <span className="tabular">({m.into.points})</span>{' '}
                       <span className={`tabular font-semibold ${m.gate_won >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>
-                        {m.gate_won > 0 ? `eye right by ${m.gate_won}` : m.gate_won < 0 ? `eye cost ${-m.gate_won}` : 'level'}
+                        {m.gate_won > 0 ? `right call, +${m.gate_won}` : m.gate_won < 0 ? `cost us ${-m.gate_won}` : 'level'}
                       </span>
                     </li>
                   ))}
@@ -270,7 +270,7 @@ function Verdicts({ d }: { d: ReviewPayload }) {
               const called = L.filter((r) => r.pundit != null)
               return (
                 <div className="mt-3 border-t-2 border-ink pt-2">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">every week a plan existed</div>
+                  <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">every week so far</div>
                   <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                     {L.map((r) => (
                       <span key={r.event} className="tabular text-[12.5px] text-text-muted">
@@ -282,18 +282,18 @@ function Verdicts({ d }: { d: ReviewPayload }) {
                     you {you} · plan {planned} <span className={you >= planned ? 'text-pitch-green' : 'text-alert-red'}>({you >= planned ? '+' : ''}{you - planned} you)</span>
                   </div>
                   {called.length > 0 && (
-                    <div className="mt-1 text-[13px] font-semibold text-text-muted" title="Gameweeks with a pundit's call only">
-                      With a pundit&apos;s call ({called.map((r) => `GW${r.event}`).join(', ')}): pundit {called.reduce((n, r) => n + (r.pundit ?? 0), 0)} · plan {called.reduce((n, r) => n + r.plan, 0)} · you {called.reduce((n, r) => n + r.you, 0)}
+                    <div className="mt-1 text-[13px] font-semibold text-text-muted" title="Only weeks we made a call">
+                      Weeks we made a call ({called.map((r) => `GW${r.event}`).join(', ')}): us {called.reduce((n, r) => n + (r.pundit ?? 0), 0)} · optimiser {called.reduce((n, r) => n + r.plan, 0)} · you {called.reduce((n, r) => n + r.you, 0)}
                     </div>
                   )}
                 </div>
               )
             })()}
           </>
-        ) : <p className="mt-2 text-sm text-text-muted">No plan was stored before this deadline.</p>}
+        ) : <p className="mt-2 text-sm text-text-muted">No plan saved before this deadline.</p>}
       </div>
       <div className={card}>
-        <div className={label}>Model and luck</div>
+        <div className={label}>Luck</div>
         <div className="mt-2 grid grid-cols-3 gap-2 text-center">
           {[['projected', d.predicted.toFixed(1)], ['fair', d.deserved.toFixed(1)], ['scored', String(d.counted)]].map(([k, v]) => (
             <div key={k} className="border-2 border-ink bg-raised py-2">
@@ -303,8 +303,8 @@ function Verdicts({ d }: { d: ReviewPayload }) {
           ))}
         </div>
         <p className="mt-3 text-[13.5px] leading-snug text-text-muted">
-          {luck >= 0 ? <>Finishing and goals-against luck added <span className="font-semibold text-pitch-green">{luck.toFixed(1)}</span></> : <>Finishing and goals-against luck cost <span className="font-semibold text-alert-red">{(-luck).toFixed(1)}</span></>}
-          ; the model's projection for the eleven that played was {Math.abs(d.counted - d.predicted).toFixed(1)} {d.counted >= d.predicted ? 'under' : 'over'} the result.
+          {luck >= 0 ? <>Luck gave you <span className="font-semibold text-pitch-green">{luck.toFixed(1)}</span></> : <>Luck cost you <span className="font-semibold text-alert-red">{(-luck).toFixed(1)}</span></>}
+          ; your XI’s xP was {Math.abs(d.counted - d.predicted).toFixed(1)} {d.counted >= d.predicted ? 'under' : 'over'} what they scored.
         </p>
       </div>
     </section>
@@ -315,7 +315,7 @@ function Stars({ d }: { d: ReviewPayload }) {
   const mine = new Set(d.squad.map((p) => p.player_id))
   return (
     <section className="px-10 pb-8 pt-7">
-      <h2 className="font-display text-text">The week's best</h2>
+      <h2 className="font-display text-text">Team of the week</h2>
       <div className="mt-4 flex flex-wrap gap-5">
         {d.stars.map((s, i) => (
           <Link key={s.player_id ?? i} to={`/player/${s.player_id}`} className="relative w-40 border-2 border-ink bg-paper shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-y-1">
@@ -348,13 +348,13 @@ export function ReviewScreen() {
             { label: `GW${r.event} score`, value: r.points, sub: r.provisional ? 'provisional until FPL confirms bonus' : 'final' },
             { label: edge == null ? 'Against the top 10k' : `Pts ${aheadWord(edge)} of the top 10k`, value: edge == null ? '–' : Math.abs(edge).toFixed(1), tone: edge == null ? undefined : edge >= 0 ? 'good' as const : 'bad' as const, sub: r.top10k_field != null ? `field ${r.top10k_field.toFixed(1)}` : undefined },
             { label: 'Overall rank', value: r.rank ? r.rank.toLocaleString() : r.previous_rank ? `~${r.previous_rank.toLocaleString()}` : '–', sub: r.rank && r.previous_rank ? `from ${r.previous_rank.toLocaleString()}` : undefined },
-            { label: 'Left on the bench', value: r.bench_points ?? '–', tone: (r.bench_points ?? 0) >= 10 ? 'bad' as const : undefined },
+            { label: 'Bench points', value: r.bench_points ?? '–', tone: (r.bench_points ?? 0) >= 10 ? 'bad' as const : undefined },
           ]
         })() : undefined}
       />
       {state.status === 'loading' && <div className="animate-pulse px-10 py-8"><Skel className="h-72 w-full" /><Skel className="mt-6 h-96 w-full" /></div>}
-      {state.status === 'error' && <ScreenError title="The report is unavailable" description="The gameweek could not be read back." message={state.error.message} />}
-      {state.status === 'ready' && state.data.status !== 'ok' && <p className="px-10 py-8 text-sm text-text-muted">No finished gameweek with your picks and FPL's per-player points yet.</p>}
+      {state.status === 'error' && <ScreenError title="Review unavailable" description="The gameweek could not be read back." message={state.error.message} />}
+      {state.status === 'ready' && state.data.status !== 'ok' && <p className="px-10 py-8 text-sm text-text-muted">No finished gameweek to review yet.</p>}
       {state.status === 'ready' && state.data.status === 'ok' && (
         <>
           <Hero d={state.data} pick={setEvent} />

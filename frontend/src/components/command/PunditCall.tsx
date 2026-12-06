@@ -33,7 +33,7 @@ function Suggested({ items }: { items: NonNullable<Payload['suggested']> }) {
     try {
       const res = await fetch(`/api/pundit-view?accept=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'X-FPL-Refresh': '1' } })
       const body = await res.json()
-      setDone((d) => ({ ...d, [key]: body.status === 'accepted' ? 'In the plan · rebuilding' : 'Gone' }))
+      setDone((d) => ({ ...d, [key]: body.status === 'accepted' ? 'Added · updating plan' : 'Gone' }))
     } catch {
       setDone((d) => ({ ...d, [key]: 'Failed' }))
     }
@@ -41,8 +41,8 @@ function Suggested({ items }: { items: NonNullable<Payload['suggested']> }) {
   return (
     <div className="mt-3 border-t border-paper/25 pt-2">
       <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-spot">
-        Situation changes the numbers lag
-        <Info label="Suggested views">Found each cycle for your squad and the plan&apos;s targets: a regular fit again whose cover is still listed to start (the start feed cannot have both), or an injury headline FPL has not flagged (regulars behind one played 60+ at 0.89x their record). Nothing changes until you accept; an accepted view is scored like any other.</Info>
+        News the stats haven’t caught up with
+        <Info label="Suggested tweaks">A first-choice player back from injury while his stand-in is still tipped to start, or an injury story FPL hasn’t flagged yet. Nothing changes until you accept.</Info>
       </div>
       <div className="mt-1 grid gap-2">
         {items.map((s) => (
@@ -72,14 +72,14 @@ export function PunditCall() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-paper/60">
-            The pundit&apos;s call · GW{d.event}
-            <Info label="The pundit's call">Claude&apos;s reasoned decision, made in a session from the week&apos;s evidence. It is separate from the plan and is only as fresh as that session: {d.made_at ? new Date(d.made_at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''}. Check the news after it.</Info>
+            Our call · GW{d.event}
+            <Info label="Our call">Made {d.made_at ? new Date(d.made_at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''}. Check team news since then.</Info>
           </div>
           <div className="mt-1 font-display text-3xl font-black uppercase leading-tight">{d.headline}</div>
         </div>
         {b.rows.length > 0 && (
-          <div className="tabular text-right font-display text-lg font-black uppercase" title="Points on the real scores, gameweeks with a call">
-            Pundit {b.pundit} · Plan {b.plan} · You {b.you}
+          <div className="tabular text-right font-display text-lg font-black uppercase" title="Points scored in gameweeks we made a call">
+            Us {b.pundit} · Optimiser {b.plan} · You {b.you}
           </div>
         )}
       </div>
@@ -131,8 +131,8 @@ export function PunditCall() {
       {(d.views ?? []).length > 0 && (
         <div className="mt-3 border-t border-paper/25 pt-2">
           <div className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-paper/60">
-            In the plan&apos;s numbers
-            <Info label="Pundit views">Each view scales one player&apos;s projection for its gameweeks, for a change of situation the numbers cannot see, and every decision reads it: the plan, the eleven, the armband, the Decider. Scored afterwards against what he did{d.view_ledger && d.view_ledger.scored > 0 ? `: ${d.view_ledger.helped} of ${d.view_ledger.scored} player-weeks helped so far` : ''}; a run of wrong reads halves them.</Info>
+            Our tweaks to the numbers
+            <Info label="Tweaks">A nudge to a player’s expected points for a situation the stats can’t see yet, like a starter back from injury or a new role{d.view_ledger && d.view_ledger.scored > 0 ? `. Right ${d.view_ledger.helped} of ${d.view_ledger.scored} times so far` : ''}.</Info>
           </div>
           <div className="mt-1 flex flex-wrap gap-2">
             {d.views!.map((v) => (
@@ -144,8 +144,8 @@ export function PunditCall() {
         </div>
       )}
       <Suggested items={d.suggested ?? []} />
-      {d.differs && <div className="mt-3 border-t border-paper/25 pt-2 text-[14px]"><b className="font-display uppercase text-spot">Against the plan:</b> {d.differs}</div>}
-      {(d.watch ?? []).length > 0 && <div className="mt-2 text-[13.5px] text-paper/75"><b className="font-display uppercase">Changes my mind:</b> {d.watch!.join(' · ')}</div>}
+      {d.differs && <div className="mt-3 border-t border-paper/25 pt-2 text-[14px]"><b className="font-display uppercase text-spot">Where we differ from the optimiser:</b> {d.differs}</div>}
+      {(d.watch ?? []).length > 0 && <div className="mt-2 text-[13.5px] text-paper/75"><b className="font-display uppercase">Would change our mind:</b> {d.watch!.join(' · ')}</div>}
     </section>
   )
 }

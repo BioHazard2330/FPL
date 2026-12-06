@@ -39,7 +39,7 @@ export function Pulse() {
   const cur = lead.length ? lead[i % lead.length] : d.items[0]
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} title="Everything the system took in or changed in the last day"
+      <button type="button" onClick={() => setOpen(true)} title="Everything that changed in the last day"
         className="hidden max-w-[30rem] items-center gap-2 rounded-md bg-white/[0.06] px-2.5 py-1.5 text-left ring-1 ring-white/10 transition hover:bg-white/10 xl:flex">
         <span className="relative flex size-2.5 shrink-0">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#3ddc84] opacity-60" />
@@ -53,10 +53,10 @@ export function Pulse() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="border-l-2 border-ink bg-paper p-0 sm:max-w-lg">
           <SheetHeader className="border-b-2 border-ink p-5">
-            <SheetTitle className="font-display text-3xl font-black uppercase">The pulse</SheetTitle>
+            <SheetTitle className="font-display text-3xl font-black uppercase">Last 24 hours</SheetTitle>
             <p className="voice text-[15px] text-text-muted">
               {d.counts.day} things in the last day, {d.counts.yours} about your players.
-              {d.last_cycle && <> Last background cycle {ago(d.last_cycle)} ago.</>}
+              {d.last_cycle && <> Last update {ago(d.last_cycle)} ago.</>}
             </p>
             {d.tuning && (
               <div className="mt-2 grid grid-cols-5 border-2 border-ink text-center">
@@ -68,7 +68,7 @@ export function Pulse() {
                 ))}
               </div>
             )}
-            {d.tuning && <div className="text-[11.5px] text-text-faint">The sizes the model chose itself from this season's results{d.tuning.fitted_at ? `, refitted ${ago(String(d.tuning.fitted_at))} ago` : ''}.</div>}
+            {d.tuning && <div className="text-[11.5px] text-text-faint">Settings tuned on this season’s results{d.tuning.fitted_at ? `, ${ago(String(d.tuning.fitted_at))} ago` : ''}.</div>}
           </SheetHeader>
           <div className="h-[calc(100vh-15rem)] overflow-y-auto px-5 py-3">
             {d.items.map((x, k) => (

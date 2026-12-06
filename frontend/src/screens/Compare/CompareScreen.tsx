@@ -163,8 +163,8 @@ function Components({ a, b }: { a: ComparePlayer; b: ComparePlayer }) {
   const hi = Math.max(...COMPONENT_LABELS.flatMap(([k]) => [Math.abs(ca[k]), Math.abs(cb[k])]), 0.5)
   return (
     <section className="border-b border-divider px-10 py-7">
-      <h2 className="font-display text-2xl font-bold text-text">Where the next gameweek's points come from</h2>
-      <Note>The model's own breakdown of the one-gameweek projection. Negative parts are deductions.</Note>
+      <h2 className="font-display text-2xl font-bold text-text">Where his points come from next week</h2>
+      <Note>Next gameweek’s xP split up. Negative parts are deductions.</Note>
       {COMPONENT_LABELS.map(([k, label]) => {
         const va = ca[k], vb = cb[k]
         if (va === 0 && vb === 0) return null
@@ -197,13 +197,12 @@ function Verdict({ d }: { d: ComparePayload }) {
   return (
     <section className="border-b border-divider bg-panel px-10 py-6">
       <div className="max-w-4xl text-base leading-relaxed text-text-muted">
-        Over the next {d.window} gameweeks the model has <span className="font-bold text-text">{lead.name}</span> ahead of{' '}
+        Over the next {d.window} gameweeks we have <span className="font-bold text-text">{lead.name}</span> ahead of{' '}
         <span className="font-bold text-text">{trail.name}</span> by <span className="tabular font-bold text-pitch-green">{gap.toFixed(1)}</span> points
         {dearer ? <>, with {dearer.name} costing £{Math.abs(d.price_gap ?? 0).toFixed(1)}m more</> : null}. {d.a.name} leads on {aWins} of the measures
         below, {d.b.name} on {bWins}.
         {d.model_mae !== null && (
-          <> The model's measured error is about {d.model_mae.toFixed(1)} points per player per gameweek, so a gap of {gap.toFixed(1)} over {d.window} gameweeks is
-          {gap < d.model_mae ? ' inside one gameweek of noise: treat it as level.' : ' larger than one gameweek of noise but small against five: treat it as a lean, not a result.'}</>
+          <>{gap < d.model_mae ? ' Too close to call: treat them as level.' : ' A slight edge, not a clear winner.'}</>
         )}
       </div>
     </section>
@@ -239,7 +238,7 @@ function AsTransfer({ d }: { d: ComparePayload }) {
           </span>
         ))}
       </div>
-      <Note>The xP gap is the two players on their own; the week plan prices the same move inside your whole squad, so its figure can differ. Sale price is today's price; FPL pays purchase price plus half the rise, so confirm the bank on the transfers page.</Note>
+      <Note>This compares the two on their own. Inside your squad the gain can differ. Check your selling price in FPL before you confirm.</Note>
     </section>
   )
 }
@@ -289,8 +288,8 @@ function ReadCompare({ a, b }: { a: ComparePlayer; b: ComparePlayer }) {
   return (
     <section className="border-b border-divider px-10 py-7">
       <div className="mb-3 flex flex-wrap items-baseline gap-3">
-        <h2 className="font-display text-2xl font-bold text-text">The football read</h2>
-        <span className="text-[13px] text-text-faint">each line marked by whether that kind of evidence holds up from match to match</span>
+        <h2 className="font-display text-2xl font-bold text-text">Scout’s report</h2>
+        <span className="text-[13px] text-text-faint">each line marked by whether it tends to last</span>
       </div>
       <div className="grid grid-cols-2 gap-10">
         {[a.football_read, b.football_read].map((r) => (
@@ -329,7 +328,7 @@ function CraftCompare({ a, b }: { a: ComparePlayer; b: ComparePlayer }) {
                 </span>
               ))
             ) : (
-              <span className="text-[13px] text-text-faint">no profile above the bar</span>
+              <span className="text-[13px] text-text-faint">not enough minutes</span>
             )}
           </div>
         ))}
@@ -405,8 +404,8 @@ function VerdictCompare({ a, b }: { a: number; b: number }) {
   return (
     <section className="px-10 py-8">
       <div className="mb-3 flex flex-wrap items-baseline gap-3">
-        <h2 className="font-display text-text">The verdict</h2>
-        {lead && <span className="text-[14px] text-text-muted"><b className="text-text">{lead.name}</b> leads by {Math.abs((pa.score ?? 0) - (pb.score ?? 0))} on the six lenses</span>}
+        <h2 className="font-display text-text">Rating</h2>
+        {lead && <span className="text-[14px] text-text-muted"><b className="text-text">{lead.name}</b> leads by {Math.abs((pa.score ?? 0) - (pb.score ?? 0))} on the rating</span>}
       </div>
       <div className="grid gap-5 md:grid-cols-2"><VerdictCard v={pa} /><VerdictCard v={pb} /></div>
     </section>
@@ -430,7 +429,7 @@ export function CompareScreen() {
 
   return (
     <div className="data-in pb-16">
-      <Masthead edition="Compare" title="Two players, on the numbers that decide a transfer" />
+      <Masthead edition="Compare" title="Head to head" />
       <div className="allow-overflow relative z-30 grid grid-cols-2 gap-10 border-b border-divider px-10 py-5">
         <Picker label="Player A" selected={find(a)} index={rows} onPick={(id) => set('a', id)} exclude={b} />
         <Picker label="Player B" selected={find(b)} index={rows} onPick={(id) => set('b', id)} exclude={a} />
@@ -438,7 +437,7 @@ export function CompareScreen() {
 
       {(!a || !b) && (
         <div className="px-10 py-10">
-          <Note>Pick two players. The page lines up what the model projects for each, where those points come from, the season line, and the next five fixtures.</Note>
+          <Note>Pick two players to compare xP, where their points come from, their season and the next five fixtures.</Note>
           <QuickPairs onPick={(x, y) => setParams(new URLSearchParams({ a: String(x), b: String(y) }), { replace: true })} />
         </div>
       )}
@@ -476,7 +475,7 @@ export function CompareScreen() {
               <div key={p.player_id}>
                 <div className="mb-2 text-[12px] text-text-faint">{p.name} · next fixtures</div>
                 <FixtureRun fixtures={p.fixtures} max={5} showEvent />
-                {p.news && <p className="mt-3 text-xs text-text-muted">Official note: {p.news}</p>}
+                {p.news && <p className="mt-3 text-xs text-text-muted">FPL note: {p.news}</p>}
                 <p className="tabular mt-3 text-xs text-text-muted">
                   Season: {p.total_points ?? 0} pts · {p.goals ?? 0}G {p.assists ?? 0}A · {p.minutes} min{p.xg !== null ? ` · xG ${p.xg.toFixed(1)}` : ''}{p.xa !== null ? ` · xA ${p.xa.toFixed(1)}` : ''}
                 </p>

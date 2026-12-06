@@ -93,7 +93,7 @@ export function PlayerGallery({ block, fixtures }: { block: ActionSquadBlock; fi
         {formationReal ? (
           <span className="font-display text-sm font-bold text-text-muted">{formation}</span>
         ) : (
-          <span className="text-[13px] text-text-faint">position data incomplete &mdash; shown as a flat list, not a formation</span>
+          <span className="text-[13px] text-text-faint">positions missing, shown as a list</span>
         )}
       </div>
 

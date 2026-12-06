@@ -22,13 +22,13 @@ const PRICE_CEIL = 16.0
 const POSITION_ROW_LABEL: Record<string, string> = { GKP: 'GK', DEF: 'DEF', MID: 'MID', FWD: 'FWD' }
 
 const OPP_KIND: Record<string, { ink: string; bar: string; blurb: string }> = {
-  Breakout: { ink: 'text-pitch-green', bar: 'bg-pitch-green', blurb: 'cheap, owned by few, projecting well' },
+  Breakout: { ink: 'text-pitch-green', bar: 'bg-pitch-green', blurb: 'cheap, low owned, strong xP' },
   Value: { ink: 'text-broadcast-blue', bar: 'bg-broadcast-blue', blurb: 'points per pound' },
-  Trap: { ink: 'text-alert-red', bar: 'bg-alert-red', blurb: 'owned widely, likely to disappoint' },
-  'Role change': { ink: 'text-broadcast-gold', bar: 'bg-broadcast-gold', blurb: 'a new job on the pitch' },
+  Trap: { ink: 'text-alert-red', bar: 'bg-alert-red', blurb: 'highly owned, likely to disappoint' },
+  'Role change': { ink: 'text-broadcast-gold', bar: 'bg-broadcast-gold', blurb: 'new position or role' },
 }
 
-const CONFIDENCE_WORD: Record<string, string> = { HIGH: 'strong evidence', MEDIUM: 'some evidence', LOW: 'thin evidence' }
+const CONFIDENCE_WORD: Record<string, string> = { HIGH: 'strong case', MEDIUM: 'decent case', LOW: 'weak case' }
 
 /** One market board row: who, what he costs, what he projects, and the one reason he is on the board. Trap rows carry
  * a red wash because the risk is the point; the evidence strength is a word, not a shouted label. */
@@ -90,8 +90,8 @@ function PlayerDetailPanel({ player, fixtures }: { player: ScoutPlayerRow | null
   if (!player) {
     return (
       <div className="sticky top-4 flex h-[70vh] w-80 shrink-0 flex-col items-center justify-center border-2 border-dashed border-divider text-center">
-        <div className="text-[13px] font-bold text-text-faint">Scouting bench</div>
-        <p className="mt-2 max-w-[16rem] text-sm text-text-muted">Select a player from the table to pull up their real scouting profile here.</p>
+        <div className="text-[13px] font-bold text-text-faint">Scouting</div>
+        <p className="mt-2 max-w-[16rem] text-sm text-text-muted">Pick a player from the table to see his profile.</p>
       </div>
     )
   }
@@ -141,7 +141,7 @@ function TemplateTeamBoard({ block }: { block: TemplateTeamBlock }) {
   return (
     <div className="border-b border-divider px-10 py-8">
       <div className="mb-1 text-[13px] font-bold text-text-faint">Template team</div>
-      <div className="mb-5 text-xs text-text-faint">Highest real-owned pool per position - not a formation, a market read.</div>
+      <div className="mb-5 text-xs text-text-faint">Most owned players in each position.</div>
       <div className="pitch-surface flex flex-col gap-6 px-6 py-8">
         {block.positions.map((pos) => (
           <div key={pos.position} className="relative flex items-start gap-4">
@@ -205,8 +205,8 @@ function ExpectedDataLeaderboard({ rows }: { rows: ExpectedDataRow[] }) {
   if (rows.length === 0) return null
   return (
     <div className="border-b border-divider px-10 py-8">
-      <div className="mb-1 text-[13px] font-bold text-text-faint">Expected data</div>
-      <div className="mb-4 text-xs text-text-faint">Real current-season xG/xA, ranked by per-90 rate - not raw totals.</div>
+      <div className="mb-1 text-[13px] font-bold text-text-faint">Underlying numbers</div>
+      <div className="mb-4 text-xs text-text-faint">Season xG and xA per 90.</div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
@@ -297,8 +297,8 @@ export function ScoutScreen() {
   if (state.status === 'error') {
     return (
       <ScreenError
-        title="Scouting data unavailable"
-        description="The scout payload could not be fetched. No ownership, expected-output or differential data is being shown, and none is being estimated in its place."
+        title="Transfer market unavailable"
+        description="Couldn’t load the transfer market. Try again in a minute."
         message={state.error.message}
       />
     )
@@ -319,7 +319,7 @@ export function ScoutScreen() {
     <div className="data-in pb-16">
       <Masthead right={<>{filtered.length} of {rows.length} players</>} stats={opp ? [
         { label: 'Players in view', value: filtered.length, sub: `of ${rows.length}` },
-        { label: 'Fixture swings', value: opp.fixture_swing.length, tone: 'spot' as const, sub: 'runs turning in their favour' },
+        { label: 'Fixture swings', value: opp.fixture_swing.length, tone: 'spot' as const, sub: 'fixtures getting easier' },
         { label: 'Best buys flagged', value: oppCategories.reduce((n: number, c: { rows?: unknown[] }) => n + (c.rows?.length ?? 0), 0) },
       ] : undefined} />
 
@@ -393,12 +393,12 @@ export function ScoutScreen() {
       )}
 
       {state.status === 'ready' && (
-        <Disclosure title="The most-owned team" summary="The highest-owned player in each slot, and how much of your squad it covers">
+        <Disclosure title="The most-owned team" summary="The most owned player in each slot, and how many you have">
           <TemplateTeamBoard block={state.data.template_team} />
         </Disclosure>
       )}
       {state.status === 'ready' && (
-        <Disclosure title="Underlying numbers" summary="Season xG and xA per 90, the chances behind the points">
+        <Disclosure title="Underlying numbers" summary="Season xG and xA per 90">
           <ExpectedDataLeaderboard rows={state.data.expected_data} />
         </Disclosure>
       )}

@@ -90,9 +90,9 @@ function Body({ d }: { d: FieldPayload }) {
           <div>
             <div className="mb-3 text-[12px] text-text-faint">GW{d.event} · the plan against the average manager</div>
             <div className="flex flex-wrap gap-x-10 gap-y-4">
-              <Stat label="Edge" value={sign(plan.edge.mean)} sub="points over the field, on average" tone="text-pitch-green" />
-              <Stat label="Beat the field" value={pct(plan.edge.p_beat)} sub="of simulated gameweeks" />
-              <Stat label="Percentile" value={pct(plan.edge.percentile)} sub="of managers, on a typical week" />
+              <Stat label="Edge" value={sign(plan.edge.mean)} sub="pts ahead of them on average" tone="text-pitch-green" />
+              <Stat label="Beat them" value={pct(plan.edge.p_beat)} sub="how often" />
+              <Stat label="Percentile" value={pct(plan.edge.percentile)} sub="on a typical week" />
             </div>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-text-muted">
               {asSet && roll && (
@@ -121,7 +121,7 @@ function Body({ d }: { d: FieldPayload }) {
       </section>
 
       <section className="border-b border-divider px-10 py-7">
-        <h2 className="mb-3 font-display text-2xl font-bold text-text">Versions of your week</h2>
+        <h2 className="mb-3 font-display text-2xl font-bold text-text">Your options this week</h2>
         <Header />
         {options.map((o) => <EdgeRow key={o.key} label={o.label} e={o.edge} mean={o.mean_points} highlight={o.key === 'plan'} />)}
         {d.model_bias && (
@@ -138,7 +138,7 @@ function Body({ d }: { d: FieldPayload }) {
 
       <section className="border-b border-divider px-10 py-7">
         <div className="mb-1 flex flex-wrap items-baseline justify-between gap-4">
-          <h2 className="font-display text-2xl font-bold text-text">Who wears the armband</h2>
+          <h2 className="font-display text-2xl font-bold text-text">Captain</h2>
           {best && upside && (
             <span className="text-xs text-text-muted">
               Best edge: <span className="font-bold text-text">{best.name}</span>
@@ -159,7 +159,7 @@ function Body({ d }: { d: FieldPayload }) {
             <div className="min-w-0">
               <Link to={`/player/${c.player_id}`} className="font-bold text-text hover:text-pitch-green">{c.name}</Link>
               <span className="ml-2 text-[12px] text-text-faint">{c.team_short}</span>
-              {c.chosen && <span className="ml-2 bg-broadcast-gold px-1 text-[12px] font-bold leading-4 text-broadcast-gold-ink">plan's pick</span>}
+              {c.chosen && <span className="ml-2 bg-broadcast-gold px-1 text-[12px] font-bold leading-4 text-broadcast-gold-ink">our pick</span>}
             </div>
             <div className="tabular text-right text-text-muted">{pct(c.captain_share)}</div>
             <div className="tabular text-right text-text-muted">{c.field_eo.toFixed(2)}</div>
@@ -170,27 +170,27 @@ function Body({ d }: { d: FieldPayload }) {
           </div>
         ))}
         {chosen && best && chosen.player_id !== best.player_id && (
-          <p className="mt-2 text-xs text-alert-red">The plan's captain is not the best edge on this field.</p>
+          <p className="mt-2 text-xs text-alert-red">Our captain isn’t the best pick for rank this week.</p>
         )}
       </section>
 
       <section className="grid grid-cols-2 gap-12 px-10 py-7">
         <div>
-          <h2 className="font-display text-2xl font-bold text-text">What the field has that you do not</h2>
-          <Note>Players with the most field ownership times expected points that are not in your squad. Each is a way to lose rank to a week you played correctly.</Note>
+          <h2 className="font-display text-2xl font-bold text-text">Players they have that you don’t</h2>
+          <Note>Template players you don’t own, biggest threat first. Any of them can cost you rank even if you play your week right.</Note>
           {(d.threats ?? []).map((t) => (
             <div key={t.player_id} className="grid grid-cols-[2.2rem_minmax(0,1fr)_4rem_4rem_4rem] items-center gap-3 border-b border-divider py-2 text-sm">
               <PlayerPhoto code={t.photo_code} teamCode={t.team_code} isGkp={t.position === 'GKP'} className="h-9 w-7" />
               <div className="min-w-0"><Link to={`/player/${t.player_id}`} className="font-bold text-text hover:text-pitch-green">{t.name}</Link><span className="ml-2 text-[12px] text-text-faint">{t.team_short} · {t.position}</span></div>
               <div className="tabular text-right text-text-muted" title="average multiplier across the field">{t.field_eo.toFixed(2)}</div>
               <div className="tabular text-right text-text-muted" title="chance of 8+ points">{pct(t.p_haul)} haul</div>
-              <div className="tabular text-right font-bold text-alert-red" title="field ownership times expected points: what he could cost you against the top 10k">−{t.cost.toFixed(1)} pts</div>
+              <div className="tabular text-right font-bold text-alert-red" title="What he could cost you against the top 10k">−{t.cost.toFixed(1)} pts</div>
             </div>
           ))}
         </div>
         <div>
-          <h2 className="font-display text-2xl font-bold text-text">Where your edge comes from</h2>
-          <Note>For each starter: his expected points times (your multiplier minus the field's). Low or negative means you are only matching the field there.</Note>
+          <h2 className="font-display text-2xl font-bold text-text">Where you gain on them</h2>
+          <Note>Each starter’s xP, weighted by how much more you own him than they do. Near zero means you’re just matching them.</Note>
           {(d.contributions ?? []).map((c) => (
             <div key={c.player_id} className="grid grid-cols-[minmax(0,1fr)_4rem_9rem_4.5rem] items-center gap-3 border-b border-divider py-2 text-sm">
               <div className="min-w-0"><Link to={`/player/${c.player_id}`} className="font-bold text-text hover:text-pitch-green">{c.name}</Link>{c.you === 2 && <span className="ml-2 bg-broadcast-gold px-1 text-[12px] font-bold leading-4 text-broadcast-gold-ink">C</span>}</div>
@@ -213,14 +213,14 @@ export function FieldScreen() {
     <div className="data-in pb-16">
       <Masthead
         edition="The Field"
-        title="This week against everyone else"
+        title="This week vs everyone"
         stats={state.status === 'ready' && state.data.status === 'ok' ? (() => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const f: any = state.data
           const e = f.plan_option?.edge ?? {}
           return [
             { label: 'Overall rank', value: f.posture?.overall_rank ? f.posture.overall_rank.toLocaleString() : '–', sub: f.posture ? `top ${(100 - f.posture.percentile).toFixed(1)}%` : undefined },
-            { label: e.mean != null ? `Pts ${aheadWord(e.mean)} of the 10k, a week` : 'Against the top 10k', value: e.mean != null ? Math.abs(e.mean).toFixed(1) : '–', tone: (e.mean ?? 0) >= 0 ? 'good' as const : 'bad' as const, sub: 'the plan against the field' },
+            { label: e.mean != null ? `Pts ${aheadWord(e.mean)} of the 10k, a week` : 'Against the top 10k', value: e.mean != null ? Math.abs(e.mean).toFixed(1) : '–', tone: (e.mean ?? 0) >= 0 ? 'good' as const : 'bad' as const, sub: 'with the plan' },
             { label: '12+ clear', value: e.big_win != null ? `${Math.round(e.big_win * 100)}%` : '–', tone: 'good' as const },
             { label: '12+ behind', value: e.big_loss != null ? `${Math.round(e.big_loss * 100)}%` : '–', tone: 'bad' as const },
           ]
@@ -243,8 +243,8 @@ export function FieldScreen() {
           <Skel className="mt-6 h-64 w-full" />
         </div>
       )}
-      {state.status === 'error' && <ScreenError title="The field is unavailable" description="The simulation could not be built, so no edge is shown." message={state.error.message} />}
-      {state.status === 'ready' && state.data.status === 'no_plan' && <p className="px-10 py-8 text-sm text-text-muted">There is no week plan yet to measure.</p>}
+      {state.status === 'error' && <ScreenError title="Top-10k comparison unavailable" description="Couldn’t run the numbers this time." message={state.error.message} />}
+      {state.status === 'ready' && state.data.status === 'no_plan' && <p className="px-10 py-8 text-sm text-text-muted">No plan yet to compare.</p>}
       {state.status === 'ready' && state.data.status === 'no_sample' && <p className="px-10 py-8 text-sm text-text-muted">{state.data.detail}. Run <span className="font-mono">fpl sync-eo --event N</span> after a gameweek locks.</p>}
       {state.status === 'ready' && state.data.status === 'ok' && <Body d={state.data} />}
     </div>

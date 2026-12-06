@@ -46,7 +46,7 @@ export function EdgeDensity({ series, min, max, height = H }: { series: Series[]
   const behind = first.hist.reduce((a, v, i) => (min + (i + 0.5) * step < 0 ? a + v : a), 0) / total
 
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} className="h-auto w-full select-none" role="img" aria-label="Distribution of points against the field">
+    <svg viewBox={`0 0 ${W} ${height}`} className="h-auto w-full select-none" role="img" aria-label="Your points against the top 10k">
       <defs>
         {series.map((s) => (
           <linearGradient key={s.key} id={`${uid}-g-${s.key}`} x1="0" x2="0" y1="0" y2="1">

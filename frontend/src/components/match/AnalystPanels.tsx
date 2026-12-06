@@ -79,7 +79,7 @@ const STATE_LABEL = { leading: 'Leading', level: 'Level', trailing: 'Trailing' }
 export function GameState({ story, names }: { story: MatchStory; names: Names }) {
   const prof = story.state_profile
   if (!prof) {
-    return <p className="text-[13px] text-text-faint">The goal timeline does not add up to the final score, so game state was not computed.</p>
+    return <p className="text-[13px] text-text-faint">Goal times don’t match the score, so this one’s skipped.</p>
   }
   const rows: { side: StorySide; label: string; ink: string }[] = [
     { side: 'home', label: names.home, ink: 'text-pitch-green' },
@@ -168,7 +168,7 @@ export function SituationMix({ story, names }: { story: MatchStory; names: Names
         {GROUPS.map((g) => (
           <span key={g.key}><span className={`mr-1.5 inline-block size-2 align-middle ${g.cls}`} />{g.label}</span>
         ))}
-        <span>Each bar is that side's xG split by share; the figure is its total. The league row is the share across {story.league?.team_matches ?? 0} team-matches.</span>
+        <span>Each bar splits a side’s xG by how the chances came. League row is the average across {story.league?.team_matches ?? 0} team-matches.</span>
       </div>
     </div>
   )
@@ -236,7 +236,7 @@ const VERDICT_WORD: Record<string, string> = {
 export function Findings({ findings, limit = 10 }: { findings: StoryFinding[]; limit?: number }) {
   const shown = findings.slice(0, limit)
   if (shown.length === 0) {
-    return <p className="text-[13px] text-text-faint">No finding cleared the analyst's thresholds for this match.</p>
+    return <p className="text-[13px] text-text-faint">Nothing stood out in this one.</p>
   }
   return (
     <div className="space-y-px bg-divider">

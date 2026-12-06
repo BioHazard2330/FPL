@@ -131,7 +131,7 @@ function InjuryRow({ i }: { i: DeskInjury }) {
         <span className="tabular w-9 shrink-0 text-xs font-bold text-text">{chance !== null ? `${chance}%` : '—'}</span>
         <span className="min-w-0 truncate text-xs text-text-muted" title={i.news}>{i.news}</span>
       </div>
-      <div className="mt-0.5 font-mono text-[12px] text-text-faint">official FPL note · {relativeTime(i.added_at) ?? ''}</div>
+      <div className="mt-0.5 font-mono text-[12px] text-text-faint">FPL note · {relativeTime(i.added_at) ?? ''}</div>
       </div>
     </div>
   )
@@ -212,7 +212,7 @@ function PriceBoard({ price }: { price: DeskPayload['price'] }) {
   const leanRise = price.leaning.filter((l) => l.direction === 'RISE_LIKELY')
   const leanFall = price.leaning.filter((l) => l.direction === 'FALL_LIKELY')
   const empty = price.rises.length + price.falls.length + price.leaning.length === 0
-  if (empty) return <p className="text-sm text-text-muted">No price moves in the last 36 hours and no player is leaning either way.</p>
+  if (empty) return <p className="text-sm text-text-muted">No price changes in the last 36 hours and none coming.</p>
   return (
     <div className="grid grid-cols-4 gap-8">
       <div>
@@ -224,11 +224,11 @@ function PriceBoard({ price }: { price: DeskPayload['price'] }) {
         {price.falls.length ? price.falls.map((m) => <MoveCell key={m.player_id} m={m} rise={false} />) : <p className="py-2 text-xs text-text-faint">none</p>}
       </div>
       <div>
-        <Kicker>Leaning up</Kicker>
+        <Kicker>Likely to rise</Kicker>
         {leanRise.length ? leanRise.slice(0, 8).map((l) => <LeanCell key={l.player_id} l={l} />) : <p className="py-2 text-xs text-text-faint">none</p>}
       </div>
       <div>
-        <Kicker>Leaning down</Kicker>
+        <Kicker>Likely to fall</Kicker>
         {leanFall.length ? leanFall.slice(0, 8).map((l) => <LeanCell key={l.player_id} l={l} />) : <p className="py-2 text-xs text-text-faint">none</p>}
       </div>
     </div>
@@ -263,7 +263,7 @@ export function DeskScreen() {
     )
   }
   if (state.status === 'error') {
-    return <ScreenError title="Desk unavailable" description="The news desk could not be fetched, so nothing here is known to be current." message={state.error.message} />
+    return <ScreenError title="News unavailable" description="Couldn’t load the news. Try again in a minute." message={state.error.message} />
   }
   const d = state.data
   const channels = Array.from(new Set(d.videos.map((v) => v.channel)))
@@ -271,7 +271,7 @@ export function DeskScreen() {
   const filters: { key: WireFilter; label: string; n: number }[] = [
     { key: 'all', label: 'All', n: d.wire.length },
     { key: 'yours', label: 'Your players', n: d.wire.filter((a) => a.relevance >= 2).length },
-    { key: 'targets', label: 'Yours + plan targets', n: d.wire.filter((a) => a.relevance >= 1).length },
+    { key: 'targets', label: 'Yours + targets', n: d.wire.filter((a) => a.relevance >= 1).length },
     { key: 'injury', label: 'Fitness', n: d.wire.filter((a) => a.injury).length },
   ]
 
@@ -279,13 +279,13 @@ export function DeskScreen() {
     <div className="data-in pb-16">
       <Masthead
         edition="The Desk"
-        title="What is being said, in the order it matters to you"
+        title="Latest news, most relevant first"
         right={<span className="text-text-muted">{d.counts.articles} articles · {d.counts.yours} name your players · {d.counts.targets} name a plan target</span>}
         stats={[
           { label: 'On the wire', value: d.wire.length, sub: `${d.counts.articles} articles read` },
           { label: 'Your players', value: d.counts.yours, tone: 'spot' as const, sub: 'stories naming them' },
-          { label: 'Plan targets', value: d.counts.targets },
-          { label: 'Fitness stories', value: d.wire.filter((a) => a.injury).length, tone: d.wire.some((a) => a.injury && a.relevance >= 2) ? 'bad' as const : undefined },
+          { label: 'Your targets', value: d.counts.targets },
+          { label: 'Injury news', value: d.wire.filter((a) => a.injury).length, tone: d.wire.some((a) => a.injury && a.relevance >= 2) ? 'bad' as const : undefined },
         ]}
       />
 
@@ -294,7 +294,7 @@ export function DeskScreen() {
       <div className="grid grid-cols-[minmax(0,1fr)_420px] border-b border-divider">
         <div className="border-r border-divider px-10 py-7">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="font-display text-2xl font-bold text-text">The wire</h2>
+            <h2 className="font-display text-2xl font-bold text-text">Latest</h2>
             <div className="flex gap-1">
               {filters.map((f) => (
                 <button
@@ -308,20 +308,20 @@ export function DeskScreen() {
               ))}
             </div>
           </div>
-          {wire.length ? wire.map((a) => <WireRow key={a.id} a={a} />) : <p className="py-6 text-sm text-text-muted">Nothing in this filter in the last five days.</p>}
+          {wire.length ? wire.map((a) => <WireRow key={a.id} a={a} />) : <p className="py-6 text-sm text-text-muted">Nothing here in the last five days.</p>}
         </div>
         <div className="sticky top-0 max-h-screen self-start overflow-y-auto px-8 py-7">
-          <h2 className="mb-1 font-display text-2xl font-bold text-text">Injury wire</h2>
-          <p className="mb-3 text-xs text-text-muted">The official FPL note as published, last ten days. Your players first, then plan targets, then the most owned.</p>
+          <h2 className="mb-1 font-display text-2xl font-bold text-text">Injuries</h2>
+          <p className="mb-3 text-xs text-text-muted">FPL’s injury notes, last ten days. Yours first, then targets, then the most owned.</p>
           {d.injuries.length ? d.injuries.map((i) => <InjuryRow key={i.player_id} i={i} />) : <p className="text-sm text-text-muted">No new flags.</p>}
         </div>
       </div>
 
-      <Section title="Price board" aside="Rises and falls are FPL's own changes. A lean is net transfers pointing one way; the percentage is the fitted price model's probability of the move at tonight's run. Most leans are below 10%: heavy net transfers alone rarely move a price.">
+      <Section title="Price changes" aside="Rises and falls are FPL's own changes. A lean is net transfers pointing one way; the percentage is the fitted price model's probability of the move at tonight's run. Most leans are below 10%: heavy net transfers alone rarely move a price.">
         <PriceBoard price={d.price} />
       </Section>
 
-      <Section title="Studio" aside={`${channels.length} channels. Click to play here; nothing loads from YouTube until you do.`}>
+      <Section title="Videos" aside={`${channels.length} channels. Click to play here; nothing loads from YouTube until you do.`}>
         {channels.length > 1 && (
           <div className="mb-5 flex flex-wrap gap-1">
             {['All', ...channels].map((c) => (
@@ -341,17 +341,17 @@ export function DeskScreen() {
             {shelf.map((v) => <Video key={v.id} v={v} playing={playing === v.id} onPlay={() => setPlaying(v.id)} />)}
           </div>
         ) : (
-          <p className="text-sm text-text-muted">No videos stored yet. Run <span className="font-mono">fpl sync-media</span>.</p>
+          <p className="text-sm text-text-muted">No videos yet. Run <span className="font-mono">fpl sync-media</span>.</p>
         )}
       </Section>
 
-      <Section title="The community" aside="r/FantasyPL, in Reddit's own hot order. The feed carries no vote counts, so none are shown.">
+      <Section title="r/FantasyPL" aside="r/FantasyPL, in Reddit's own hot order. The feed carries no vote counts, so none are shown.">
         {d.posts.length ? (
           <div className="grid grid-cols-2 gap-x-10">
             {d.posts.map((p) => <Post key={p.id} p={p} />)}
           </div>
         ) : (
-          <p className="text-sm text-text-muted">No posts stored yet.</p>
+          <p className="text-sm text-text-muted">No posts yet.</p>
         )}
       </Section>
     </div>

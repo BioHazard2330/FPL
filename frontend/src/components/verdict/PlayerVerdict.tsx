@@ -11,12 +11,12 @@ export function PlayerVerdict({ playerId }: { playerId: number }) {
     <section className="border-b border-divider px-10 py-8">
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)]">
         <div className={`flex flex-col justify-between p-4 ${LABEL_STYLE[v.label] ?? ''}`}>
-          <div className="text-[12px] font-black uppercase tracking-widest opacity-80">The verdict</div>
+          <div className="text-[12px] font-black uppercase tracking-widest opacity-80">Player rating</div>
           <div className="tabular font-display text-7xl font-black leading-none">{v.score ?? '–'}</div>
           <div className="font-display text-2xl font-black uppercase">{v.label}</div>
         </div>
         <div>
-          <div className="mb-2 text-[12px] font-bold uppercase tracking-wide text-text-faint">Every lens, against his position</div>
+          <div className="mb-2 text-[12px] font-bold uppercase tracking-wide text-text-faint">Against others in his position</div>
           <LensBars lenses={v.lenses} />
         </div>
         <div className="space-y-3">

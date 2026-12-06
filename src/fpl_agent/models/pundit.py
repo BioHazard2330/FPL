@@ -220,12 +220,11 @@ def captain_brief(lineup: dict, rank: dict | None, fixtures: dict, names: dict[i
     if field_fav["player_id"] != chosen["player_id"] and (field_fav["field_captain_share"] or 0) >= 0.3:
         gap = chosen["xp"] - field_fav["xp"]
         lines.append(
-            f"The top 10k captain {field_fav['name']} ({_pct(field_fav['field_captain_share'])}). {chosen['name']} is the "
-            f"differential: {gap:+.2f} xP on the projections, and the gameweek's spread against the field is wider "
-            f"({chosen['week_sd'] or 0:.1f} points against {field_fav['week_sd'] or 0:.1f}) - a bigger swing either way."
+            f"The top 10k are on {field_fav['name']} ({_pct(field_fav['field_captain_share'])}). {chosen['name']} is the "
+            f"differential ({gap:+.2f} xP): a bigger swing for your rank, either way."
         )
     elif (chosen["field_captain_share"] or 0) >= 0.3:
-        lines.append(f"The same armband as {_pct(chosen['field_captain_share'])} of the top 10k: a shield, so his score barely moves your rank.")
+        lines.append(f"Template captain, {_pct(chosen['field_captain_share'])} of the top 10k have him too: a safe pick, his score barely moves your rank.")
     if chosen.get("chance") is not None and field_fav.get("chance") is not None and field_fav["player_id"] != chosen["player_id"]:
         lines.append(f"Chance of a top-10k finish: {_pct(chosen['chance'])} with {chosen['name']}, {_pct(field_fav['chance'])} with {field_fav['name']}.")
     if lineup.get("captain_note"):
@@ -238,11 +237,11 @@ def overview(rank: dict | None, payload: dict) -> list[str]:
         return []
     opts = {o["key"]: o for o in rank.get("options", [])}
     plan, roll = opts.get("plan"), opts.get("roll")
-    out = [f"{rank['gap']} points behind the 10,000th with {rank['weeks_left']} gameweeks left: "
-           f"{rank['gap'] / max(rank['weeks_left'], 1):.1f} a week above the top-10k average closes it; "
-           f"you have run at {rank['pace']['mean']:+.1f} a week over {rank['pace']['weeks']} measured gameweeks."]
+    out = [f"{rank['gap']} pts off the top 10k with {rank['weeks_left']} gameweeks left: "
+           f"you need {rank['gap'] / max(rank['weeks_left'], 1):.1f} a week more than them, "
+           f"and you’ve been doing {rank['pace']['mean']:+.1f} a week."]
     if plan and roll and plan is not roll:
-        out.append(f"Chance of a top-10k finish: {_pct(plan['chance'])} with the plan, {_pct(roll['chance'])} rolling.")
+        out.append(f"Chance of a top-10k finish: {_pct(plan['chance'])} making the moves, {_pct(roll['chance'])} rolling.")
     best = opts.get(rank.get("best_option") or "")
     if best and plan and best["key"] != "plan" and best["chance"] - plan["chance"] >= 0.005:
         out.append(f"On rank alone '{best['label']}' edges it ({_pct(best['chance'])}): within the plan's noise, so the plan stands.")

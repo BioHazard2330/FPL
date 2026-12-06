@@ -15,16 +15,16 @@ export function TrackRecord() {
   const vsRoll = h.plan_total - h.plan_roll_total
   const vsYou = h.plan_total - h.plan_your_total
   const figs: [string, number, string][] = [
-    ['The plan', h.plan_total, 'text-text'],
-    ["Last week's team, untouched", h.plan_roll_total, 'text-text-muted'],
-    ['You, as you played', h.plan_your_total, 'text-text'],
+    ['Optimiser', h.plan_total, 'text-text'],
+    ["No transfers", h.plan_roll_total, 'text-text-muted'],
+    ['You', h.plan_your_total, 'text-text'],
   ]
   return (
     <section className="flex flex-wrap items-center gap-x-10 gap-y-3 slab px-6 py-4">
       <div className="min-w-0">
-        <div className="text-[13px] font-semibold text-text-faint">The plan's record</div>
+        <div className="text-[13px] font-semibold text-text-faint">Optimiser’s record</div>
         <div className="text-[13px] text-text-muted">
-          {h.plan_events} gameweek{h.plan_events > 1 ? 's' : ''} as the decision of record; the plan with its own eleven and armband
+          {h.plan_events} gameweek{h.plan_events > 1 ? 's' : ''}, picking its own XI and captain
         </div>
       </div>
       {figs.map(([label, v, tone]) => (
@@ -34,8 +34,8 @@ export function TrackRecord() {
         </div>
       ))}
       <div className="text-[14px] leading-snug text-text-muted">
-        Its moves and lineup were worth <span className={vsRoll >= 0 ? 'font-semibold text-pitch-green' : 'font-semibold text-alert-red'}>{vsRoll >= 0 ? '+' : ''}{vsRoll}</span> over leaving last week's team;
-        you finished <span className="font-semibold text-text">{vsYou <= 0 ? `${-vsYou} ahead of` : `${vsYou} behind`}</span> it.{' '}
+        Its picks were worth <span className={vsRoll >= 0 ? 'font-semibold text-pitch-green' : 'font-semibold text-alert-red'}>{vsRoll >= 0 ? '+' : ''}{vsRoll}</span> pts over making no transfers;
+        you’re <span className="font-semibold text-text">{vsYou <= 0 ? `${-vsYou} ahead of` : `${vsYou} behind`}</span> it.{' '}
         <Link to="/receipts" className="text-text-faint hover:text-text">Full record &rarr;</Link>
       </div>
       {replay && <Replay r={replay} />}
@@ -48,8 +48,8 @@ function Replay({ r }: { r: NonNullable<ReceiptsPayload['replay']> }) {
   const n = r.seasons.length
   const lead = r.lead ?? 'plan'
   const rows = (lead === 'plan_fixture'
-    ? [['plan_fixture', 'Plan', 'bg-pitch-green', 'reads each club\'s matches and opponents'], ['plan', 'Blind', 'bg-broadcast-gold/70', 'same plan, every week one average match'], ['swap', 'Swap', 'bg-broadcast-blue', 'one swap a decision, old 2-point bar'], ['hold', 'Hold', 'bg-text-faint/60', 'never transfers']]
-    : [['plan', 'Plan', 'bg-pitch-green', 'the week plan\'s solver'], ['swap', 'Swap', 'bg-broadcast-blue', 'one swap a decision'], ['hold', 'Hold', 'bg-text-faint/60', 'never transfers']]) as [keyof ReplayTotals, string, string, string][]
+    ? [['plan_fixture', 'Optimiser', 'bg-pitch-green', 'reads the fixtures'], ['plan', 'No fixtures', 'bg-broadcast-gold/70', 'ignores who they play'], ['swap', 'One swap', 'bg-broadcast-blue', 'one transfer at a time'], ['hold', 'No transfers', 'bg-text-faint/60', 'never transfers']]
+    : [['plan', 'Optimiser', 'bg-pitch-green', 'our transfer plan'], ['swap', 'One swap', 'bg-broadcast-blue', 'one transfer at a time'], ['hold', 'No transfers', 'bg-text-faint/60', 'never transfers']]) as [keyof ReplayTotals, string, string, string][]
   const values = r.seasons.flatMap((s) => rows.map(([k]) => s.totals[k] ?? 0))
   const max = Math.max(...values)
   const min = Math.min(...values)
@@ -59,17 +59,17 @@ function Replay({ r }: { r: NonNullable<ReceiptsPayload['replay']> }) {
     <div className="mt-1 w-full border-t border-divider pt-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div className="text-[13px] text-text-muted">
-          <span className="font-semibold text-text">Replayed on {n} past seasons:</span> the plan's transfer policy beat a single swap a decision in{' '}
-          <span className="font-semibold text-pitch-green">{r.beat_swap} of {n}</span> (+{Math.round(total(lead) - total('swap'))} points) and never transferring in{' '}
-          <span className="font-semibold text-pitch-green">{r.beat_hold} of {n}</span> (+{Math.round(total(lead) - total('hold'))}), hits included.
+          <span className="font-semibold text-text">Run back over {n} past seasons:</span> it beat one-transfer-at-a-time in{' '}
+          <span className="font-semibold text-pitch-green">{r.beat_swap} of {n}</span> (+{Math.round(total(lead) - total('swap'))} pts) and no transfers in{' '}
+          <span className="font-semibold text-pitch-green">{r.beat_hold} of {n}</span> (+{Math.round(total(lead) - total('hold'))}), after hits.
           {r.beat_blind != null && (
             <>
-              {' '}Reading fixtures (how many matches, against whom) added{' '}
-              <span className="font-semibold text-pitch-green">+{Math.round(total(lead) - total('plan'))}</span> over the same plan blind to them, ahead in {r.beat_blind} of {n}.
+              {' '}Reading the fixtures added{' '}
+              <span className="font-semibold text-pitch-green">+{Math.round(total(lead) - total('plan'))}</span> pts, better in {r.beat_blind} of {n}.
             </>
           )}
         </div>
-        <span className="text-[12px] text-text-faint">walk-forward projections (appearance, goals, assists, cards, clean sheets), a decision every three gameweeks, no bonus or chips</span>
+        <span className="text-[12px] text-text-faint">no bonus or chips counted</span>
       </div>
       <div className="mt-3 grid gap-2 md:grid-cols-5">
         {r.seasons.map((s) => (

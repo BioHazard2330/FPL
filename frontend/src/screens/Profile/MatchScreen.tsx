@@ -53,7 +53,7 @@ function Storylines({ insights, home, away }: { insights: MatchInsight[]; home: 
   if (insights.length === 0) return null
   return (
     <div className="border-b border-divider px-10 py-6">
-      <div className="mb-3 text-[13px] font-bold text-text-faint">Storylines</div>
+      <div className="mb-3 text-[13px] font-bold text-text-faint">Talking points</div>
       <div className="flex flex-wrap gap-x-8 gap-y-2">
         {insights.slice(0, 6).map((ins, i) => (
           <div key={i} className="flex items-baseline gap-2 text-sm">
@@ -174,8 +174,7 @@ function LineupTable({ rows, title }: { rows: MatchLineupRow[]; title: string })
       <div className="mb-2 text-[12px] font-bold text-text-faint">{title}</div>
       {!anyDetail && (
         <p className="mb-3 text-[13px] text-text-faint">
-          No per-player minutes or ratings were captured for this match &mdash; the lineup below is real, the detail
-          simply was not recorded.
+          No player minutes or ratings for this game, just the line-ups.
         </p>
       )}
       {render(starters)}
@@ -236,13 +235,13 @@ function ShotQuality({ shots, homeTeamId, homeShort, awayShort }: {
 
   return (
     <div className="border-b border-divider px-10 py-8">
-      <div className="mb-1 text-[13px] font-bold text-text-faint">Shot quality</div>
+      <div className="mb-1 text-[13px] font-bold text-text-faint">Chance quality</div>
       <div className="mb-4 flex flex-wrap items-center gap-4 text-[13px] text-text-muted">
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-pitch-green" /> {homeShort}</span>
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-broadcast-blue" /> {awayShort}</span>
       </div>
 
-      <div className="mb-2 text-[12px] font-bold text-text-faint">Cumulative xG</div>
+      <div className="mb-2 text-[12px] font-bold text-text-faint">xG race</div>
       <Chart
         type="area"
         height={220}
@@ -311,7 +310,7 @@ export function MatchScreen() {
     return (
       <ScreenError
         title="Match report unavailable"
-        description="No report could be fetched for this match. If the id does not exist the backend returns a real 404 rather than an empty report."
+        description="Couldn’t find this match."
         message={state.error.message}
       />
     )
@@ -395,7 +394,7 @@ export function MatchScreen() {
           actually ran further. */}
       {(hs || as) && (
         <div className="border-b border-divider px-10 py-6">
-          <div className="mb-2 text-[13px] font-bold text-text-faint">Battle of the pitch</div>
+          <div className="mb-2 text-[13px] font-bold text-text-faint">The battle</div>
           <Opposed label="Touches in box" home={stat(hs, 'touches_opp_box')} away={stat(as, 'touches_opp_box')} />
           <Opposed label="Accurate passes" home={stat(hs, 'accurate_passes')} away={stat(as, 'accurate_passes')} />
           <Opposed label="Pass accuracy %" home={stat(hs, 'pass_accuracy_pct')} away={stat(as, 'pass_accuracy_pct')} />

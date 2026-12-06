@@ -25,8 +25,8 @@ export function ChipCalendar() {
   const halves = [1, 20].map((start) => d.windows.filter((w) => w.start_event <= start + 1 && w.stop_event >= start + 1))
   return (
     <section className="px-10 py-8">
-      <div className="voice text-lg text-text-muted">every gameweek of the season, and the chips across it</div>
-      <h2 className="font-display text-text">The chip calendar</h2>
+      <div className="voice text-lg text-text-muted">blanks, doubles and when to play your chips</div>
+      <h2 className="font-display text-text">Chip calendar</h2>
       <div className="mt-5 pb-2">
         <div className="grid gap-[3px]" style={{ gridTemplateColumns: 'repeat(38, minmax(0, 1fr))' }}>
           {d.weeks.map((w) => {
@@ -54,9 +54,9 @@ export function ChipCalendar() {
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
-        <Info label="Reading the calendar">
-          <p>Top row: the gameweek (filled: the chip you played; dashed: the plan's best week for a chip in hand).</p>
-          <p>Bottom row: share of the 10k who played each chip.</p>
+        <Info label="How to read it">
+          <p>Top row: filled is a chip you played, dashed is the best week for one you still have.</p>
+          <p>Bottom row: how many of the top 10k played each chip.</p>
           <p>{d.announced ? 'Blanks and doubles are as FPL has scheduled them.' : 'No blank or double gameweek is scheduled yet; they appear the cycle after FPL moves fixtures.'}</p>
         </Info>
         <span className="text-alert-red">hatched blank</span><span className="text-broadcast-gold">gold double</span>
@@ -76,7 +76,7 @@ export function ChipCalendar() {
           </div>
         ))}
         <div className="border-2 border-ink bg-paper p-4 shadow-[4px_4px_0_var(--ink)]">
-          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">the 10k, first-half chips still in hand</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">top 10k still holding first-half chips</div>
           <div className="mt-2 grid grid-cols-4 gap-2">
             {Object.entries(d.cohort_held_first_half).map(([c, s]) => (
               <div key={c}>

@@ -41,25 +41,25 @@ export function ChaseBand({ c }: { c: Chase }) {
   const rows = [
     ...c.options.filter((o) => o.key !== 'plan' || !c.options.some((x) => x.key === 'roll' && x.mean === o.mean)),
     ...c.captains.slice().sort((a, b) => b.chance - a.chance).slice(0, 4).map((k) => ({
-      key: `cap_${k.player_id}`, label: `Armband on ${k.name}${k.chosen ? ' (the plan)' : ''}`, mean: k.mean, sd: k.sd, chance: k.chance,
+      key: `cap_${k.player_id}`, label: `Captain ${k.name}${k.chosen ? ' (our pick)' : ''}`, mean: k.mean, sd: k.sd, chance: k.chance,
     })),
   ]
   const base = plan?.chance ?? chanceNow
   const maxEdge = Math.max(10, ...c.measured.map((m) => Math.abs(m.edge)))
   return (
     <section className="px-10 pb-8 pt-7">
-      <div className="voice text-lg text-text-muted">the season's real target</div>
-      <h2 className="font-display text-text">The top-10k chase</h2>
+      <div className="text-lg text-text-muted">the target</div>
+      <h2 className="font-display text-text">Chasing the top 10k</h2>
       <div className="mt-5 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div>
           <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
             <div>
               <div className="tabular font-display text-[5.5rem] font-black leading-[0.8] text-text">{c.gap > 0 ? c.gap : 0}</div>
-              <div className="mt-2 text-[13px] text-text-muted">points behind the 10,000th ({c.target_total}) after GW{c.target_event}</div>
+              <div className="mt-2 text-[13px] text-text-muted">pts off 10,000th ({c.target_total}) after GW{c.target_event}</div>
             </div>
             <div>
               <div className="tabular font-display text-[3.4rem] font-black leading-[0.8] text-spot [text-shadow:2px_2px_0_var(--ink)]">{c.need_per_week !== null ? signed(c.need_per_week) : '—'}</div>
-              <div className="mt-2 text-[13px] text-text-muted">pts a week above the top-10k average, for {c.weeks_left} gameweeks</div>
+              <div className="mt-2 text-[13px] text-text-muted">pts a week more than the top 10k, for {c.weeks_left} gameweeks</div>
             </div>
           </div>
           <Ruler c={c} />
@@ -71,14 +71,14 @@ export function ChaseBand({ c }: { c: Chase }) {
               <div className={`tabular font-display text-[4.2rem] font-black leading-none ${chanceNow >= 0.5 ? 'text-pitch-green' : chanceNow >= 0.2 ? 'text-broadcast-gold' : 'text-alert-red'}`}>{pct(chanceNow)}</div>
             </div>
             <div className="text-right text-[12.5px] leading-snug text-text-muted">
-              {pace ? <>at your measured pace, {signed(pace.mean)} pts a week against the top 10k over {pace.weeks} gameweeks</> : <>at the plan's simulated pace</>}
+              {pace ? <>at your current pace, {signed(pace.mean)} pts a week against the top 10k over {pace.weeks} gameweeks</> : <>at our projected pace</>}
               <br />
               at this week's simulated pace ({signed(c.plan_pace.mean)}): <span className="font-semibold text-text">{pct(c.chance_at_plan_pace)}</span>
             </div>
           </div>
           {c.measured.length > 0 && (
             <div className="mt-4">
-              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">your points minus the top-10k average</div>
+              <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">you against the top-10k average</div>
               <div className="flex items-end gap-2">
                 {c.measured.map((m) => (
                   <div key={m.event} className="flex flex-1 flex-col items-center" title={`GW${m.event}: you ${m.you}, field ${m.field}`}>
@@ -102,7 +102,7 @@ export function ChaseBand({ c }: { c: Chase }) {
       </div>
 
       <div className="mt-7">
-        <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">This week's choices, by the chance they leave</div>
+        <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">This week’s options, and your chances after each</div>
         <div className="divide-y divide-divider border-y-2 border-ink">
           {rows.map((r) => {
             const d = r.chance - base

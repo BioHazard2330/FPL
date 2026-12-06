@@ -51,7 +51,7 @@ function ResultRow({ r }: { r: ClubResultRow }) {
           className={`tabular w-14 shrink-0 text-right text-xs font-bold ${
  outperformed > 0.5 ? 'text-pitch-green' : outperformed < -0.5 ? 'text-alert-red' : 'text-text-faint'
  }`}
-          title="Real goal difference minus expected goal difference - did the scoreline flatter them"
+          title="Goal difference minus xG difference: has the scoreline flattered them?"
         >
           {outperformed > 0 ? '+' : ''}{outperformed.toFixed(1)} vs xGD
         </span>
@@ -84,7 +84,7 @@ export function ClubScreen() {
     return (
       <ScreenError
         title="Club unavailable"
-        description="No profile could be fetched for this club. If the id does not exist the backend returns a real 404 rather than an empty profile."
+        description="Couldn’t find this club."
         message={state.error.message}
       />
     )
@@ -117,7 +117,7 @@ export function ClubScreen() {
         <div className="relative flex flex-wrap items-end gap-8 px-10 pb-7 pt-9">
           {crest && <img src={crest} alt="" className="size-32 shrink-0 drop-shadow-[6px_6px_0_rgba(23,19,14,0.45)]" />}
           <div className="min-w-0">
-            <div className="voice text-xl text-paper/85">the club file · {p.results.length} played</div>
+            <div className="voice text-xl text-paper/85">club · {p.results.length} played</div>
             <div className="font-display text-[5.5rem] font-black uppercase leading-[0.82] text-paper [text-shadow:6px_6px_0_var(--ink)]">{c.name}</div>
             <div className="mt-4 flex items-center gap-1.5">
               {form.length > 0 && (
@@ -161,7 +161,7 @@ export function ClubScreen() {
         <div className="grid grid-cols-1 gap-px border-b border-divider bg-divider lg:grid-cols-2">
           {chronological.length > 0 && (
             <div className="bg-void px-8 py-6">
-              <div className="mb-1 font-display text-xl font-semibold text-text">Results this season</div>
+              <div className="mb-1 font-display text-xl font-semibold text-text">Results</div>
               <div className="mb-4 text-[13px] text-text-faint">oldest on the left</div>
               <div className="flex flex-wrap gap-1.5">
                 {chronological.map((r, i) => (
@@ -174,7 +174,7 @@ export function ClubScreen() {
           )}
           {xgMatches.length > 0 && (
             <div className="bg-void px-8 py-6">
-              <div className="mb-1 font-display text-xl font-semibold text-text">Chances each match</div>
+              <div className="mb-1 font-display text-xl font-semibold text-text">xG each game</div>
               <div className="mb-4 text-[13px] text-text-faint">
                 <span className="text-pitch-green">xG created</span> against <span className="text-alert-red">xG allowed</span>
               </div>
@@ -190,10 +190,10 @@ export function ClubScreen() {
         <div className="bg-void px-10 py-8">
           <div className="mb-3 flex flex-wrap items-baseline gap-3">
             <span className="text-[13px] font-bold text-text-faint">Results</span>
-            <span className="text-[13px] text-text-faint">score vs xG &middot; right column = how much the scoreline beat the xG</span>
+            <span className="text-[13px] text-text-faint">score vs xG &middot; right column shows who got lucky</span>
           </div>
           {p.results.length === 0 ? (
-            <p className="text-sm text-text-muted">No completed fixture yet this season.</p>
+            <p className="text-sm text-text-muted">No games played yet.</p>
           ) : (
             p.results.map((r) => <ResultRow key={r.fixture_id} r={r} />)
           )}
@@ -204,7 +204,7 @@ export function ClubScreen() {
         <div className="bg-void px-10 py-8">
           <div className="mb-3 flex flex-wrap items-baseline gap-3">
             <span className="text-[13px] font-bold text-text-faint">Squad</span>
-            <span className="text-[13px] text-text-faint">real recorded season totals &middot; most productive first</span>
+            <span className="text-[13px] text-text-faint">season totals &middot; best first</span>
           </div>
           <div className="max-h-[36rem] overflow-y-auto">
             <table className="w-full text-left text-sm">

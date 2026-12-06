@@ -262,7 +262,7 @@ export function MatchReplay({ story, homeShort, awayShort }: Props) {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_280px]">
         <div>
           <div className="relative">
-            <svg viewBox={`-1.8 -1.5 ${L + 3.6} ${W + 3}`} className="block h-auto w-full select-none" role="img" aria-label="Both sides' shots on one pitch, shown up to the chosen minute" onMouseLeave={() => setHover(null)}>
+            <svg viewBox={`-1.8 -1.5 ${L + 3.6} ${W + 3}`} className="block h-auto w-full select-none" role="img" aria-label="Every shot up to the chosen minute" onMouseLeave={() => setHover(null)}>
               <Turf />
               <text x={3} y={5.4} fontSize={3.1} fontWeight={800} letterSpacing="0.25" fill="var(--broadcast-blue)" opacity={0.85}>{awayShort.toUpperCase()}</text>
               <text x={L - 3} y={5.4} fontSize={3.1} fontWeight={800} letterSpacing="0.25" fill="var(--pitch-green)" textAnchor="end" opacity={0.85}>{homeShort.toUpperCase()}</text>

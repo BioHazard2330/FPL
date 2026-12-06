@@ -15,8 +15,8 @@ export function CaptainLadder({ plan }: { plan: WeekPlanPayload }) {
   const lead = ladder.map((w) => w.picks[0]?.player_id)
   return (
     <Panel
-      title="Who wears the armband, week by week"
-      sub="The top three projections for each coming gameweek with the squad this plan leaves you. A name that tops every column is one to build around; one that leads once and drops is a one-week answer."
+      title="Captain picks, week by week"
+      sub="Top three captain options each gameweek with your planned squad. Top every week means he’s your armband; top once means a one-week punt."
     >
       <div className="grid gap-px overflow-hidden rounded-lg bg-divider" style={{ gridTemplateColumns: `repeat(${ladder.length}, minmax(0, 1fr))` }}>
         {ladder.map((w, wi) => (

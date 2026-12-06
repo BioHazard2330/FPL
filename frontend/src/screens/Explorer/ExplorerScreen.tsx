@@ -21,16 +21,16 @@ type Key = 'xp_next' | 'xp_five' | 'xp_per_m' | 'price' | 'owned' | 'form' | 'mi
 
 const COLUMNS: { key: Key; label: string; title: string; fmt: (p: ExplorerPlayer) => string }[] = [
   { key: 'price', label: 'Price', title: 'Current price', fmt: (p) => (p.price === null ? '' : `£${p.price.toFixed(1)}`) },
-  { key: 'owned', label: 'Own', title: 'Selected by, per cent', fmt: (p) => (p.owned === null ? '' : `${p.owned.toFixed(1)}%`) },
-  { key: 'xp_next', label: 'xP', title: 'Expected points, next gameweek', fmt: (p) => p.xp_next.toFixed(1) },
-  { key: 'xp_five', label: 'xP×5', title: 'Expected points over the next five gameweeks', fmt: (p) => p.xp_five.toFixed(1) },
+  { key: 'owned', label: 'Own', title: 'Ownership %', fmt: (p) => (p.owned === null ? '' : `${p.owned.toFixed(1)}%`) },
+  { key: 'xp_next', label: 'xP', title: 'xP next gameweek', fmt: (p) => p.xp_next.toFixed(1) },
+  { key: 'xp_five', label: 'xP×5', title: 'xP over the next five gameweeks', fmt: (p) => p.xp_five.toFixed(1) },
   { key: 'xp_per_m', label: 'xP×5/£m', title: 'Five-gameweek expected points per million', fmt: (p) => (p.xp_per_m === null ? '' : p.xp_per_m.toFixed(2)) },
   { key: 'form', label: 'Form', title: 'FPL form', fmt: (p) => (p.form === null ? '' : p.form.toFixed(1)) },
   { key: 'points', label: 'Pts', title: 'Total points this season', fmt: (p) => (p.points === null ? '' : String(p.points)) },
-  { key: 'minutes_share', label: 'Mins', title: 'Minutes played as a share of the minutes available', fmt: (p) => `${Math.round(p.minutes_share * 100)}%` },
-  { key: 'xgi_90', label: 'xGI/90', title: 'Expected goals plus expected assists per 90 minutes', fmt: (p) => (p.xgi_90 === null ? '' : p.xgi_90.toFixed(2)) },
-  { key: 'deserved_ppg', label: 'Earned/GW', title: 'Points per appearance the chances behind them support: actual points less the luck from the audit', fmt: (p) => (p.deserved_ppg === null ? '' : p.deserved_ppg.toFixed(1)) },
-  { key: 'luck_z', label: 'Luck', title: 'Points above (+) or below (−) what his chances imply, in standard errors', fmt: (p) => (p.luck_z === null ? '' : `${p.luck_z > 0 ? '+' : ''}${p.luck_z.toFixed(1)}`) },
+  { key: 'minutes_share', label: 'Mins', title: 'Share of possible minutes played', fmt: (p) => `${Math.round(p.minutes_share * 100)}%` },
+  { key: 'xgi_90', label: 'xGI/90', title: 'xG plus xA per 90', fmt: (p) => (p.xgi_90 === null ? '' : p.xgi_90.toFixed(2)) },
+  { key: 'deserved_ppg', label: 'Deserved/GW', title: 'Points per game with the luck taken out', fmt: (p) => (p.deserved_ppg === null ? '' : p.deserved_ppg.toFixed(1)) },
+  { key: 'luck_z', label: 'Luck', title: 'How lucky (+) or unlucky (−) he’s been', fmt: (p) => (p.luck_z === null ? '' : `${p.luck_z > 0 ? '+' : ''}${p.luck_z.toFixed(1)}`) },
 ]
 
 const POSITIONS = ['ALL', 'GKP', 'DEF', 'MID', 'FWD'] as const
@@ -116,7 +116,7 @@ export function ExplorerScreen() {
           const top = xpKey ? [...r].sort((a, b) => (b[xpKey] ?? 0) - (a[xpKey] ?? 0))[0] : null
           return [
             { label: 'Players shown', value: filtered.length, sub: `of ${rows.length}` },
-            { label: 'Top projection', value: top?.name ?? '–', sub: top && xpKey ? `${Number(top[xpKey]).toFixed(1)} xP` : undefined, tone: 'spot' as const },
+            { label: 'Top xP', value: top?.name ?? '–', sub: top && xpKey ? `${Number(top[xpKey]).toFixed(1)} xP` : undefined, tone: 'spot' as const },
             { label: 'From', value: `GW${state.data.event}` },
           ]
         })()}
@@ -189,7 +189,7 @@ export function ExplorerScreen() {
         ))}
         </div>
         </div>
-        {filtered.length === 0 && <p className="py-8 text-sm text-text-muted">No player matches those filters.</p>}
+        {filtered.length === 0 && <p className="py-8 text-sm text-text-muted">No players match.</p>}
         {filtered.length > shown && (
           <button type="button" onClick={() => setShown((n) => n + PAGE)} className="mt-4 rounded-md bg-raised px-4 py-2 text-[13px] font-semibold text-text-muted hover:text-text">
             Show {Math.min(PAGE, filtered.length - shown)} more

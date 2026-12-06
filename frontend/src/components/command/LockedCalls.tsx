@@ -18,7 +18,7 @@ export function LockedCalls() {
         ? <span className="text-[13.5px] font-semibold">{open[0].wires[0]?.reason}</span>
         : calls.length > 0
           ? calls.map((c) => <span key={c.id} className="text-[14px] font-bold">{c.label}</span>)
-          : <span className="text-[14px] font-semibold text-text-muted">Name your ideas, get one call, lock it</span>}
+          : <span className="text-[14px] font-semibold text-text-muted">Your locked-in decisions</span>}
     </Link>
   )
 }

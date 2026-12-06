@@ -101,7 +101,7 @@ export const ProgrammeCover = forwardRef<HTMLDivElement, { plan: WeekPlanPayload
               </div>
             )}
             <div>
-              <div className="font-display text-[clamp(0.5rem,1.3cqw,1rem)] font-black uppercase tracking-[0.25em] text-[#ff4614]">Expected from the eleven</div>
+              <div className="font-display text-[clamp(0.5rem,1.3cqw,1rem)] font-black uppercase tracking-[0.25em] text-[#ff4614]">xP from the XI</div>
               <div className="font-display text-[clamp(1.2rem,4.6cqw,3.6rem)] font-black leading-none">{(la.xp_total ?? starting.reduce((n, p) => n + p.xp, 0)).toFixed(1)}</div>
             </div>
             <div className="flex flex-wrap gap-[2%]">

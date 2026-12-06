@@ -21,7 +21,7 @@ export function WeekPlanAudit({ audit }: { audit: WeekPlanAuditBlock }) {
   return (
     <section className="px-6 pb-6 pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
-        <h2 className="font-display text-xl font-semibold text-text">How fragile is the plan?</h2>
+        <h2 className="font-display text-xl font-semibold text-text">How safe is the plan?</h2>
         <span className="text-[13px] text-text-faint">
           GW{audit.event} plan, solved {relativeTime(audit.computed_at) ?? '—'}
           {audit.solver && <> &middot; {audit.solver.proven_optimal ? 'the best plan found' : 'best found within the time limit'}</>}
@@ -38,19 +38,19 @@ export function WeekPlanAudit({ audit }: { audit: WeekPlanAuditBlock }) {
       )}
 
       {audit.moves.length === 0 ? (
-        <p className="mt-4 max-w-2xl text-sm text-text-muted">The plan is a roll, so there is no move to stress.</p>
+        <p className="mt-4 max-w-2xl text-sm text-text-muted">The plan is to roll, so nothing to test.</p>
       ) : (
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[56rem] text-left text-sm">
-            <caption className="sr-only">Each planned move and what it is worth if the player coming in disappoints</caption>
+            <caption className="sr-only">Each move, and what happens if the new player flops</caption>
             <thead>
               <tr className="border-b border-divider text-[12px] text-text-faint">
                 <th scope="col" className="py-2 pr-4 font-medium">Move</th>
                 <th scope="col" className="py-2 pr-4 text-right font-medium">xP next GW</th>
                 <th scope="col" className="py-2 pr-4 text-right font-medium">Solio says</th>
-                <th scope="col" className="py-2 pr-4 font-medium">Worth, alongside the other moves</th>
-                <th scope="col" className="py-2 pr-4 text-right font-medium">If he delivers half</th>
-                <th scope="col" className="py-2 text-right font-medium">Stops paying off if he falls short by</th>
+                <th scope="col" className="py-2 pr-4 font-medium">Worth</th>
+                <th scope="col" className="py-2 pr-4 text-right font-medium">If he does half</th>
+                <th scope="col" className="py-2 text-right font-medium">Stops being worth it if he’s short by</th>
               </tr>
             </thead>
             <tbody>
@@ -106,13 +106,13 @@ export function WeekPlanAudit({ audit }: { audit: WeekPlanAuditBlock }) {
 
       <p className="mt-4 max-w-3xl text-xs leading-relaxed text-text-faint">
         {audit.model_mae !== null
-          ? `The model's own measured error is ${audit.model_mae.toFixed(1)} points per player per gameweek, so a player returning a fifth less than projected is ordinary. `
-          : 'There are too few settled predictions to measure the model\'s own error yet. '}
-        The last column is interpolated between the two solves, not a third one.
+          ? `Our xP is out by ${audit.model_mae.toFixed(1)} pts a player a week on average, so a player falling a fifth short is normal. `
+          : 'Not enough results yet to know how accurate our xP is. '}
+        The last column is an estimate.
       </p>
 
       <div className="mt-6 border-t border-divider pt-4">
-        <div className="mb-2 text-[14px] font-semibold text-text">What the plan assumes</div>
+        <div className="mb-2 text-[14px] font-semibold text-text">Assumptions</div>
         <ul className="max-w-3xl list-disc space-y-1.5 pl-5 text-sm text-text-muted">
           {audit.assumptions.map((a) => (
             <li key={a}>{a}</li>

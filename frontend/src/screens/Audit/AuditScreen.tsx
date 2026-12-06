@@ -60,7 +60,7 @@ function Row({ r, scale }: { r: LuckRow; scale: number }) {
       </div>
       <div className="text-center"><LuckBar v={r.luck} scale={scale} /></div>
       <div className={`tabular text-right text-sm font-bold ${r.z >= 2 ? 'text-broadcast-gold' : r.z <= -2 ? 'text-broadcast-blue' : 'text-text-muted'}`}>
-        <span title="How far his points sit above (+) or below (−) what his chances imply, in standard errors: beyond ±2 is unusual luck">{r.z > 0 ? 'lucky ' : r.z < 0 ? 'unlucky ' : ''}{Math.abs(r.z).toFixed(1)}σ</span>
+        <span title="How lucky or unlucky he’s been. Beyond ±2 is a lot.">{r.z > 0 ? 'lucky ' : r.z < 0 ? 'unlucky ' : ''}{Math.abs(r.z).toFixed(1)}σ</span>
       </div>
     </div>
   )
@@ -127,7 +127,7 @@ export function AuditScreen() {
     )
   }
   if (state.status === 'error') {
-    return <ScreenError title="Audit unavailable" description="The luck audit could not be built, so nothing here is known." message={state.error.message} />
+    return <ScreenError title="Luck check unavailable" description="The luck audit could not be built, so nothing here is known." message={state.error.message} />
   }
   const d = state.data
   const radar = window === 'season' ? d.radar_season : d.radar_recent
@@ -140,7 +140,7 @@ export function AuditScreen() {
     <div className="data-in pb-16">
       <Masthead
         edition="The Audit"
-        title="Points you got against points the chances said"
+        title="Your points against what your chances deserved"
         right={<span className="text-text-muted">through GW{d.events[d.events.length - 1] ?? '—'}</span>}
       />
 
@@ -156,23 +156,23 @@ export function AuditScreen() {
       <section className="border-b border-divider px-10 py-7">
         <h2 className="mb-3 font-display text-2xl font-bold text-text">Your squad</h2>
         {d.squad.map((r) => <Row key={r.player_id} r={r} scale={scale} />)}
-        <Note>Bar: gold is luck in your favour, blue is points owed. z is the luck over its own standard error; beyond ±2 is unusual.</Note>
+        <Note>Gold is luck going your way, blue is points you’re owed. Beyond ±2 is a lot of luck.</Note>
       </section>
 
       {d.armband.length > 0 && (
         <section className="border-b border-divider px-10 py-7">
           <div className="mb-1 flex flex-wrap items-baseline justify-between gap-4">
-            <h2 className="font-display text-2xl font-bold text-text">Your armband</h2>
+            <h2 className="font-display text-2xl font-bold text-text">Your captains</h2>
             <span className="text-[13px] text-text-muted">
-              the armband has cost <span className="tabular font-bold text-text">{d.armband.reduce((s, r) => s + r.cost, 0).toFixed(0)}</span> points against the best in each eleven;{' '}
+              the armband has cost <span className="tabular font-bold text-text">{d.armband.reduce((s, r) => s + r.cost, 0).toFixed(0)}</span> pts against the best captain in your XI each week;{' '}
               {(() => { const o = d.armband.reduce((s, r) => s + r.owed, 0); return <>your captains scored <span className="tabular font-bold text-broadcast-blue">{Math.abs(o).toFixed(0)}</span> points {o >= 0 ? 'fewer' : 'more'} than their chances said they should have</> })()}
             </span>
           </div>
           <Note>
-            Cost is what the armband left on the table against the highest scorer of that gameweek's eleven, the extra a captain earns, so it is nearly always positive. Owed is the same armband's points the captain's own chances said he should have had.
+            Cost is what you missed against the best captain in your XI that week. Owed is what your captain’s chances deserved on top of what he got.
           </Note>
           <div className="grid grid-cols-[3.5rem_minmax(0,1.2fr)_5rem_5rem_minmax(0,1.2fr)_5rem_5rem] gap-3 border-b border-divider pb-1.5 text-[12px] text-text-faint">
-            <span>GW</span><span>Captain</span><span className="text-right">Scored</span><span className="text-right">Chances</span><span>Best in the eleven</span><span className="text-right">Cost</span><span className="text-right">Owed</span>
+            <span>GW</span><span>Captain</span><span className="text-right">Scored</span><span className="text-right">Chances</span><span>Best option</span><span className="text-right">Cost</span><span className="text-right">Owed</span>
           </div>
           {d.armband.map((r) => (
             <div key={r.event} className="grid grid-cols-[3.5rem_minmax(0,1.2fr)_5rem_5rem_minmax(0,1.2fr)_5rem_5rem] items-center gap-3 border-b border-divider py-2 text-sm last:border-b-0">
@@ -196,7 +196,7 @@ export function AuditScreen() {
 
       <section className="border-b border-divider px-10 py-7">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
-          <h2 className="font-display text-2xl font-bold text-text">Regression radar</h2>
+          <h2 className="font-display text-2xl font-bold text-text">Due a turn</h2>
           <div className="flex gap-1">
             {(['season', 'recent'] as const).map((w) => (
               <button key={w} type="button" onClick={() => setWindow(w)} className={`px-2.5 py-1 text-[13px] font-semibold ${window === w ? 'bg-text text-void' : 'bg-raised text-text-muted hover:text-text'}`}>
@@ -206,14 +206,14 @@ export function AuditScreen() {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-12">
-          <Radar title="Running hot" note={`Most luck against their own chances (${window === 'season' ? `${d.thresholds.min_minutes}+ minutes` : '180+ minutes'}). Candidates to cool.`} rows={radar.hot} scale={scale} />
-          <Radar title="Running cold" note="Least luck: the points owed. Candidates to turn, if the chances are still coming." rows={radar.cold} scale={scale} />
+          <Radar title="Riding their luck" note={`Most luck against their own chances (${window === 'season' ? `${d.thresholds.min_minutes}+ minutes` : '180+ minutes'}). Candidates to cool.`} rows={radar.hot} scale={scale} />
+          <Radar title="Due a return" note="Getting the chances but not the points. Could turn soon." rows={radar.cold} scale={scale} />
         </div>
       </section>
 
       <section className="px-0 py-7">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-4 px-10">
-          <h2 className="font-display text-2xl font-bold text-text">Match rebuilds</h2>
+          <h2 className="font-display text-2xl font-bold text-text">Games replayed</h2>
           <div className="flex gap-1">
             {d.events.map((e) => (
               <button key={e} type="button" onClick={() => setEvent(e)} className={`px-2.5 py-1 text-[13px] font-semibold ${d.event === e ? 'bg-text text-void' : 'bg-raised text-text-muted hover:text-text'}`}>
@@ -228,7 +228,7 @@ export function AuditScreen() {
         <div className="grid grid-cols-2 gap-px bg-divider">
           {d.matches.map((m) => <div key={m.match_id} className="bg-void"><MatchCard m={m} /></div>)}
         </div>
-        {d.matches.length === 0 && <p className="px-10 py-6 text-sm text-text-muted">No finished match with shot data for this gameweek.</p>}
+        {d.matches.length === 0 && <p className="px-10 py-6 text-sm text-text-muted">No finished games with shot data this gameweek.</p>}
       </section>
     </div>
   )

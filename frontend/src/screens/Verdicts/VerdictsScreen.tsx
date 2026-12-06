@@ -27,7 +27,7 @@ export function VerdictsScreen() {
       .slice(0, 80)
   }, [state, pos, sort, maxPrice])
   if (state.status === 'loading') return <div className="space-y-4 p-10"><Skel className="h-12 w-80" /><Skel className="h-96 w-full" /></div>
-  if (state.status === 'error') return <ScreenError title="The verdict board is unavailable" description="The verdicts could not be built." message={state.error.message} />
+  if (state.status === 'error') return <ScreenError title="Player ratings aren’t available" description="The verdicts could not be built." message={state.error.message} />
   const d = state.data
   const squadPos = (p: string) => d.squad.filter((v) => v.position === p)
   const weak = d.squad.filter((v) => v.label === 'Weak' || v.label === 'Avoid' || v.flags.some((f) => f.level === 'red'))
@@ -36,23 +36,23 @@ export function VerdictsScreen() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display text-5xl font-black uppercase leading-none text-text">The Verdict</h1>
-            <Info label="How a verdict is made">
-              Six lenses, each a percentile among players of the same position with 450+ minutes: the model&apos;s projection over the next five gameweeks, his real FPL points per 90 (season and last six), points per £m, how far his real points have run above or below the model&apos;s frozen projections, his club&apos;s next five fixtures, and whether he is nailed (benched last match, starts, flags, a regular coming back). Score = {Object.entries(d.weights).map(([k, w]) => `${Math.round(w * 100)}% ${LENS_NAME[k]?.toLowerCase() ?? k}`).join(', ')}. The model is the best single forecast, so it carries the most, but no lens decides alone: a player the model likes whose returns, value and track all say otherwise is not protected. Only a Strong verdict stops the plan selling him; Weak or Avoid stops it buying him.
+            <h1 className="font-display text-5xl font-black uppercase leading-none text-text">Player ratings</h1>
+            <Info label="How ratings work">
+              Each player ranked against his position (450+ minutes) on six things: xP over the next five, FPL points per 90, points per £m, how he’s done against his xP, his next five fixtures and whether he’s nailed. Weighting: {Object.entries(d.weights).map(([k, w]) => `${Math.round(w * 100)}% ${LENS_NAME[k]?.toLowerCase() ?? k}`).join(', ')}. Strong means we won’t sell him; Weak or Avoid means we won’t buy him.
             </Info>
           </div>
-          <p className="mt-2 max-w-2xl text-[15px] text-text-muted">The model, the points and the eye in one picture. Green is good on that lens, red is bad; the middle line is the position&apos;s median.</p>
+          <p className="mt-2 max-w-2xl text-[15px] text-text-muted">xP, returns, value, fixtures and minutes in one picture. Green is good, red is bad, the middle line is average for his position.</p>
         </div>
         {weak.length > 0 && (
           <div className="border-2 border-alert-red bg-alert-red/10 px-4 py-2">
-            <div className="text-[11px] font-black uppercase tracking-widest text-alert-red">In your squad, worth a look</div>
+            <div className="text-[11px] font-black uppercase tracking-widest text-alert-red">Worth a look in your squad</div>
             <div className="font-display text-xl font-black uppercase text-text">{weak.map((v) => v.name).join(' · ')}</div>
           </div>
         )}
       </header>
 
       <section>
-        <h2 className="mb-3 font-display text-text">Your fifteen</h2>
+        <h2 className="mb-3 font-display text-text">Your squad</h2>
         <div className="space-y-4">
           {(['GKP', 'DEF', 'MID', 'FWD'] as const).map((p) => (
             <div key={p} className="grid gap-4 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">

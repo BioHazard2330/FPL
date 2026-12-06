@@ -130,8 +130,7 @@ export function CommandScreen() {
         title="No decision to show"
         description={
           <>
-            The command payload could not be fetched, so there is no recommendation on this screen &mdash; not a cached one,
-            not a default one. If the backend is down, check that <code className="font-mono text-text">fpl live-server</code>{' '}
+            Couldn’t load this week’s call. Check <code className="font-mono text-text">fpl live-server</code>{' '}
             is running.
           </>
         }
@@ -202,11 +201,11 @@ export function CommandScreen() {
   if (plan) {
     const moves = plan.moves ?? []
     const tabs: { key: CommandTab; label: string; note: string; blurb: string }[] = [
-      { key: 'week', label: 'The call', note: moves.length === 0 ? 'roll' : `${moves.length} move${moves.length === 1 ? '' : 's'}`,
-        blurb: 'What to do this gameweek, in one place. The evidence behind it is folded underneath.' },
-      { key: 'ahead', label: 'The weeks ahead', note: 'armband & road', blurb: 'The armband and the transfers the plan expects over the next eight gameweeks.' },
-      { key: 'form', label: 'Around the game', note: 'form, news, the 10k', blurb: 'How your players are playing, what the press is saying, what the top 10k did and tonight’s prices.' },
-      { key: 'season', label: 'Season', note: 'rank & record', blurb: 'Your season so far and how the calls have scored.' },
+      { key: 'week', label: 'This week', note: moves.length === 0 ? 'roll' : `${moves.length} move${moves.length === 1 ? '' : 's'}`,
+        blurb: 'Transfers, armband and team news for this gameweek.' },
+      { key: 'ahead', label: 'Next 8 GWs', note: 'captains & moves', blurb: 'Captain picks and planned transfers through the next eight gameweeks.' },
+      { key: 'form', label: 'Form & news', note: 'form, news, the 10k', blurb: 'Who’s flying, who’s not, the latest news, what the top 10k did and tonight’s price changes.' },
+      { key: 'season', label: 'Season', note: 'rank & record', blurb: 'Your season so far and how our calls have scored.' },
     ]
     return (
       <div className="data-in">
@@ -226,7 +225,7 @@ export function CommandScreen() {
             <Council />
             <SquadNews />
             <div className="bare">
-              <Disclosure title="Why this call" summary="the pundit's desk, how each move was priced, what changed, the checklist">
+              <Disclosure title="The reasoning" summary="each move broken down, what’s changed, the deadline checklist">
                 <div className="space-y-7">
                   <PunditDesk plan={plan} />
                   <LinedUp plan={plan} />
@@ -242,8 +241,8 @@ export function CommandScreen() {
                   )}
                   {(plan.declined ?? []).map((m) => (
                     <p key={m.into.player_id} className="text-[13px] text-text-muted">
-                      <span className="font-semibold text-text">Left out:</span> {m.out.name} &rarr; {m.into.name} adds {m.gain >= 0 ? '+' : ''}
-                      {m.gain.toFixed(1)} over {plan.horizon} GW, under the {plan.min_move_gain} a move has to earn.
+                      <span className="font-semibold text-text">Not worth it:</span> {m.out.name} &rarr; {m.into.name}, {m.gain >= 0 ? '+' : ''}
+                      {m.gain.toFixed(1)} pts over {plan.horizon} GWs. Needs {plan.min_move_gain} to justify the transfer.
                     </p>
                   ))}
                   <DeadlineChecklist plan={plan} desk={desk} />

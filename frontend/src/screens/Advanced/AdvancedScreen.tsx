@@ -67,7 +67,7 @@ export function AdvancedScreen() {
     return (
       <ScreenError
         title="Diagnostics unavailable"
-        description="The engine-room payload could not be fetched, so nothing on this screen is being shown — there is no cached copy and no fallback value. Readiness, model pipeline and source health are all unknown right now, which is not the same as healthy."
+        description="Couldn’t load system status. Check the live server is running."
         message={state.error.message}
       />
     )
@@ -107,7 +107,7 @@ export function AdvancedScreen() {
       {p.week_plan_audit ? (
         <WeekPlanAudit audit={p.week_plan_audit} />
       ) : (
-        <Panel title="No week plan on file" sub={<>Run <code className="font-mono text-text">fpl week-plan</code>, or use Sync now in the header. The plan, and the stress test of each move in it, appear here once it exists.</>} />
+        <Panel title="No plan yet" sub={<>Run <code className="font-mono text-text">fpl week-plan</code>, or hit Sync in the header.</>} />
       )}
 
       <Panel
@@ -148,7 +148,7 @@ export function AdvancedScreen() {
       {p.decision_audit && !p.decision_audit.stale && <DecisionAudit audit={p.decision_audit} />}
       {p.decision_audit?.stale && (
         <Panel
-          title="The deep audit is out of date"
+          title="Deep check is out of date"
           sub={<>The last one is {p.decision_audit.age_days} days old and checks an earlier squad, so it says nothing about this week. Run <code className="font-mono text-text">fpl decision-audit</code> to redo it.</>}
         />
       )}
@@ -156,7 +156,7 @@ export function AdvancedScreen() {
       {p.benchmark && divergences.length > 0 && (
         <Disclosure
           title="Where we differ from Solio"
-          summary={`${p.benchmark.divergences.length} players more than a point apart, GW${p.benchmark.gameweek} snapshot ${p.benchmark.age_hours.toFixed(1)}h old`}
+          summary={`${p.benchmark.divergences.length} players a point or more apart, GW${p.benchmark.gameweek}, ${p.benchmark.age_hours.toFixed(1)}h ago`}
         >
           <p className="mb-3 max-w-3xl text-[14px] leading-snug text-text-muted">
             Solio is an independent projection used only as a cross-check; it never feeds ours. A big gap is a prompt to look at the player, not a verdict. The usual reason is availability: we discount a doubtful player more heavily than Solio does.
@@ -184,7 +184,7 @@ export function AdvancedScreen() {
           summary={`${p.points_revisions.squad_revisions} of your players, ${p.points_revisions.total_revisions} league-wide; ${p.points_revisions.locked ? 'now locked' : 'still provisional'}`}
         >
           {squadRevisions.length === 0 ? (
-            <p className="text-sm text-text-muted">None of your players had bonus or defensive-contribution points revised.</p>
+            <p className="text-sm text-text-muted">No bonus or defcon changes for your players.</p>
           ) : (
             <div className="divide-y divide-divider">
               {squadRevisions.map((r, i) => {
@@ -209,7 +209,7 @@ export function AdvancedScreen() {
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <caption className="sr-only">Per-source ingestion health</caption>
+            <caption className="sr-only">Feed health</caption>
             <thead>
               <tr className="border-b border-divider text-[13px] text-text-faint">
                 <th scope="col" className="py-2 pr-4 font-medium">Source</th>

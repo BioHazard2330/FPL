@@ -119,7 +119,7 @@ export function XgRace({ career, thisSeason }: { career: CareerMatch[]; thisSeas
         </div>
         <span className="flex items-center gap-1.5 text-[13px] text-text-muted"><span className="h-0.5 w-4 bg-text" /> {label.a}</span>
         <span className="flex items-center gap-1.5 text-[13px] text-text-muted"><span className="h-0.5 w-4 bg-pitch-green" /> {label.e}</span>
-        <span className="flex items-center gap-1.5 text-[13px] text-text-muted"><span className="h-2 w-3 bg-pitch-green/30" /> above his chances</span>
+        <span className="flex items-center gap-1.5 text-[13px] text-text-muted"><span className="h-2 w-3 bg-pitch-green/30" /> above his xG</span>
         <span className="flex items-center gap-1.5 text-[13px] text-text-muted"><span className="h-2 w-3 bg-alert-red/30" /> below</span>
         <span className="ml-auto text-[13px] text-text-faint">{n} matches, {seasons.length} seasons</span>
       </div>
@@ -164,7 +164,7 @@ export function XgRace({ career, thisSeason }: { career: CareerMatch[]; thisSeas
 
         <div className="space-y-5">
           <div>
-            <div className="text-[12px] font-bold text-text-faint">All matches on record</div>
+            <div className="text-[12px] font-bold text-text-faint">All games</div>
             <div className="mt-1 flex items-baseline gap-3">
               <span className="tabular font-display text-4xl font-bold text-text">{last.actual}</span>
               <span className="text-[12px] text-text-faint">{label.a}</span>
@@ -200,7 +200,7 @@ export function XgRace({ career, thisSeason }: { career: CareerMatch[]; thisSeas
                 </div>
               </div>
             ) : (
-              <div className="text-[12px] text-text-faint">hover the race</div>
+              <div className="text-[12px] text-text-faint">hover for detail</div>
             )}
           </div>
         </div>
@@ -213,7 +213,7 @@ function Delta({ value }: { value: number }) {
   const up = value >= 0
   return (
     <div className={`tabular mt-1 text-xs font-semibold ${up ? 'text-pitch-green' : 'text-alert-red'}`}>
-      {up ? '+' : ''}{value.toFixed(1)} <span className="font-normal text-text-faint">{up ? 'above his chances' : 'below his chances'}</span>
+      {up ? '+' : ''}{value.toFixed(1)} <span className="font-normal text-text-faint">{up ? 'above his xG' : 'below his xG'}</span>
     </div>
   )
 }

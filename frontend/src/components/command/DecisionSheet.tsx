@@ -19,7 +19,7 @@ function confidence(m: WeekPlanMove) {
   return (
     <Pill
       tone={tone}
-      title={`Replayed ${c.trials.toLocaleString()} times with match and talent uncertainty, ${m.into.name} out-scores ${m.out.name} over ${c.horizon} gameweeks in ${Math.round(c.win_prob * 100)}% of them. The middle 80% of the difference runs ${c.p10} to +${c.p90} points.`}
+      title={`${m.into.name} outscores ${m.out.name} over the next ${c.horizon} GWs ${Math.round(c.win_prob * 100)}% of the time. Usual range ${c.p10} to +${c.p90} pts.`}
     >
       {word} · {Math.round(c.win_prob * 100)}% to pay off
     </Pill>
@@ -43,9 +43,9 @@ function Moves({ plan }: { plan: WeekPlanPayload }) {
       <>
         <div className="font-display text-3xl font-semibold leading-none text-text">Roll</div>
         <div className="mt-3 flex items-center gap-2 text-[14px] text-text-muted">
-          nothing clears +{plan.min_move_gain}
+          nothing worth +{plan.min_move_gain}
           <Info label="Why roll">
-            <p>No transfer adds {plan.min_move_gain} points or more over {horizon} gameweeks. {(plan.free_transfers ?? 0) >= 5 ? 'You hold the maximum of five, so rolling still costs you one.' : `Rolling banks a free transfer: ${Math.min((plan.free_transfers ?? 0) + 1, 5)} next week.`}</p>
+            <p>No transfer is worth {plan.min_move_gain}+ pts over the next {horizon} GWs. {(plan.free_transfers ?? 0) >= 5 ? 'You’re maxed on five free transfers, so rolling wastes one.' : `Roll it: ${Math.min((plan.free_transfers ?? 0) + 1, 5)} free transfers next week.`}</p>
             {(plan.curve ?? []).filter((c) => c.moves > 0).map((c) => <p key={c.moves}>{c.moves} move{c.moves === 1 ? '' : 's'}: {c.gain_vs_roll >= 0 ? '+' : ''}{c.gain_vs_roll.toFixed(1)} (needs {(c.moves * (plan.min_move_gain ?? 1.5)).toFixed(1)})</p>)}
           </Info>
         </div>
@@ -70,7 +70,7 @@ function Moves({ plan }: { plan: WeekPlanPayload }) {
               <div className="truncate font-display text-[1.7rem] font-semibold leading-tight text-text">{m.into.name}</div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-text-muted">
                 {moves.length > 1 && <span className="tabular font-semibold text-pitch-green">+{m.gain.toFixed(1)} pts</span>}
-                <span className="tabular">{m.cost_tenths > 0 ? `costs ${money(m.cost_tenths)}` : m.cost_tenths < 0 ? `frees ${money(-m.cost_tenths)}` : 'like for like'}</span>
+                <span className="tabular">{m.cost_tenths > 0 ? `costs ${money(m.cost_tenths)}` : m.cost_tenths < 0 ? `frees ${money(-m.cost_tenths)}` : 'same price'}</span>
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-3">
                 {confidence(m)}
@@ -103,7 +103,7 @@ function RangeBar({ floor, median, ceiling, top, color }: { floor: number; media
 function Armband({ plan }: { plan: WeekPlanPayload }) {
   const cap = plan.captain
   const vice = plan.lineup_after?.starting.concat(plan.lineup_after.bench).find((p) => p.player_id === plan.lineup_after?.vice_id)
-  if (!cap) return <p className="text-[14px] text-text-muted">No armband projection yet.</p>
+  if (!cap) return <p className="text-[14px] text-text-muted">No captain pick yet.</p>
   const run = cap.best.team_code !== null ? plan.fixtures?.[String(cap.best.team_code)] : undefined
   const color = clubColors(cap.best.team_code).accent
   const top = Math.max(cap.best.ceiling ?? cap.best.median * 2, 1)
@@ -142,7 +142,7 @@ function Armband({ plan }: { plan: WeekPlanPayload }) {
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-text-muted">
         {cap.second && <span>2nd <span className="font-semibold text-text">{cap.second.name}</span> {cap.second.median.toFixed(1)}</span>}
         {vice && <span>vice <span className="font-semibold text-text">{vice.name}</span></span>}
-        {cap.note && <Info label="Why this armband">{cap.note}</Info>}
+        {cap.note && <Info label="Why this captain">{cap.note}</Info>}
       </div>
     </>
   )
@@ -150,12 +150,12 @@ function Armband({ plan }: { plan: WeekPlanPayload }) {
 
 function Lineup({ plan }: { plan: WeekPlanPayload }) {
   const d = plan.doctor
-  if (!d) return <p className="text-[14px] text-text-muted">Your eleven is set; nothing to change.</p>
+  if (!d) return <p className="text-[14px] text-text-muted">Your XI is right. Nothing to change.</p>
   if (!d.worth_changing) {
     return (
       <>
         <div className="font-display text-3xl font-semibold leading-none text-text">Keep it</div>
-        <div className="mt-3 text-[13px] text-text-muted">best eleven already set</div>
+        <div className="mt-3 text-[13px] text-text-muted">best XI already picked</div>
       </>
     )
   }
@@ -241,7 +241,7 @@ export function DecisionSheet({ plan, chips }: { plan: WeekPlanPayload; chips: s
 
       {stale && (
         <div className="border-b border-divider bg-alert-red/10 px-6 py-3 text-[14px] text-text-muted">
-          <span className="font-semibold text-alert-red">This plan is out of date.</span> {(plan.stale_reasons ?? []).join('; ')}. Sync rebuilds it; until then treat the moves as a guide to the last sync.
+          <span className="font-semibold text-alert-red">Plan is out of date.</span> {(plan.stale_reasons ?? []).join('; ')}. Hit sync to refresh it.
         </div>
       )}
 
@@ -275,7 +275,7 @@ export function DecisionSheet({ plan, chips }: { plan: WeekPlanPayload; chips: s
           <span className="inline-flex items-center gap-1.5">
             {plan.affordability.startsWith('Over budget') ? <span className="font-semibold text-alert-red">over budget</span>
               : plan.affordability.startsWith('Affordable even') ? <span className="font-semibold text-pitch-green">✓ affordable</span>
-              : <span className="font-semibold text-broadcast-gold">check sale prices</span>}
+              : <span className="font-semibold text-broadcast-gold">check selling prices</span>}
             <Info label="Affordability">{plan.affordability}</Info>
           </span>
         )}

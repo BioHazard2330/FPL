@@ -72,7 +72,7 @@ function Card({ p, event, tags, ratings }: { p: EyePlayer; event: number; tags: 
                 <span>xG+xA {((g.xg ?? 0) + (g.xa ?? 0)).toFixed(2)}</span>
                 {g.bonus > 0 && <span>bonus {g.bonus}</span>}
               </>
-            ) : <span>did not feature</span>}
+            ) : <span>didn’t play</span>}
           </div>
           <div className="mt-2 grid grid-cols-5 gap-1">
             {ratings.map((r) => (
@@ -117,9 +117,9 @@ export function EyeScreen() {
   const [key, setKey] = useState(0)
   useEffect(() => setKey((k) => k + 1), [state.status])
   if (state.status === 'loading') return <div className="animate-pulse px-10 py-8"><Skel className="h-96 w-full" /></div>
-  if (state.status === 'error') return <ScreenError title="The eye journal is unavailable" description="The gameweek could not be read." message={state.error.message} />
+  if (state.status === 'error') return <ScreenError title="Eye test unavailable" description="The gameweek could not be read." message={state.error.message} />
   const d = state.data
-  if (d.status !== 'ok') return <p className="px-10 py-8 text-sm text-text-muted">No finished gameweek to look back on yet.</p>
+  if (d.status !== 'ok') return <p className="px-10 py-8 text-sm text-text-muted">No finished gameweeks yet.</p>
   const sc = d.scorecard
   const squad = d.players.filter((p) => p.group === 'squad')
   const targets = d.players.filter((p) => p.group === 'target')
@@ -130,8 +130,8 @@ export function EyeScreen() {
         <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(rgba(246,240,226,0.4)_1px,transparent_1.5px)] [background-size:7px_7px]" />
         <div className="relative grid grid-cols-1 items-end gap-8 xl:grid-cols-[minmax(0,1fr)_auto]">
           <div>
-            <div className="voice text-xl text-paper/70">you watched it; the model didn't</div>
-            <div className="font-display text-[5.5rem] font-black uppercase leading-[0.85] [text-shadow:5px_5px_0_var(--spot)]">The eye journal</div>
+            <div className="voice text-xl text-paper/70">you watched the games, the stats didn’t</div>
+            <div className="font-display text-[5.5rem] font-black uppercase leading-[0.85] [text-shadow:5px_5px_0_var(--spot)]">Eye test</div>
             <div className="mt-4 flex flex-wrap gap-2">
               {d.events.map((e) => (
                 <button key={e} type="button" onClick={() => setEvent(e)}
@@ -140,11 +140,10 @@ export function EyeScreen() {
             </div>
           </div>
           <div className="max-w-md border-2 border-paper/30 p-4">
-            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-paper/60">your eye's record</div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-paper/60">how your eye has done</div>
             {sc.settled === 0 ? (
               <p className="mt-1 text-[13.5px] leading-relaxed text-paper/80">
-                Nothing settled yet. Every note is set against what the player does the gameweek after, against the projection frozen
-                at that deadline; once a few settle, this says whether your eye beats the model and by how much.
+                Nothing to score yet. Each note gets checked against what the player does next gameweek, so you’ll see whether your eye beats our numbers.
               </p>
             ) : (
               <>
@@ -153,7 +152,7 @@ export function EyeScreen() {
                     <span key={g.rating} className="text-[13px]"><span className="font-semibold">{g.label}</span> ({g.n}): <span className={g.beat_projection_by >= 0 ? 'text-[#7fe0a6]' : 'text-[#ff8a7a]'}>{g.beat_projection_by >= 0 ? '+' : ''}{g.beat_projection_by.toFixed(2)}</span></span>
                   ))}
                 </div>
-                {sc.edge !== null && <div className="mt-2 font-display text-3xl font-black">{sc.edge >= 0 ? '+' : ''}{sc.edge.toFixed(2)} <span className="text-[13px] font-normal text-paper/70">points a player between your ups and downs, next gameweek</span></div>}
+                {sc.edge !== null && <div className="mt-2 font-display text-3xl font-black">{sc.edge >= 0 ? '+' : ''}{sc.edge.toFixed(2)} <span className="text-[13px] font-normal text-paper/70">pts a player between the ones you rated up and down, next gameweek</span></div>}
               </>
             )}
           </div>
@@ -171,8 +170,8 @@ export function EyeScreen() {
       </section>
       {targets.length > 0 && (
         <section className="px-8 pb-8 pt-7">
-          <h2 className="font-display text-text">The players the plan wants</h2>
-          <Note>If you watched one and did not like what you saw, say so: off it or poor makes the plan ask more of him before it buys.</Note>
+          <h2 className="font-display text-text">Your transfer targets</h2>
+          <Note>Watched one and didn’t like it? Mark him down and we’ll need more convincing before buying.</Note>
           <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2 2xl:grid-cols-3">
             {targets.map((p) => <Card key={`${d.event}-${p.player_id}`} p={p} event={d.event} tags={d.tags} ratings={d.ratings} />)}
           </div>

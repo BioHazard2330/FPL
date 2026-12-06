@@ -161,14 +161,14 @@ export function MarketPulse({ ownership, momentum, deadlines }: { ownership: Own
             <div className="tabular text-xs text-text-muted">
               {hMom && <div className="text-sm font-semibold text-text">{new Date(hMom.t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>}
               {hOwn && <div className="mt-1">owned <span className="font-semibold text-broadcast-gold">{hOwn.v.toFixed(1)}%</span></div>}
-              {hMom && <div className="mt-0.5"><span className="font-semibold text-pitch-green">{fmt(hMom.i)}</span> in · <span className="font-semibold text-alert-red">{fmt(hMom.o)}</span> out that gameweek, to that point</div>}
+              {hMom && <div className="mt-0.5"><span className="font-semibold text-pitch-green">{fmt(hMom.i)}</span> in · <span className="font-semibold text-alert-red">{fmt(hMom.o)}</span> out that gameweek</div>}
             </div>
           ) : (
-            <div className="text-[12px] text-text-faint">hover the market</div>
+            <div className="text-[12px] text-text-faint">hover for detail</div>
           )}
         </div>
         <div className="text-[12px] leading-relaxed text-text-faint">
-          Sampled by this project's own syncs; a gap is a gap in sampling, never filled in. Counters reset at each deadline.
+          Counters reset at each deadline.
         </div>
       </div>
     </div>

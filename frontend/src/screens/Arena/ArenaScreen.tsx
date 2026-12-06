@@ -672,7 +672,7 @@ export function ArenaScreen() {
         </div>
         <div className="pointer-events-auto flex gap-2">
           <button type="button" onClick={() => setTour((t) => !t)} className={`rounded-md px-3 py-1.5 font-display text-[13px] font-black uppercase ring-1 ring-white/15 ${tour ? 'bg-spot text-ink' : 'bg-black/45 text-paper backdrop-blur'}`}>{tour ? 'Camera tour on' : 'Camera tour off'}</button>
-          <button type="button" onClick={crowd.toggle} title="A synthesised crowd: a murmur, and a roar when one of your players scores or assists" className={`rounded-md px-3 py-1.5 font-display text-[13px] font-black uppercase ring-1 ring-white/15 ${crowd.on ? 'bg-spot text-ink' : 'bg-black/45 text-paper backdrop-blur'}`}>{crowd.on ? 'Crowd on' : 'Crowd off'}</button>
+          <button type="button" onClick={crowd.toggle} title="Crowd noise: a roar when your players score or assist" className={`rounded-md px-3 py-1.5 font-display text-[13px] font-black uppercase ring-1 ring-white/15 ${crowd.on ? 'bg-spot text-ink' : 'bg-black/45 text-paper backdrop-blur'}`}>{crowd.on ? 'Crowd on' : 'Crowd off'}</button>
           <button type="button" onClick={() => document.documentElement.requestFullscreen?.()} className="rounded-md bg-black/45 px-3 py-1.5 font-display text-[13px] font-black uppercase text-paper ring-1 ring-white/15 backdrop-blur hover:bg-white/10">Full screen</button>
           <Link to="/live" className="rounded-md bg-paper px-3 py-1.5 font-display text-[13px] font-black uppercase text-ink hover:bg-spot">Leave the arena</Link>
         </div>

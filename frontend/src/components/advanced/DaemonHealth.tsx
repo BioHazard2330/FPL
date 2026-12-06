@@ -23,8 +23,8 @@ export function DaemonHealth() {
     <section className="slab px-6 py-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h2 className="font-display text-text">The daemon</h2>
-          <Info label="What this is">Runs after every background cycle: each check compares stored state with itself and the calendar. Bars are the last cycles against the task's 10-minute limit.</Info>
+          <h2 className="font-display text-text">Background updates</h2>
+          <Info label="What this is">Checks run after every background update. Bars show how long each run took against the 10-minute limit.</Info>
         </div>
         <span className={`px-2 py-0.5 font-display text-[14px] font-black uppercase ${allOk ? 'bg-pitch-green text-paper' : bad.some((c) => c.level === 'act') ? 'bg-alert-red text-alert-red-ink' : 'bg-broadcast-gold text-ink'}`}>
           {allOk ? 'all clear' : `${bad.length + d.failing.length} to look at`}

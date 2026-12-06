@@ -182,12 +182,12 @@ def build(conn: sqlite3.Connection, player_ids: list[int] | None = None, with_ch
         e_, r_ = lenses["expected"], lenses["returns"]
         if e_ is not None and r_ is not None:
             if e_ - r_ >= 35:
-                notes.append(f"the model rates him well above his returns ({e_} against {r_})")
+                notes.append(f"underlying numbers well ahead of his returns ({e_} v {r_}), due a haul")
             elif r_ - e_ >= 35:
-                notes.append(f"his returns are well above what the model expects ({r_} against {e_})")
+                notes.append(f"returns well ahead of his underlying numbers ({r_} v {e_}), could cool off")
         tr = track.get(pid)
         if tr and abs(tr["mean_miss"]) >= 1:
-            notes.append(f"{'beats' if tr['mean_miss'] > 0 else 'falls short of'} the model by {abs(tr['mean_miss']):.1f} a week over {tr['weeks']} weeks")
+            notes.append(f"{'outscoring' if tr['mean_miss'] > 0 else 'falling short of'} his xP by {abs(tr['mean_miss']):.1f} a week, last {tr['weeks']} weeks")
         out[pid] = {
             "player_id": pid, "name": p["web_name"], "team": p["team"], "position": pos,
             "price": (p["value_tenths"] or 0) / 10, "score": score, "label": label, "lenses": lenses,

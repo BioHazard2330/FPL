@@ -39,7 +39,7 @@ export function DepartureBoard({ matches, compact: forced = false }: { matches: 
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-4">
         <div>
           <div className="font-display text-[13px] font-black uppercase tracking-[0.3em] text-[#ffc400]">Departures · GW{matches[0]?.event}</div>
-          <div className="mt-1 text-[12px] uppercase tracking-[0.14em] text-white/45">your eleven, by kickoff</div>
+          <div className="mt-1 text-[12px] uppercase tracking-[0.14em] text-white/45">your XI, by kickoff</div>
         </div>
         <div className="text-right">
           <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">first kickoff in</div>

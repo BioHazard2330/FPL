@@ -9,7 +9,7 @@ import type { MonitorRow, TrajectoryBlock } from '@/lib/types'
 export function StrategyRail({ trajectory, monitor }: { trajectory: TrajectoryBlock; monitor: MonitorRow[] }) {
   return (
     <section className="bg-void px-10 pb-10 pt-16">
-      <div className="mb-6 text-[13px] font-bold text-text-faint">Strategy path — what breaks this</div>
+      <div className="mb-6 text-[13px] font-bold text-text-faint">What could change the plan</div>
       <div className="flex gap-0 overflow-x-auto pb-2">
         <div className="flex min-w-fit flex-col items-center gap-2 pr-6">
           <div className="flex size-3 items-center justify-center rounded-full bg-pitch-green" />

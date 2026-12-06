@@ -16,13 +16,13 @@ const SOURCE_TONE: Record<string, 'neutral' | 'green' | 'gold' | 'red' | 'blue'>
 }
 
 function headline(i: SquadNewsItem) {
-  if (i.sheet_role === 'NOT_IN_SQUAD') return { tone: 'red' as const, text: 'Not in the squad' }
+  if (i.sheet_role === 'NOT_IN_SQUAD') return { tone: 'red' as const, text: 'Not in the matchday squad' }
   if (i.sheet_role === 'BENCH') {
     const on = i.sheet_detail?.match(/came on (\d+)'/)
     return { tone: 'gold' as const, text: on ? `Came off the bench, ${on[1]}'` : 'On the bench' }
   }
-  if (i.next_gw_probability !== null && i.next_gw_probability < 0.5) return { tone: 'red' as const, text: `${Math.round(i.next_gw_probability * 100)}% next week` }
-  if (i.next_gw_probability !== null) return { tone: 'gold' as const, text: `${Math.round(i.next_gw_probability * 100)}% next week` }
+  if (i.next_gw_probability !== null && i.next_gw_probability < 0.5) return { tone: 'red' as const, text: `${Math.round(i.next_gw_probability * 100)}% to play next GW` }
+  if (i.next_gw_probability !== null) return { tone: 'gold' as const, text: `${Math.round(i.next_gw_probability * 100)}% to play next GW` }
   if (i.fpl_chance !== null && i.fpl_chance < 100 && i.fpl_status !== 'a') return { tone: 'gold' as const, text: `${i.fpl_chance}% to play` }
   return { tone: 'neutral' as const, text: 'In the news' }
 }
@@ -36,7 +36,7 @@ export function SquadNews() {
   return (
     <Panel
       title="Squad news"
-      sub={`What the match-day sheets, FPL and the press say about the players you own or the plan buys, ahead of GW${d.next_event ?? ''}.`}
+      sub={`Injuries, team sheets and press news on your players and targets before GW${d.next_event ?? ''}.`}
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {d.items.map((i) => {

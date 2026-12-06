@@ -34,12 +34,12 @@ function DeltaBars({ row, scale }: { row: LedgerRow; scale: number }) {
   const rows: { label: string; value: number | null; tone: string }[] = [
     { label: 'You', value: row.roll_points === null ? null : row.your_points - row.roll_points, tone: 'bg-pitch-green' },
     {
-      label: 'Optimizer',
+      label: 'Old planner',
       value: row.optimizer_points === null || row.roll_points === null ? null : row.optimizer_points - row.roll_points,
       tone: 'bg-broadcast-blue',
     },
     ...(row.plan_points != null && row.roll_points !== null
-      ? [{ label: 'Week plan', value: row.plan_points - row.roll_points, tone: 'bg-broadcast-blue' }]
+      ? [{ label: 'Transfer plan', value: row.plan_points - row.roll_points, tone: 'bg-broadcast-blue' }]
       : []),
   ]
   return (
@@ -98,7 +98,7 @@ function GameweekCard({ row, scale }: { row: LedgerRow; scale: number }) {
           ) : row.optimizer_action ? (
             <>it said <span className="font-semibold text-text">{row.optimizer_action}</span></>
           ) : (
-            <span className="text-text-faint">it said nothing</span>
+            <span className="text-text-faint">no call</span>
           )}
         </div>
         {row.delta_vs_you !== null && (
@@ -149,8 +149,8 @@ export function ReceiptsScreen() {
   if (state.status === 'error') {
     return (
       <ScreenError
-        title="No record to show"
-        description="The decision ledger could not be fetched, so the optimizer's track record is unknown right now. That is not the same as a clean sheet — treat its recommendations as unverified until this loads."
+        title="No record yet"
+        description="Couldn’t load the track record. Try again in a minute."
         message={state.error.message}
       />
     )
@@ -160,7 +160,7 @@ export function ReceiptsScreen() {
   if (!data.has_record || !data.headline) {
     return (
       <div>
-        <Masthead edition="The Receipts" title="Optimizer track record" />
+        <Masthead edition="The Receipts" title="Track record" />
         <div className="px-10 py-16 text-sm text-text-muted">{data.reason}</div>
       </div>
     )
@@ -197,7 +197,7 @@ export function ReceiptsScreen() {
           </div>
           <div>
             <div className="tabular text-4xl font-bold leading-none text-text-faint">{h.roll_total ?? '—'}</div>
-            <div className="mt-2 text-[13px] text-text-faint">doing nothing</div>
+            <div className="mt-2 text-[13px] text-text-faint">no transfers</div>
           </div>
           {h.delta !== null && (
             <div className="ml-auto text-right">
@@ -229,15 +229,15 @@ export function ReceiptsScreen() {
               <li>· You have followed <span className="font-semibold text-text">none</span> of its {h.recommendations_logged} recommendations.</li>
             )}
             {data.flags.never_recommended_roll && (
-              <li>· It has <span className="font-semibold text-text">never once</span> said roll. Every gameweek it proposed a transfer, whether or not one was worth making.</li>
+              <li>· It has <span className="font-semibold text-text">never once</span> said roll. It always suggested a transfer, worth it or not.</li>
             )}
             {data.flags.missing_recommendations > 0 && (
               <li>· {data.flags.missing_recommendations} gameweek{data.flags.missing_recommendations === 1 ? '' : 's'} produced no recommendation at all.</li>
             )}
-            <li>· It only ever proposes a single transfer. It cannot express a chip, and cannot express doing nothing.</li>
+            <li>· It only ever suggests one transfer. No chips, no rolling.</li>
           </ul>
           <div className="mt-4 border-t border-divider pt-3 text-xs text-text-muted">
-            <span className="font-semibold text-text">The week plan replaced it for GW7.</span> It plans several transfers at once, says roll
+            <span className="font-semibold text-text">Replaced by the transfer plan from GW7.</span> It plans several transfers at once, says roll
             when no move earns its place, and picks the eleven and the armband. Its own record is scored here from GW7, on the same terms:
             its eleven and armband against yours, with doing nothing alongside.
           </div>
@@ -253,7 +253,7 @@ export function ReceiptsScreen() {
           transfer bar is built from comes from, drawn against real dots. */}
       {data.calibration && data.calibration.n > 0 && (
         <div className="border-t border-divider px-10 py-8">
-          <div className="mb-1 text-[13px] font-bold text-broadcast-gold">Model vs reality</div>
+          <div className="mb-1 text-[13px] font-bold text-broadcast-gold">Predicted vs actual</div>
           <div className="mb-6 max-w-3xl text-xs text-text-muted">{data.calibration.note}</div>
           <ModelVsReality block={data.calibration} />
         </div>
@@ -261,7 +261,7 @@ export function ReceiptsScreen() {
 
       {/* METHOD + the correction, on the same page as the numbers. */}
       <div className="border-t border-divider bg-raised/40 px-10 py-8">
-        <div className="mb-2 text-[13px] font-bold text-broadcast-gold">How this is measured</div>
+        <div className="mb-2 text-[13px] font-bold text-broadcast-gold">How we check it</div>
         <div className="max-w-3xl text-xs leading-relaxed text-text-muted">{data.method}</div>
         {data.correction && (
           <>

@@ -108,30 +108,27 @@ def _bin_for(table: dict, ratio: float) -> dict | None:
 
 
 _SPELL = {
-    "under a quarter": "fell below a quarter of their earlier output",
-    "a quarter to a half": "ran at a quarter to a half of their earlier output",
-    "half to three quarters": "ran at half to three quarters of their earlier output",
-    "three quarters to level": "ran just under their earlier output",
-    "above": "ran above their earlier output",
-    "well above": "ran at more than one and a half times their earlier output",
+    "under a quarter": "way down on before",
+    "a quarter to a half": "well down on before",
+    "half to three quarters": "a bit down on before",
+    "three quarters to level": "about the same as before",
+    "above": "up on before",
+    "well above": "flying",
 }
 
 
 def evidence_sentence(b: dict | None) -> str:
     if b is None:
-        return "Too few players in history had a spell like this to say what follows one."
+        return "Not enough past cases to say what happens next."
     lo, hi = b["ci"]
     spell = _SPELL.get(b["label"], b["label"])
     if hi < 1.0:
-        verdict = "so a spell like this has carried over into the next match"
+        verdict = "a slump like this usually lasts"
     elif lo > 1.0:
-        verdict = "so a spell like this has carried over upward"
+        verdict = "players in this spot usually kick on"
     else:
-        verdict = "no different from what their season already implied: the spell told us nothing"
-    return (
-        f"Midfielders and forwards whose last three matches {spell} produced {b['ratio']:.2f} times their baseline in the next match "
-        f"(90% range {lo:.2f} to {hi:.2f}, {b['n']:,} cases), {verdict}."
-    )
+        verdict = "runs like this usually even out, so don’t read much into it"
+    return f"Last three games {spell}: {verdict} ({b['ratio']:.2f}x their usual next game, {b['n']:,} past cases)."
 
 
 def label_for(ratio: float | None) -> str:

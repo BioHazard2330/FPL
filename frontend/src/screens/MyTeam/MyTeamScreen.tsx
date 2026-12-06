@@ -19,9 +19,9 @@ import { ScreenTabs, useScreenTab, type ScreenTab } from '@/components/shell/Scr
 type TeamTab = 'eleven' | 'judged' | 'minutes'
 const TEAM_TAB_KEYS = ['eleven', 'judged', 'minutes'] as const
 const TEAM_TABS: ScreenTab<TeamTab>[] = [
-  { key: 'eleven', label: 'The eleven', note: 'pitch & watch list', blurb: 'Who starts this gameweek, with the strongest and weakest picks, the last match in one line each and the fixtures ahead.' },
-  { key: 'judged', label: 'Judged', note: 'every lens', blurb: 'Each of your fifteen scored on the model, returns, value, track record, fixtures and minutes.' },
-  { key: 'minutes', label: 'Minutes', note: 'workload', blurb: 'Every match in the last four weeks, league and cup: who is being run into the ground and who is being rested.' },
+  { key: 'eleven', label: 'Starting XI', note: 'pitch & watch list', blurb: 'Who starts this week, your best and worst picks, last game in a line each and the fixtures ahead.' },
+  { key: 'judged', label: 'Ratings', note: 'all 15 rated', blurb: 'Your whole squad rated on xP, returns, value, fixtures and minutes.' },
+  { key: 'minutes', label: 'Minutes', note: 'workload', blurb: 'Every game in the last four weeks, league and cups. Who’s being run into the ground, who’s being rested.' },
 ]
 
 const CHIP_DISPLAY_NAME: Record<string, string> = {
@@ -170,7 +170,7 @@ function PlayerTile({ p, dim = false, fixtures, onSelect, ghostOut = false }: {
           </div>
           {p.expected_minutes !== null && (
             <div className="flex justify-between">
-              <span className="text-text-faint">Expected mins</span>
+              <span className="text-text-faint">xMins</span>
               <span className="tabular font-bold text-text">{p.expected_minutes.toFixed(0)}&prime;</span>
             </div>
           )}
@@ -229,7 +229,7 @@ function PlayerDetailSheet({ player, onClose }: { player: SquadPlayer | null; on
                 </div>
                 {player.expected_minutes !== null && (
                   <div className="flex justify-between border-b border-divider pb-2">
-                    <span className="text-text-muted">Expected minutes</span>
+                    <span className="text-text-muted">xMins</span>
                     <span className="tabular font-bold text-text">{player.expected_minutes.toFixed(0)}&prime;</span>
                   </div>
                 )}
@@ -335,7 +335,7 @@ export function MyTeamScreen() {
     return (
       <ScreenError
         title="Squad unavailable"
-        description="The squad payload could not be fetched. Your real team is unaffected — this screen simply has nothing current to draw, and is not falling back to an older copy."
+        description="Couldn’t load your squad. Your FPL team is fine, try again in a minute."
         message={state.error.message}
       />
     )
@@ -393,9 +393,9 @@ export function MyTeamScreen() {
               to="/"
               className="mb-4 block tone border-broadcast-gold bg-panel px-4 py-3 hover:bg-raised"
             >
-              <span className="text-[13px] font-semibold text-broadcast-gold">Your lineup is not the best one from this squad</span>
+              <span className="text-[13px] font-semibold text-broadcast-gold">Your XI isn’t the best you can pick</span>
               <span className="mt-1 block text-sm text-text-muted">
-                Set properly, the same fifteen are worth{' '}
+                Pick your best XI and it’s worth{' '}
                 <span className="tabular font-bold text-pitch-green">+{doctor.xp_gain.toFixed(1)} xP</span> in GW{plan?.event}: start{' '}
                 <span className="font-semibold text-text">{doctor.bring_in.map((b) => b.name).join(', ') || 'no one new'}</span>
                 {doctor.take_out.length > 0 && (
@@ -422,7 +422,7 @@ export function MyTeamScreen() {
                 <button
                   type="button"
                   onClick={() => setShowGhost((v) => !v)}
-                  title="Overlay the eleven you would field after this week's planned transfers - the same squad COMMAND's week plan resolves to, never a second competing suggestion."
+                  title="Show the XI after this week’s planned transfers"
                   className={`px-3 py-1.5 text-[12px] font-bold ${showGhost ? 'bg-broadcast-blue text-void' : 'bg-raised text-text-muted hover:text-text'}`}
                 >
                   {showGhost ? 'Hide planned changes' : 'Show the plan\'s changes'}
@@ -472,7 +472,7 @@ export function MyTeamScreen() {
         <aside className="bg-panel px-7 py-8">
           {p.strong_link && (
             <div className="bg-ink px-4 py-3 text-paper">
-              <div className="text-[11px] font-black uppercase tracking-[0.16em] text-paper/60">Best projected</div>
+              <div className="text-[11px] font-black uppercase tracking-[0.16em] text-paper/60">Highest xP</div>
               <div className="mt-1 flex items-end justify-between gap-3">
                 <span className="truncate font-display text-3xl font-black uppercase leading-none">{p.strong_link.name}</span>
                 <span className="tabular font-display text-4xl font-black leading-none text-pitch-green">{p.strong_link.median.toFixed(1)}</span>
@@ -483,7 +483,7 @@ export function MyTeamScreen() {
 
           {p.weak_links && p.weak_links.length > 0 && (
             <div className="mt-6">
-              <div className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-alert-red">Weakest starters</div>
+              <div className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-alert-red">Weakest links</div>
               <div className="space-y-1.5">
                 {p.weak_links.map((w) => {
                   const top = p.strong_link?.median || Math.max(...p.weak_links!.map((x) => x.median), 1)
@@ -501,7 +501,7 @@ export function MyTeamScreen() {
 
           {p.analyst && p.analyst.length > 0 && (
             <div className="mt-6">
-              <div className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-text-faint">Last match, one line each</div>
+              <div className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-text-faint">Last game</div>
               <div className="divide-y divide-divider border-y-2 border-ink">
                 {p.analyst.slice(0, 5).map((n) => (
                   <Link key={n.player_id} to={`/match/${n.match_id}`} title={plain(n.observed)}
@@ -535,7 +535,7 @@ export function MyTeamScreen() {
               rail previously just ended in dead space. */}
           {p.fixtures && Object.keys(p.fixtures).length > 0 && (
             <div className="mt-6">
-              <div className="mb-1 text-[11px] font-black uppercase tracking-[0.16em] text-text-faint">Fixtures ahead &middot; easiest first</div>
+              <div className="mb-1 text-[11px] font-black uppercase tracking-[0.16em] text-text-faint">Fixture run &middot; easiest first</div>
               <div className="mt-3 space-y-2.5">
                 {squadClubs(p).map((c) => (
                   <div key={c.code} className="flex items-center gap-2">

@@ -63,12 +63,12 @@ export function LiveCone() {
             </div>
           </div>
           <div className="mt-4">
-            <EdgeDensity series={[{ key: 'edge', label: 'You minus the average manager', hist: e.hist, color: 'var(--pitch-green)' }]} min={d.axis!.min} max={d.axis!.max} height={150} />
+            <EdgeDensity series={[{ key: 'edge', label: 'You vs the average manager', hist: e.hist, color: 'var(--pitch-green)' }]} min={d.axis!.min} max={d.axis!.max} height={150} />
           </div>
         </div>
         <div>
-          <div className="mb-2 text-[12px] font-bold text-text-faint">Who can still move it</div>
-          {movers.length === 0 && <p className="text-sm text-text-muted">Nobody in your eleven has anything left to play.</p>}
+          <div className="mb-2 text-[12px] font-bold text-text-faint">Who’s left to play</div>
+          {movers.length === 0 && <p className="text-sm text-text-muted">Your whole XI has played.</p>}
           {movers.map((p) => (
             <div key={p.player_id} className="grid grid-cols-[2.2rem_minmax(0,1fr)_4rem_5.5rem_4.5rem] items-center gap-3 border-b border-divider py-2 text-sm">
               <PlayerPhoto code={p.photo_code} teamCode={p.team_code ?? null} isGkp={p.position === 'GKP'} className="h-9 w-7" />
@@ -78,12 +78,12 @@ export function LiveCone() {
                 <span className="ml-2 text-[12px] text-text-faint">{p.team_short}</span>
               </div>
               <div className="tabular text-right text-text-muted" title="points so far">{p.points_now} now</div>
-              <div className="tabular text-right text-text" title="expected more, and how far it can swing">+{p.remaining_mean.toFixed(1)} ± {p.remaining_sd.toFixed(1)}</div>
-              <div className="tabular text-right text-text-muted" title="chance of 5 or more points still to come">{Math.round(p.p_five_more * 100)}% for 5+</div>
+              <div className="tabular text-right text-text" title="expected to add, and the range">+{p.remaining_mean.toFixed(1)} ± {p.remaining_sd.toFixed(1)}</div>
+              <div className="tabular text-right text-text-muted" title="chance of 5+ more points">{Math.round(p.p_five_more * 100)}% for 5+</div>
             </div>
           ))}
           <Note>
-            Remaining points include the model's measured shortfall per player still to play. Automatic substitutions are not applied, so a benched player who comes on is a small understatement.
+            Autosubs aren’t counted yet, so a bench player who comes on is a small bonus on top.
           </Note>
         </div>
       </div>

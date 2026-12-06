@@ -61,13 +61,13 @@ export function ScoutingReport({ r, name }: { r: ScoutingReportData; name: strin
               {t}
             </span>
           ))}
-          <span className="text-[12px] text-text-faint">a reading of the percentiles below, not an observation</span>
+          <span className="text-[12px] text-text-faint">based on the numbers below</span>
         </div>
       )}
-      {!r.ranked && <p className="mb-4 text-[13px] text-broadcast-gold">Under 270 minutes this season: shown, not ranked.</p>}
+      {!r.ranked && <p className="mb-4 text-[13px] text-broadcast-gold">Under 270 minutes this season, so not ranked.</p>}
       <div className="grid gap-10 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div>
-          <div className="mb-1 text-[13px] font-bold text-text-faint">How good he is at it</div>
+          <div className="mb-1 text-[13px] font-bold text-text-faint">Quality</div>
           <div className="divide-y divide-divider/60">
             {quality.map((m) => (
               <Bar key={m.key} m={m} />
@@ -83,12 +83,12 @@ export function ScoutingReport({ r, name }: { r: ScoutingReportData; name: strin
           )}
           {r.style.length > 0 && (
             <div>
-              <div className="mb-2 text-[13px] font-bold text-text-faint">How he plays</div>
+              <div className="mb-2 text-[13px] font-bold text-text-faint">Style</div>
               <ul className="space-y-1.5 text-[14px] leading-snug text-text-muted">
                 {r.style.map((m) => (
                   <li key={m.key}>
                     {styleSentence(m)}
-                    {m.percentile !== null && <span className="ml-1 text-[12px] text-text-faint">{m.percentile}th pct</span>}
+                    {m.percentile !== null && <span className="ml-1 text-[12px] text-text-faint">{m.percentile >= 75 ? `top ${Math.max(1, 100 - m.percentile)}%` : m.percentile <= 25 ? `bottom ${Math.max(1, m.percentile)}%` : 'average'}</span>}
                   </li>
                 ))}
               </ul>
@@ -105,7 +105,7 @@ export function ScoutingReport({ r, name }: { r: ScoutingReportData; name: strin
                       {r.finishing.difference >= 0 ? '+' : ''}
                       {r.finishing.difference.toFixed(2)} goals against his xG
                     </span>
-                    . Finishing above or below xG has not carried to the next match in this database (r +0.03); getting the chances has (r +0.48).
+                    . Finishing hot or cold doesn’t last; getting the chances does.
                   </li>
                 )}
                 {r.penalties > 0 && <li>{r.penalties} penalt{r.penalties === 1 ? 'y' : 'ies'} taken this season.</li>}
@@ -123,7 +123,7 @@ export function ScoutingReport({ r, name }: { r: ScoutingReportData; name: strin
           )}
           {r.recent.length > 0 && (
             <div>
-              <div className="mb-2 text-[13px] font-bold text-text-faint">Lately (last five appearances)</div>
+              <div className="mb-2 text-[13px] font-bold text-text-faint">Last five games</div>
               <ul className="space-y-1.5 text-[14px] leading-snug text-text-muted">
                 {r.recent.map((x) => (
                   <li key={x.key}>

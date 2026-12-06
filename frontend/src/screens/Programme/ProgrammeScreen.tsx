@@ -58,7 +58,7 @@ export function ProgrammeScreen() {
           {plan.status === 'ready' && <ProgrammeCover ref={cover} plan={plan.data} deadline={live?.gw?.next_deadline_time ?? null} />}
         </div>
       </div>
-      {err && <p className="text-center text-[13px] text-alert-red">The picture could not be made: {err}</p>}
+      {err && <p className="text-center text-[13px] text-alert-red">Couldn’t make the image: {err}</p>}
     </div>
   )
 }

@@ -17,7 +17,7 @@ export function StoriesRail({ stories, subject }: { stories: Story[] | undefined
   return (
     <div className="border-t border-divider px-10 py-8">
       <div className="mb-1 text-[13px] font-bold text-text-faint">In the news</div>
-      <p className="mb-4 text-xs text-text-muted">Stories that name {subject}, newest first. Matched on names in the text.</p>
+      <p className="mb-4 text-xs text-text-muted">Stories about {subject}, newest first.</p>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-10">
         <div>
           {rest.map((s) => (

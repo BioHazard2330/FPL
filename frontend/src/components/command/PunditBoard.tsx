@@ -53,7 +53,7 @@ function Bars({ card }: { card: PunditCard }) {
 }
 
 function Tag({ card }: { card: PunditCard }) {
-  if (!card.playing && card.label !== 'Not playing') return <Pill tone="red">Not started last match</Pill>
+  if (!card.playing && card.label !== 'Not playing') return <Pill tone="red">Benched last game</Pill>
   return <span className="text-[11px] font-bold uppercase tracking-[0.12em]" style={{ color: LABEL_COLOR[card.label] }}>{card.label}</span>
 }
 
@@ -62,7 +62,7 @@ function MoveRow({ m }: { m: PunditBoardPayload['moves'][number] }) {
     <div className="flex min-w-0 flex-1 items-center gap-3">
       <Ring card={c} />
       <div className="min-w-0 flex-1">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-text-faint">{dir === 'in' ? 'Sign' : 'Let go'}</div>
+        <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-text-faint">{dir === 'in' ? 'Buy' : 'Sell'}</div>
         <Link to={`/player/${c.player_id}`} className="block truncate font-display text-[1.25rem] font-black uppercase leading-tight text-text hover:text-pitch-green">{c.name}</Link>
         <div className="flex items-center gap-2"><Tag card={c} /><span className="text-[11px] text-text-faint">{c.team_short} · £{c.price}m</span></div>
         <div className="mt-1.5"><Bars card={c} /></div>
@@ -113,19 +113,19 @@ function Ledger({ d }: { d: PunditBoardPayload['ledger'] }) {
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
       <div className="shrink-0">
-        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">His record</div>
+        <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">Track record</div>
         <div className="font-display text-[2.2rem] font-black leading-none text-text">{t.weeks_signed_ahead}<span className="text-text-faint">/{t.weeks}</span></div>
-        <div className="text-[12px] text-text-muted">weeks his signings beat his refusals</div>
+        <div className="text-[12px] text-text-muted">weeks our buys beat the ones we passed on</div>
         <div className="mt-1 flex items-center gap-3 text-[11px] text-text-faint">
-          <span className="flex items-center gap-1"><span className="inline-block size-2 rounded-sm bg-pitch-green" />signed</span>
-          <span className="flex items-center gap-1"><span className="inline-block size-2 rounded-sm bg-alert-red opacity-70" />refused</span>
-          <span>points against projection, by gameweek</span>
+          <span className="flex items-center gap-1"><span className="inline-block size-2 rounded-sm bg-pitch-green" />bought</span>
+          <span className="flex items-center gap-1"><span className="inline-block size-2 rounded-sm bg-alert-red opacity-70" />passed on</span>
+          <span>pts over or under xP, by gameweek</span>
         </div>
-        <div className="mt-1 text-[12px] text-text-faint">vs frozen projection: signed {fmt(t.signed.vs_projection)}, refused {fmt(t.refused.vs_projection)}, not starting {fmt(t['not playing'].vs_projection)}</div>
+        <div className="mt-1 text-[12px] text-text-faint">vs xP: bought {fmt(t.signed.vs_projection)}, passed on {fmt(t.refused.vs_projection)}, benched {fmt(t['not playing'].vs_projection)}</div>
       </div>
-      <div className="flex flex-1 items-center gap-2" aria-label="points against projection by gameweek, signed and refused">
+      <div className="flex flex-1 items-center gap-2" aria-label="points over or under xP by gameweek, bought and passed on">
         {d.weeks.map((w) => (
-          <div key={w.event} className="flex flex-1 flex-col items-center" title={`GW${w.event} (${w.source}): signed ${fmt(w.signed.vs_projection)}, refused ${fmt(w.refused.vs_projection)}`}>
+          <div key={w.event} className="flex flex-1 flex-col items-center" title={`GW${w.event}: bought ${fmt(w.signed.vs_projection)}, passed on ${fmt(w.refused.vs_projection)}`}>
             <div className="relative flex h-16 w-full items-center justify-center gap-0.5">
               <div className="absolute inset-x-0 top-1/2 h-px bg-ink/20" />
               {(['signed', 'refused'] as const).map((g) => {
@@ -156,7 +156,7 @@ export function PunditBoard() {
   const span = d.events.length ? `GW${d.events[0]}-${d.events[d.events.length - 1]}` : ''
   const positions = ['GKP', 'DEF', 'MID', 'FWD'] as const
   return (
-    <Panel title="The pundit's first look" sub={`How each player is playing and how his team is working, ${span}, newest weeks counting most. The plan only signs players he would.`}>
+    <Panel title="Form check" sub={`Who’s playing well and whose team is firing, ${span}. We only buy players who pass this.`}>
       <div className="space-y-7">
         {d.moves.length > 0 && (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -164,14 +164,14 @@ export function PunditBoard() {
           </div>
         )}
         <div>
-          <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">Your fifteen</div>
+          <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">Your squad</div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {d.squad.map((c) => <SquadTile key={c.player_id} c={c} />)}
           </div>
         </div>
         {d.armband.length > 0 && (
           <div>
-            <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">Armband options, through his eyes (the plan's armband stays on projection)</div>
+            <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">Captain options on form</div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {d.armband.map((c) => (
                 <div key={c.player_id} className="flex items-center gap-2.5 rounded-md border border-ink/10 px-2.5 py-2">
@@ -187,7 +187,7 @@ export function PunditBoard() {
           </div>
         )}
         <div>
-          <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">Who he would sign</div>
+          <div className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">Players worth buying</div>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             {positions.map((pos) => (
               <div key={pos}>
@@ -205,7 +205,7 @@ export function PunditBoard() {
           </div>
         </div>
         <Ledger d={d.ledger} />
-        <Disclosure title="How he reads it" summary="the rules and what was measured">
+        <Disclosure title="How the form check works" summary="the rules">
           <p className="text-[13px] leading-relaxed text-text-muted">{d.method}</p>
         </Disclosure>
       </div>

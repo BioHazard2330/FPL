@@ -77,7 +77,7 @@ export function ClubPitches({ shotsFor, shotsAgainst }: { shotsFor: AtlasShot[];
       <div className="bg-void px-8 py-6">
         <div className="mb-3 flex items-baseline gap-3">
           <h2 className="font-display text-2xl font-bold text-text">Where they concede</h2>
-          <span className="text-[13px] text-text-faint">every shot faced, from the opponent's end</span>
+          <span className="text-[13px] text-text-faint">every shot against them</span>
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_200px] gap-5">
           <div className="h-[380px]"><ShotAtlas shots={against} visible={all} heroId={null} showHeat={false} onHover={setHover} /></div>

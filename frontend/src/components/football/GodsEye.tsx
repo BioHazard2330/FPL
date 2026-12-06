@@ -30,7 +30,7 @@ export function GodsEye({ playerId }: { playerId: number }) {
   return (
     <section className="border-b border-divider px-10 py-8">
       <div className="flex flex-wrap items-baseline gap-3">
-        <h2 className="font-display text-text">God&apos;s eye</h2>
+        <h2 className="font-display text-text">Role and usage</h2>
         <span className="font-display text-xl font-black uppercase text-spot">{d.usual_role}</span>
         {d.role_change && <span className="bg-spot px-2 font-display text-[13px] font-black uppercase text-ink">New role: {SLOT[d.role_change.from] ?? d.role_change.from} → {SLOT[d.role_change.to] ?? d.role_change.to}</span>}
       </div>
@@ -62,20 +62,20 @@ export function GodsEye({ playerId }: { playerId: number }) {
               </div>
             ))}
           </div>
-          <div className="mt-1 text-[11.5px] text-text/60">Per 90, percentile among players who usually play {d.usual_role} ({Object.values(d.profile)[0]?.peers ?? 0}, 270+ minutes).</div>
+          <div className="mt-1 text-[11.5px] text-text/60">Per 90, ranked against players who play {d.usual_role} ({Object.values(d.profile)[0]?.peers ?? 0}, 270+ minutes).</div>
         </div>
         <div className="space-y-3 text-[13.5px]">
-          <div className="font-display text-xl font-black uppercase text-text">Duties and his manager</div>
+          <div className="font-display text-xl font-black uppercase text-text">Role and manager</div>
           <div><b className="font-display uppercase">Set pieces:</b> {d.duties.corners} corners{d.duties.corner_share != null && d.duties.corners > 0 ? ` (${Math.round(d.duties.corner_share * 100)}% of the club's)` : ''} · {d.duties.penalties} penalties · {d.duties.free_kicks} direct free kicks</div>
-          {d.defcon && <div><b className="font-display uppercase">Defensive contribution:</b> reached in {d.defcon.hits} of {d.defcon.matches} matches of 60+</div>}
+          {d.defcon && <div><b className="font-display uppercase">Defcon:</b> reached in {d.defcon.hits} of {d.defcon.matches} matches of 60+</div>}
           <div><b className="font-display uppercase">Selection:</b> started {m.starts ?? '-'} · {m.security ?? '-'}{m.typical_off != null ? ` · usually off around ${m.typical_off}'` : ' · plays the full match'}{m.first_off ? ` · first off ${m.first_off.times} times` : ''}</div>
-          {m.covered_by.length > 0 && <div><b className="font-display uppercase">If he is out:</b> {m.covered_by.map((c) => c.name).join(', ')}</div>}
-          {m.covers_for.length > 0 && <div><b className="font-display uppercase">He comes in for:</b> {m.covers_for.join(', ')}</div>}
+          {m.covered_by.length > 0 && <div><b className="font-display uppercase">If he’s out:</b> {m.covered_by.map((c) => c.name).join(', ')}</div>}
+          {m.covers_for.length > 0 && <div><b className="font-display uppercase">Covers for:</b> {m.covers_for.join(', ')}</div>}
         </div>
       </div>
 
       <div className="mt-6">
-        <div className="font-display text-xl font-black uppercase text-text">How he played</div>
+        <div className="font-display text-xl font-black uppercase text-text">Recent games</div>
         <div className="mt-2 divide-y divide-ink/15 border-y-2 border-ink">
           {d.reads.map((r) => (
             <div key={r.match_id} className="grid grid-cols-[3.5rem_3.2rem_minmax(0,1fr)_7rem] items-center gap-3 py-1.5 text-[13.5px]">
@@ -89,7 +89,7 @@ export function GodsEye({ playerId }: { playerId: number }) {
             </div>
           ))}
         </div>
-        <div className="mt-1 text-[11.5px] text-text/60">Each match against his own per-90 numbers: what was 1.6 times his usual or more, or under half.</div>
+        <div className="mt-1 text-[11.5px] text-text/60">Each game against his usual: big highs and lows stand out.</div>
       </div>
     </section>
   )

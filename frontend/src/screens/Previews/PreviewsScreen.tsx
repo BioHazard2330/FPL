@@ -51,7 +51,7 @@ function OutcomeBar({ h, d, a, label, faint }: { h: number; d: number; a: number
 }
 
 function FormDots({ side }: { side: PreviewSide }) {
-  if (side.form.length === 0) return <span className="text-[13px] text-text-faint">no finished match yet</span>
+  if (side.form.length === 0) return <span className="text-[13px] text-text-faint">no games yet</span>
   return (
     <span className="inline-flex gap-0.5">
       {side.form.slice().reverse().map((r) => (
@@ -91,14 +91,14 @@ function Side({ side, home, cs }: { side: PreviewSide; home: boolean; cs: number
           <div className={`mt-1.5 flex items-center gap-2 ${home ? '' : 'justify-end'}`}>
             <FormDots side={side} />
             {side.difficulty !== null && (
-              <span className={`px-1 font-mono text-[12px] font-bold leading-4 ${fdrFill(side.difficulty)}`} title="FPL fixture difficulty for this side">FDR {side.difficulty}</span>
+              <span className={`px-1 font-mono text-[12px] font-bold leading-4 ${fdrFill(side.difficulty)}`} title="FPL fixture difficulty">FDR {side.difficulty}</span>
             )}
           </div>
         </div>
       </div>
       <div className="mt-3 text-left">
         <div className="mb-1 flex items-baseline justify-between text-[12px] text-text-faint">
-          <span>Top projected</span>
+          <span>Top xP</span>
           <span>clean sheet {pct(cs)}</span>
         </div>
         {side.key_players.map((p) => <KeyPlayer key={p.player_id} p={p} teamCode={side.code} />)}
@@ -142,7 +142,7 @@ function DugoutPanel({ f }: { f: PreviewFixture }) {
   )
   return (
     <div className="mt-3 border-t border-ink/20 pt-2">
-      <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-text/60">The dugouts <Link to="/dugout" className="underline">all clubs</Link> · xG made-given per 90 by score</div>
+      <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-text/60">The managers <Link to="/dugout" className="underline">all clubs</Link> · xG for and against when winning, drawing, losing</div>
       <div className="grid gap-4 md:grid-cols-2">{side(d.home, f.home.short)}{side(d.away, f.away.short)}</div>
     </div>
   )
@@ -157,7 +157,7 @@ function LensPanel({ lens, home, away }: { lens: PreviewLens; home: PreviewSide;
   return (
     <div className="mt-6 rounded-lg bg-raised/40 px-5 py-4">
       <div className="mb-3 flex items-baseline justify-between">
-        <span className="text-[12px] text-text-faint">Where the chances come from</span>
+        <span className="text-[12px] text-text-faint">How they create chances</span>
         <span className="text-[12px] text-text-faint">
           xG by source, this attack against that defence · {lens.matches.home} and {lens.matches.away} matches of shots
         </span>
@@ -204,7 +204,7 @@ function Reading({ f }: { f: PreviewFixture }) {
   if (items.length === 0) return null
   return (
     <div className="mt-5">
-      <div className="mb-2 text-[12px] font-bold text-text-faint">The analyst&rsquo;s read of the form</div>
+      <div className="mb-2 text-[12px] font-bold text-text-faint">Form</div>
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {items.map((s, i) => (
           <div key={i} className={`tone bg-panel px-3 py-2 ${READING_RULE[s.tone]}`}>
@@ -223,14 +223,14 @@ function Conditions({ c }: { c: NonNullable<PreviewFixture['conditions']> }) {
   return (
     <div className="mb-5 grid grid-cols-1 gap-px border-2 border-ink bg-ink lg:grid-cols-3">
       <div className="bg-paper px-4 py-3">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-text-faint">the ground</div>
+        <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-text-faint">stadium</div>
         <div className="font-display text-lg font-black uppercase leading-tight text-text">{c.stadium ?? '—'}</div>
         <div className="text-[12px] text-text-muted">{c.city}{c.capacity ? ` · ${c.capacity.toLocaleString()} seats` : ''}</div>
       </div>
       <div className="flex items-center gap-3 bg-paper px-4 py-3">
         <WeatherIcon code={c.forecast_code} className="size-10 shrink-0" />
         <div>
-          <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-text-faint">at kickoff</div>
+          <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-text-faint">kickoff weather</div>
           {kind ? (
             <>
               <div className="font-display text-lg font-black leading-tight text-text">{WEATHER_LABEL[kind]} · {Math.round(c.forecast_temp ?? 0)}°C</div>
@@ -238,11 +238,11 @@ function Conditions({ c }: { c: NonNullable<PreviewFixture['conditions']> }) {
                 rain {Math.round(c.forecast_precip_prob ?? 0)}% · wind {Math.round(c.forecast_wind ?? 0)} km/h{c.forecast_gust ? `, gusts ${Math.round(c.forecast_gust)}` : ''}
               </div>
             </>
-          ) : <div className="text-[13px] text-text-muted">Forecast opens 16 days out</div>}
+          ) : <div className="text-[13px] text-text-muted">Forecast available 16 days out</div>}
         </div>
       </div>
       <div className="bg-paper px-4 py-3">
-        <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-text-faint">the referee</div>
+        <div className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-text-faint">referee</div>
         {c.referee ? (
           <>
             <div className="font-display text-lg font-black uppercase leading-tight text-text">{c.referee}</div>
@@ -252,7 +252,7 @@ function Conditions({ c }: { c: NonNullable<PreviewFixture['conditions']> }) {
               {c.ref_penalties !== null && c.ref_matches ? ` · ${c.ref_penalties} pens in ${c.ref_matches}` : ''}
             </div>
           </>
-        ) : <div className="text-[13px] text-text-muted">Not appointed yet (the league names referees early in the week)</div>}
+        ) : <div className="text-[13px] text-text-muted">Not named yet (usually announced early in the week)</div>}
       </div>
     </div>
   )
@@ -273,7 +273,7 @@ function Card({ f }: { f: PreviewFixture }) {
           {f.home.name}
           {hc && <img src={hc} alt="" className="size-6 object-contain" />}
         </span>
-        <span className="text-center" title={`Expected goals ${f.xg.home.toFixed(2)} v ${f.xg.away.toFixed(2)}; win ${pct(f.model.home_win)} / draw ${pct(f.model.draw)} / win ${pct(f.model.away_win)}`}>
+        <span className="text-center" title={`xG ${f.xg.home.toFixed(2)} v ${f.xg.away.toFixed(2)}; home ${pct(f.model.home_win)} / draw ${pct(f.model.draw)} / away ${pct(f.model.away_win)}`}>
           <span className="tabular font-display text-xl font-black text-text">
             {f.xg.home.toFixed(1)}<span className="mx-1.5 text-text-faint">&ndash;</span>{f.xg.away.toFixed(1)}
           </span>
@@ -307,7 +307,7 @@ function Card({ f }: { f: PreviewFixture }) {
         <div className="grid grid-cols-[1fr_300px_1fr] gap-8">
           <Side side={f.home} home cs={f.model.home_clean_sheet} />
           <div className="flex flex-col items-center justify-start text-center">
-            <div className="text-[12px] text-text-faint">Expected goals</div>
+            <div className="text-[12px] text-text-faint">xG</div>
             <div className="tabular font-display text-5xl font-semibold leading-none text-text">
               {f.xg.home.toFixed(1)}<span className="mx-2 text-text-faint">&ndash;</span>{f.xg.away.toFixed(1)}
             </div>
@@ -319,12 +319,12 @@ function Card({ f }: { f: PreviewFixture }) {
           <Side side={f.away} home={false} cs={f.model.away_clean_sheet} />
         </div>
         <div className="mt-5 space-y-1.5">
-          <OutcomeBar h={f.model.home_win} d={f.model.draw} a={f.model.away_win} label="Model" />
-          {f.market && <OutcomeBar h={f.market.home_win} d={f.market.draw} a={f.market.away_win} label="Market" faint />}
+          <OutcomeBar h={f.model.home_win} d={f.model.draw} a={f.model.away_win} label="Our odds" />
+          {f.market && <OutcomeBar h={f.market.home_win} d={f.market.draw} a={f.market.away_win} label="Bookies" faint />}
           <div className="pl-[68px] text-[13px] text-text-faint">
             {f.market
-              ? `${f.home.short} / draw / ${f.away.short}. Market: ${f.market.bookmakers} bookmaker${f.market.bookmakers === 1 ? '' : 's'}, de-vigged. The model's home-win figure is ${gap === 0 ? 'level with' : `${Math.abs(gap ?? 0)} pts ${(gap ?? 0) > 0 ? 'above' : 'below'}`} the market's.`
-              : `${f.home.short} / draw / ${f.away.short}. No odds stored for this fixture, so there is no market line to compare.`}
+              ? `${f.home.short} / draw / ${f.away.short}. Our home-win odds are ${gap === 0 ? 'level with' : `${Math.abs(gap ?? 0)} pts ${(gap ?? 0) > 0 ? 'above' : 'below'}`} the bookies’ (${f.market.bookmakers} bookmaker${f.market.bookmakers === 1 ? '' : 's'}).`
+              : `${f.home.short} / draw / ${f.away.short}. No bookies’ odds yet.`}
           </div>
         </div>
         <Reading f={f} />
@@ -354,7 +354,7 @@ export function PreviewsScreen() {
     return (
       <div className="pb-16">
         <Masthead />
-        <p className="px-10 py-8 text-sm text-text-muted">Every fixture on record has been played.</p>
+        <p className="px-10 py-8 text-sm text-text-muted">No fixtures left.</p>
       </div>
     )
   }
@@ -379,7 +379,7 @@ export function PreviewsScreen() {
             { label: 'Most goals expected', value: top[0]?.s ?? '–', sub: top[0] ? `${top[0].xg.toFixed(2)} xG v ${top[0].opp}` : undefined },
             { label: 'Next best', value: top[1]?.s ?? '–', sub: top[1] ? `${top[1].xg.toFixed(2)} xG v ${top[1].opp}` : undefined },
             { label: 'Goals expected', value: total.toFixed(1), sub: `${d.fixtures.length} fixtures` },
-            { label: 'Your players', value: mine, sub: 'across these fixtures', tone: 'spot' as const },
+            { label: 'Your players', value: mine, sub: 'playing', tone: 'spot' as const },
           ]
         })()}
       />

@@ -29,10 +29,10 @@ const CHIP: Record<string, string> = { wildcard: 'WC', freehit: 'FH', bboost: 'B
 
 function Waterfall({ t }: { t: CohortPayload['totals'] }) {
   const parts = [
-    { label: 'Players', sub: 'who you owned and started, against them', v: t.players },
-    { label: 'Armband', sub: 'your captain’s extra points against theirs', v: t.captain },
-    { label: 'Hits', sub: 'points paid for transfers', v: t.hits },
-    { label: 'Auto-subs', sub: 'substitutions FPL made', v: t.subs },
+    { label: 'Players', sub: 'your players against theirs', v: t.players },
+    { label: 'Armband', sub: 'your captain against theirs', v: t.captain },
+    { label: 'Hits', sub: 'points spent on -4s', v: t.hits },
+    { label: 'Auto-subs', sub: 'points from autosubs', v: t.subs },
   ]
   let run = 0
   const steps = parts.map((p) => { const from = run; run += p.v; return { ...p, from, to: run } })
@@ -145,14 +145,14 @@ function SwingCard({ s, events }: { s: Swing; events: number[] }) {
 
 export function VersusScreen() {
   const state = useFetch(() => getJson<CohortPayload>('/api/cohort'), [])
-  if (state.status === 'loading') return <div className="p-10 text-text-muted">Reading the cohort…</div>
-  if (state.status === 'error') return <ScreenError title="Versus the 10k unavailable" description="The cohort comparison could not be read." message={state.error.message} />
+  if (state.status === 'loading') return <div className="p-10 text-text-muted">Loading the top 10k…</div>
+  if (state.status === 'error') return <ScreenError title="Top 10k comparison unavailable" description="The cohort comparison could not be read." message={state.error.message} />
   const d = state.data
   if (d.status !== 'ok') {
     return (
       <div>
         <Masthead />
-        <section className="px-10 py-10 text-text-muted">The cohort has not been sampled yet: it is read once per finished gameweek by the scheduled sync.</section>
+        <section className="px-10 py-10 text-text-muted">No top-10k data yet. It updates after each gameweek.</section>
       </div>
     )
   }
@@ -167,12 +167,12 @@ export function VersusScreen() {
         <div className="absolute -right-10 -top-16 select-none font-display text-[22rem] font-black leading-none text-paper/[0.04]">10K</div>
         <div className="relative grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <div>
-            <div className="voice text-xl text-paper/70">your season against the managers who are where you want to be</div>
-            <h1 className="mt-1 font-display text-[3.6rem] font-black uppercase leading-[0.9] text-paper">Versus the 10k</h1>
+            <div className="voice text-xl text-paper/70">your season against the managers you want to catch</div>
+            <h1 className="mt-1 font-display text-[3.6rem] font-black uppercase leading-[0.9] text-paper">Vs the top 10k</h1>
             <div className="mt-7 flex items-end gap-8">
               <div>
                 <div className={`tabular font-display text-[7rem] font-black leading-[0.8] ${t.gap >= 0 ? 'text-pitch-green' : 'text-spot'}`}>{signed(t.gap)}</div>
-                <div className="mt-3 text-[13px] text-paper/60">points against their average, after hits, over {d.weeks.length} gameweeks</div>
+                <div className="mt-3 text-[13px] text-paper/60">pts against their average, after hits, over {d.weeks.length} gameweeks</div>
               </div>
               <div className="space-y-1 pb-2 text-[13px] text-paper/70">
                 <div><span className="tabular font-display text-2xl font-black text-paper">{t.you}</span> you</div>
@@ -182,7 +182,7 @@ export function VersusScreen() {
             </div>
           </div>
           <div className="border-2 border-paper/20 bg-paper p-6 text-text shadow-[6px_6px_0_var(--spot)]">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-text-faint">where the gap came from</div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-text-faint">where the gap comes from</div>
             <Waterfall t={t} />
           </div>
         </div>
@@ -190,7 +190,7 @@ export function VersusScreen() {
 
       {d.week && (
         <section className="px-10 py-8">
-          <div className="voice text-lg text-text-muted">their picks as locked at the deadline, against the week before</div>
+          <div className="voice text-lg text-text-muted">their transfers this week</div>
           <h2 className="font-display text-text">What the 10k did in GW{d.week.event}</h2>
           <div className="mt-4"><WeekMoves d={d.week} /></div>
         </section>
@@ -199,11 +199,11 @@ export function VersusScreen() {
       <section className="px-10 py-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="voice text-lg text-text-muted">each gameweek, you against their middle half</div>
+            <div className="voice text-lg text-text-muted">each gameweek, you against the pack</div>
             <h2 className="font-display text-text">Week by week</h2>
           </div>
           <div className="flex gap-5 text-[12px] text-text-muted">
-            <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 border border-broadcast-blue bg-broadcast-blue/20" />their middle half</span>
+            <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-5 border border-broadcast-blue bg-broadcast-blue/20" />the pack</span>
             <span className="flex items-center gap-1.5"><span className="inline-block h-[3px] w-5 bg-broadcast-blue" />their average</span>
             <span className="flex items-center gap-1.5"><span className="inline-block size-3 rounded-full border-2 border-ink bg-pitch-green" />you</span>
           </div>
@@ -213,19 +213,19 @@ export function VersusScreen() {
 
       <section className="grid grid-cols-1 gap-px border-y-2 border-ink bg-ink xl:grid-cols-2">
         <div className="bg-void px-10 py-8">
-          <div className="voice text-lg text-text-muted">owned less than they did, and he scored</div>
+          <div className="voice text-lg text-text-muted">they had him, you didn’t, and he scored</div>
           <h2 className="font-display text-alert-red">Who cost you</h2>
           <div className="mt-4">{d.losses.map((s) => <SwingCard key={s.player_id} s={s} events={d.events} />)}</div>
         </div>
         <div className="bg-void px-10 py-8">
-          <div className="voice text-lg text-text-muted">owned or captained more than they did, and it paid</div>
+          <div className="voice text-lg text-text-muted">you backed him more than they did, and it paid off</div>
           <h2 className="font-display text-pitch-green">Who won you points</h2>
           <div className="mt-4">{d.gains.map((s) => <SwingCard key={s.player_id} s={s} events={d.events} />)}</div>
         </div>
       </section>
 
       <section className="px-10 py-8">
-        <div className="voice text-lg text-text-muted">your captain against the cohort's favourite, and the extra points each brought</div>
+        <div className="voice text-lg text-text-muted">your captain against their most popular captain</div>
         <h2 className="font-display text-text">The armband <span className="text-text-faint">· yours beat theirs {capWon} of {d.weeks.length}</span></h2>
         <div className="mt-5 grid gap-3" style={{ gridTemplateColumns: `repeat(${d.weeks.length}, minmax(0, 1fr))` }}>
           {d.weeks.map((w) => {
@@ -248,7 +248,7 @@ export function VersusScreen() {
 
       <section className="grid grid-cols-1 gap-px border-y-2 border-ink bg-ink xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="bg-void px-10 py-8">
-          <div className="voice text-lg text-text-muted">how you managed it, against their averages</div>
+          <div className="voice text-lg text-text-muted">how you play the game, against them</div>
           <h2 className="font-display text-text">Habits</h2>
           <div className="mt-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
             {[
@@ -264,7 +264,7 @@ export function VersusScreen() {
               </div>
             ))}
           </div>
-          <div className="mt-6 text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">chips, gameweek by gameweek (share of the cohort)</div>
+          <div className="mt-6 text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">when they played chips</div>
           <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${d.weeks.length}, minmax(0, 1fr))` }}>
             {d.weeks.map((w) => (
               <div key={w.event} className="text-center">
@@ -280,12 +280,12 @@ export function VersusScreen() {
               </div>
             ))}
           </div>
-          <div className="mt-1 text-[11.5px] text-text-faint">Orange below a column: the chip you played that week.</div>
+          <div className="mt-1 text-[11.5px] text-text-faint">Orange is when you played yours.</div>
         </div>
         <div className="bg-void px-10 py-8">
           <div className="voice text-lg text-text-muted">their fifteen in GW{d.template.event}, against yours</div>
           <h2 className="font-display text-text">The template</h2>
-          <div className="mt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">owned most by them, not by you</div>
+          <div className="mt-4 text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">their most owned, that you don’t have</div>
           <div className="mt-2 space-y-1.5">
             {d.template.missing.map((s) => (
               <Link key={s.player_id} to={`/player/${s.player_id}`} className="grid grid-cols-[2rem_minmax(0,1fr)_10rem] items-center gap-3 hover:bg-raised/50">
@@ -298,7 +298,7 @@ export function VersusScreen() {
               </Link>
             ))}
           </div>
-          <div className="mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">your fifteen, and how many of them own each</div>
+          <div className="mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">your squad, and how many of them own each</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {d.template.yours.map((s) => (
               <Link key={s.player_id} to={`/player/${s.player_id}`} className={`border-2 px-2 py-0.5 text-[12.5px] font-bold ${(s.share ?? 0) < 0.15 ? 'border-spot bg-spot text-ink' : 'border-ink bg-paper text-text'}`}>
@@ -306,7 +306,7 @@ export function VersusScreen() {
               </Link>
             ))}
           </div>
-          <div className="mt-1.5 text-[11.5px] text-text-faint">Orange: a differential, owned by fewer than 15% of them.</div>
+          <div className="mt-1.5 text-[11.5px] text-text-faint">Orange is a differential, under 15% of them own him.</div>
         </div>
       </section>
       <p className="px-10 py-5 text-[11.5px] text-text-faint">

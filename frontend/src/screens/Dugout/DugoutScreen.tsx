@@ -149,7 +149,7 @@ function Fingerprint({ c }: { c: Club }) {
           </div>
         )
       })}
-      <div className="text-[11px] text-text/55">Bar and right figure: percentile among the 20 clubs, per match. For the conceded rows a long bar means more conceded.</div>
+      <div className="text-[11px] text-text/55">Ranked against the other 19 clubs. On the conceding rows, a long bar is bad.</div>
     </div>
   )
 }
@@ -161,7 +161,7 @@ function UsageTable({ rows, clubs, showClub = false }: { rows: Usage[]; clubs: R
         <thead>
           <tr className="border-b-2 border-ink text-left text-[11px] uppercase tracking-wide text-text/60">
             <th className="py-1.5">Player</th><th>Minutes</th><th className="text-right">Starts</th><th className="text-right">Off bench</th>
-            <th className="text-right">Full 90</th><th className="text-right">Off before 60</th><th className="text-right">Usually off</th><th className="pl-3">Read</th>
+            <th className="text-right">Full 90</th><th className="text-right">Off before 60</th><th className="text-right">Usually subbed</th><th className="pl-3">Status</th>
           </tr>
         </thead>
         <tbody>
@@ -221,7 +221,7 @@ function UsageCards({ rows, clubs }: { rows: Usage[]; clubs: Record<number, Club
                 <span className="tabular font-display text-[1.6rem] font-black leading-none" style={{ color: ink }}>{Math.round(startShare * 100)}%</span>
                 <span className="text-[11px] text-text-faint">{u.starts} of {u.club_matches} started · {u.bench_apps} off the bench</span>
               </div>
-              <div className="mt-1.5 flex gap-0.5" title="The club's matches this season: starts, then appearances off the bench, then the rest (counts, not in date order)">
+              <div className="mt-1.5 flex gap-0.5" title="Starts, then sub appearances, then games missed">
                 {Array.from({ length: u.club_matches }, (_, i) => (
                   <span key={i} className="h-2.5 flex-1 rounded-[1px]" style={{ background: i < u.starts ? ink : i < u.starts + u.bench_apps ? `color-mix(in srgb, ${ink} 35%, transparent)` : 'color-mix(in srgb, var(--ink) 10%, transparent)' }} />
                 ))}
@@ -244,8 +244,8 @@ export function DugoutScreen() {
   const [team, setTeam] = useState<number | null>(null)
   const base = useFetch(() => getJson<Payload>('/api/dugout'), [])
   const detail = useFetch(() => (team ? getJson<Payload>(`/api/dugout?team=${team}`) : Promise.resolve(null)), [team])
-  if (base.status === 'loading') return <div className="space-y-4 p-6"><div className="font-display text-3xl font-black uppercase text-text">Reading the dugouts…</div><Skel className="h-64 w-full" /></div>
-  if (base.status === 'error') return <ScreenError title="The Dugout is unavailable" description="The season's matches could not be read." message={base.error.message} />
+  if (base.status === 'loading') return <div className="space-y-4 p-6"><div className="font-display text-3xl font-black uppercase text-text">Loading managers…</div><Skel className="h-64 w-full" /></div>
+  if (base.status === 'error') return <ScreenError title="The dugout is unavailable" description="The season's matches could not be read." message={base.error.message} />
   const d = base.data
   const byId = Object.fromEntries(d.clubs.map((c) => [c.team_id, c]))
   const club = team ? byId[team] : null
@@ -257,15 +257,15 @@ export function DugoutScreen() {
       <Masthead right={<span>{d.clubs.reduce((n, c) => n + c.played, 0) / 2} league matches read</span>} />
       <section className="px-10 pt-8">
         <div className="flex items-center gap-2">
-          <h2 className="font-display text-text">The Dugout</h2>
-          <Info label="How this is read">
+          <h2 className="font-display text-text">The dugout</h2>
+          <Info label="How to read this">
             Every Premier League match at full time this season: FotMob&apos;s team figures for and against, the chances each side made and gave away while ahead, level and behind (a state needs {d.min_state_minutes}+ minutes before it is shown), every substitution and its minute, and who started. Labels mark the top or bottom quarter of the twenty clubs and show their number on hover. The written calls are the pundit&apos;s judgement from these numbers and the matches behind them{d.judged_event ? ` (made for GW${d.judged_event})` : ''}; they sit beside the projections, not inside them.
           </Info>
         </div>
       </section>
       <section className="px-10">
         <div className="border-2 border-ink bg-ink p-5 text-paper shadow-[6px_6px_0_var(--spot)]">
-          <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-paper/60">Your fifteen and your targets: the pundit&apos;s read</div>
+          <div className="text-[12px] font-bold uppercase tracking-[0.14em] text-paper/60">Your squad and targets: our take</div>
           <div className="mt-1 font-display text-2xl font-black uppercase">
             {risky.length === 0 ? 'Every one nailed' : `${mine.length - risky.length} nailed · ${risky.map((u) => `${u.name} (${u.security})`).join(' · ')}`}
           </div>
@@ -291,7 +291,7 @@ export function DugoutScreen() {
                     </ul>
                   </div>
                   <div>
-                    <div className="mb-2 font-display text-xl font-black uppercase text-text">Whose minutes are safe under {club.manager ?? 'the manager'}</div>
+                    <div className="mb-2 font-display text-xl font-black uppercase text-text">Who’s nailed under {club.manager ?? 'the manager'}</div>
                     {detail.status === 'loading' ? <Skel className="h-40 w-full" /> : <UsageTable rows={usage} clubs={byId} />}
                   </div>
                   <div className="lg:col-span-2"><ClubRoles team={club.team_id} /></div>
