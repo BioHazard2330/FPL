@@ -1506,7 +1506,7 @@ def build_week_plan(
     if in_force:
         names_v = {r["id"]: r["web_name"] for r in conn.execute(
             f"SELECT id, web_name FROM players WHERE id IN ({','.join('?' * len(in_force))})", [v[0] for v in in_force])}
-        notes.append("Pundit views applied: " + "; ".join(f"{names_v.get(pid, pid)} x{f:g} GW{s}-{e}" for pid, s, e, f in in_force)
+        notes.append("Our tweaks: " + "; ".join(f"{names_v.get(pid, pid)} x{f:g} GW{s}-{e}" for pid, s, e, f in in_force)
                      + ("" if view_trust == 1.0 else f" (halved: past views have not helped)") + ".")
     try:
         from fpl_agent.models.pundit_engine import judge, squad_reads
@@ -1521,7 +1521,7 @@ def build_week_plan(
             notes.append(f"GW{ev} form check: in {_read(i)}; out {_read(o)}.")
         keep_p, release_p = squad_reads(conn, squad_ids)
         if release_p:
-            notes.append("Pundit would let go: " + ", ".join(_read(p) for p in sorted(release_p)) + ".")
+            notes.append("Could sell on form: " + ", ".join(_read(p) for p in sorted(release_p)) + ".")
     except Exception:
         _logger.exception("pundit notes failed - the plan itself is unaffected")
     for joint in selection.joints:
@@ -1630,7 +1630,7 @@ def week_plan_to_dict(plan: WeekPlan) -> dict:
 
 def headline(plan: WeekPlan) -> str:
     if not plan.moves:
-        return f"ROLL: nothing clears {plan.min_move_gain:g} points over {plan.horizon} gameweeks"
+        return f"ROLL: no move worth {plan.min_move_gain:g}+ pts over {plan.horizon} gameweeks"
     return "; ".join(f"{m.out.name} -> {m.into.name}" for m in plan.moves)
 
 

@@ -278,7 +278,6 @@ def reliability_sentence(f: dict) -> str | None:
     if not rel:
         return None
     if rel["r"] is None:
-        return f"Reliability of {rel['label']}: too few matches to measure."
-    who = "a player's" if rel["metric"].startswith("player") else "a side's"
-    unit = "player-matches" if rel["metric"].startswith("player") else "team-matches"
-    return f"Reliability of {rel['label']}: r = {rel['r']:+.2f} between {who} prior average and the next match over {rel['n']} {unit} ({rel['verdict']})."
+        return None
+    word = {"persistent": "This tends to last.", "none": "This doesn’t usually last."}.get(rel["verdict"], "Could go either way next game.")
+    return word
