@@ -3888,14 +3888,14 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
             # A match already in play keeps the live pace whether or not FotMob answers this tick.
             if any(r["prior_status"] in ("LIVE", "HALFTIME") for r in rows):
                 any_live = True
-            from fpl_agent.providers.espn import EspnProvider, fill_xg_from_fpl
-            from fpl_agent.providers.premier_league import PremierLeagueProvider
+            from fpl_agent.providers.bsd import stand_in_providers
+            from fpl_agent.providers.espn import fill_xg_from_fpl
 
-            stand_ins = (PremierLeagueProvider(conn), EspnProvider(conn))
+            stand_ins = stand_in_providers(conn)
 
             def _from_espn(row, kickoff):
-                # While FotMob refuses (2026-12-05): the Premier League's own feed (Opta), then ESPN, from 90 minutes
-                # before kickoff.
+                # While FotMob refuses (2026-12-05): BSD (shots, ratings), the Premier League's own feed (Opta), then
+                # ESPN, from 90 minutes before kickoff.
                 if datetime.now(timezone.utc) < kickoff - timedelta(minutes=90):
                     return None
                 res = None

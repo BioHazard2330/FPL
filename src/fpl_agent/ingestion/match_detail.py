@@ -125,14 +125,19 @@ def sync_details(conn: sqlite3.Connection, limit: int = 40, pause: float = 0.4) 
         try:
             rows = parse(fetch_match_details(str(m["fotmob_match_id"])))
         except Exception:
-            # FotMob refuses unsigned requests since 2026-12-02: slots and minutes from the Premier League's feed.
-            try:
-                from fpl_agent.providers.premier_league import store_role_details
+            # FotMob refuses unsigned requests since 2026-12-02: BSD's full player record, else slots and minutes from the
+            # Premier League's feed.
+            stored = 0
+            from fpl_agent.providers import bsd, premier_league
 
-                stored = store_role_details(conn, m["id"])
-            except Exception:
-                logger.warning("match detail fetch failed for %s", m["fotmob_match_id"], exc_info=True)
-                stored = 0
+            for fallback in ((bsd.store_role_details,) if bsd.available() else ()) + (premier_league.store_role_details,):
+                try:
+                    stored = fallback(conn, m["id"])
+                except Exception:
+                    logger.warning("match detail stand-in failed for %s", m["fotmob_match_id"], exc_info=True)
+                    stored = 0
+                if stored:
+                    break
             if stored:
                 players += stored
                 done += 1
@@ -143,6 +148,24 @@ def sync_details(conn: sqlite3.Connection, limit: int = 40, pause: float = 0.4) 
             players += store(conn, m["id"], rows)
             done += 1
         time.sleep(pause)
+    from fpl_agent.providers import bsd
+
+    if bsd.available():
+        # Matches read only from the Premier League's feed (slots and minutes) get BSD's full record once it is there.
+        thin = conn.execute(
+            "SELECT DISTINCT d.match_id FROM player_match_detail d WHERE d.fotmob_player_id < 0 AND d.fotmob_player_id > ? "
+            "AND NOT EXISTS (SELECT 1 FROM player_match_detail e WHERE e.match_id = d.match_id AND e.fotmob_player_id <= ?) LIMIT ?",
+            (-bsd.DETAIL_ID_OFFSET, -bsd.DETAIL_ID_OFFSET, limit),
+        ).fetchall()
+        for t in thin:
+            try:
+                stored = bsd.store_role_details(conn, t[0])
+            except Exception:
+                logger.warning("bsd detail upgrade failed for match %s", t[0], exc_info=True)
+                continue
+            if stored:
+                players += stored
+                done += 1
     return {"matches": done, "players": players, "failed": failed, "remapped": remap(conn)}
 
 

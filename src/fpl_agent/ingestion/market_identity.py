@@ -34,6 +34,7 @@ _market_team_cache: dict[tuple[int, str, str], tuple[sqlite3.Connection, int]] =
 # e.g. "Arsenal", "Chelsea", "Liverpool" need no translation at all).
 COMMON_TEAM_NAME_ALIASES = {
     "manchester united": "Man Utd",
+    "liverpool fc": "Liverpool",  # BSD's form
     "man united": "Man Utd",  # football-data.co.uk's own short form - distinct from the full "Manchester United" key above
     "manchester city": "Man City",
     "newcastle united": "Newcastle",

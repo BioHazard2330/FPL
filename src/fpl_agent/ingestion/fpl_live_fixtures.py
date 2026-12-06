@@ -54,6 +54,10 @@ def recover_after_outage(conn: sqlite3.Connection, limit: int = 4, now: datetime
         "JOIN teams ht ON ht.id = mi.home_team_id JOIN teams at ON at.id = mi.away_team_id "
         "WHERE mi.status = 'FULL_TIME' AND mi.kickoff_utc >= ? ORDER BY mi.kickoff_utc DESC", (since,),
     ).fetchall()
+    from fpl_agent.providers.bsd import stand_in_providers
+
+    providers = stand_in_providers(conn)
+    rank = [p.source_name for p in providers]
     due = []
     for r in rows:
         try:
@@ -61,7 +65,10 @@ def recover_after_outage(conn: sqlite3.Connection, limit: int = 4, now: datetime
             read = datetime.fromisoformat(r["retrieved_at"].replace("Z", "+00:00")) if r["retrieved_at"] else None
         except ValueError:
             continue
-        if read is None or read < kickoff + timedelta(minutes=FULL_READ_MINUTES) or (r["source"] or "fotmob") != "fotmob":
+        held = r["source"] or "fotmob"
+        complete = read is not None and read >= kickoff + timedelta(minutes=FULL_READ_MINUTES)
+        # A full read by FotMob or the best stand-in is final; a lesser stand-in's is upgraded when a better one answers.
+        if not complete or (held != "fotmob" and held != rank[0]):
             due.append((r, kickoff))
     out = {"due": len(due), "recovered": 0, "refused": False, "espn": 0}
     squad = resolve_tracked_squad_ids(conn) if due else None
@@ -75,12 +82,8 @@ def recover_after_outage(conn: sqlite3.Connection, limit: int = 4, now: datetime
             except FotMobFetchError:
                 out["refused"] = True
                 fotmob_ok = False
-        if (r["source"] or "fotmob") in ("premierleague", "espn"):
-            continue
-        from fpl_agent.providers.espn import EspnProvider
-        from fpl_agent.providers.premier_league import PremierLeagueProvider
-
-        for prov in (PremierLeagueProvider(conn), EspnProvider(conn)):
+        held = r["source"] or "fotmob"
+        for prov in providers[:rank.index(held)] if held in rank[1:] else providers:
             try:
                 sync_match(conn, r["home_name"], r["away_name"], kickoff.date(), squad, provider=prov)
                 out["espn"] += 1

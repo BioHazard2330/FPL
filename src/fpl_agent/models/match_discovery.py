@@ -99,10 +99,9 @@ def discover_and_register_matches(conn: sqlite3.Connection, now: datetime | None
 
 
 def _register_from_stand_in(conn: sqlite3.Connection, home: str, away: str, day) -> bool:
-    from fpl_agent.providers.espn import EspnProvider
-    from fpl_agent.providers.premier_league import PremierLeagueProvider
+    from fpl_agent.providers.bsd import stand_in_providers
 
-    for prov in (PremierLeagueProvider(conn), EspnProvider(conn)):
+    for prov in stand_in_providers(conn):
         try:
             sync_match(conn, home, away, day, provider=prov)
             return True

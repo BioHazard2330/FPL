@@ -38,6 +38,11 @@ def get_odds_api_key() -> str | None:
     return os.environ.get("ODDS_API_KEY")
 
 
+def get_bsd_key() -> str | None:
+    """Free BSD (sports.bzzoiro.com) football token: shot maps, player ratings, heatmaps, referees."""
+    return os.environ.get("BSD_API_KEY")
+
+
 def get_api_football_key() -> str | None:
     """Real free api-football.com key - NOT wired into any live sync
     (2026-09-13: their free plan hard-restricts ALL data, not just odds, to

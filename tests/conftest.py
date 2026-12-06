@@ -11,6 +11,14 @@ def _keep_tests_out_of_the_real_log():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _no_bsd_by_default(monkeypatch):
+    """The real `.env` carries a BSD token; tests never spend it. A test that wants BSD sets `bsd.available` itself."""
+    from fpl_agent.providers import bsd
+
+    monkeypatch.setattr(bsd, "available", lambda: False)
+
+
 @pytest.fixture
 def db_conn(tmp_path, monkeypatch):
     monkeypatch.setattr("fpl_agent.database.connection.DATA_DIR", tmp_path)

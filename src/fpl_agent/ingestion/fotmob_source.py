@@ -572,7 +572,16 @@ def sync_match(
             "VALUES (?,?,?,?,?)",
             (match_id, mp.minute, mp.value, source, now),
         )
-    for shot in parse_shot_map(payload):
+    current_shots = parse_shot_map(payload)
+    if current_shots:
+        # One feed's shot list is the match's whole record: another source's shots for it (a part-record left when
+        # FotMob began refusing, 2026-12-06: 51 stored shots against BSD's 32) or a shot this feed dropped are removed.
+        ids = [s.fotmob_shot_id for s in current_shots]
+        conn.execute(
+            f"DELETE FROM match_shots WHERE match_id = ? AND (source != ? OR fotmob_shot_id NOT IN ({','.join('?' * len(ids))}))",
+            (match_id, source, *ids),
+        )
+    for shot in current_shots:
         # Real team-id resolution via the same fotmob_player_id crosswalk
         # `match_events` above already relies on (no second name-matching
         # pass) - a shot's own team is derivable from whichever side the
