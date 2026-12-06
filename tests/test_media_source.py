@@ -61,6 +61,7 @@ def test_parse_reddit_feed_drops_trivial_threads_and_strips_user_prefix():
 
 def test_sync_media_stores_links_players_and_is_idempotent(db_conn, monkeypatch):
     _seed_two_players_two_teams(db_conn)
+    monkeypatch.setattr(media_source, "REDDIT_ENABLED", True)
     monkeypatch.setattr(media_source, "_fetch", lambda url: _REDDIT if "reddit" in url else _YOUTUBE)
 
     first = sync_media(db_conn, force=True)
@@ -99,7 +100,13 @@ def test_malformed_feed_is_reported_not_raised(db_conn, monkeypatch):
     assert all("error" in v for v in result["sources"].values())
 
 
+def test_reddit_is_off_by_default(db_conn, monkeypatch):
+    monkeypatch.setattr(media_source, "_fetch", lambda url: _REDDIT if "reddit" in url else _YOUTUBE)
+    assert "reddit_fantasypl" not in sync_media(db_conn, force=True)["sources"]
+
+
 def test_sync_is_throttled_to_thirty_minutes(db_conn, monkeypatch):
+    monkeypatch.setattr(media_source, "REDDIT_ENABLED", True)
     monkeypatch.setattr(media_source, "_fetch", lambda url: _REDDIT if "reddit" in url else _YOUTUBE)
     assert should_sync(db_conn) is True
     sync_media(db_conn)

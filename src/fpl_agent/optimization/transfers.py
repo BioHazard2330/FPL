@@ -161,9 +161,14 @@ def best_transfer_for_player(
         (position,),
     ).fetchall()
 
+    from fpl_agent.models.pundit_engine import build_board
+
+    judged = build_board(conn)["players"]
     results = []
     for c in candidates:
         if c["id"] == player_out_id or c["id"] in squad_ids:
+            continue
+        if judged and not (judged.get(c["id"]) or {}).get("approved", False):
             continue
         price_in = _current_price(conn, c["id"])
         if price_in > budget_tenths:

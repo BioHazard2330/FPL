@@ -213,3 +213,8 @@ def build_match_report(ctx: DashboardContext, params: dict | None = None) -> dic
         }
     finally:
         conn.close()
+
+
+# Reads only the squad ids, which the light context carries: it used to wait for the full dashboard context (60-130s
+# cold, again whenever its 60s cache lapsed) before answering a match page (2026-12-06: Chelsea v Liverpool timed out).
+build_match_report.needs_context = False  # type: ignore[attr-defined]

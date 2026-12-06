@@ -52,7 +52,10 @@ VIDEO_CHANNELS = (
     ("youtube_fpl_mate", "FPL Mate", "UCweDAlFm2LnVcOqaFU4_AGA"),
 )
 REDDIT_SOURCE = "reddit_fantasypl"
-REDDIT_URL = "https://www.reddit.com/r/FantasyPL/hot/.rss"  # "/hot.rss" is a 404; Reddit also rate-limits or blocks unauthenticated feed reads (2026-12-02), which fails soft
+REDDIT_URL = "https://www.reddit.com/r/FantasyPL/hot/.rss"
+# Off (2026-12-06): Reddit answers unauthenticated feed reads with 404/429 and a 403 block page since 2026-12-02, so the
+# feed failed every cycle. Its bot protection is not worked around; turn this back on if Reddit serves the feed again.
+REDDIT_ENABLED = False
 _MAX_PER_FEED = 15
 
 _TRIVIAL_POST = re.compile(r"^(rate my team|daily discussion|gameweek \d+ (discussion|thread)|gw ?\d+ (discussion|thread))", re.I)
@@ -180,7 +183,7 @@ def sync_media(conn, force: bool = False) -> dict:
     feeds = [
         (name, "video", channel, f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}", parse_youtube_feed)
         for name, channel, channel_id in VIDEO_CHANNELS
-    ] + [(REDDIT_SOURCE, "post", "r/FantasyPL", REDDIT_URL, parse_reddit_feed)]
+    ] + ([(REDDIT_SOURCE, "post", "r/FantasyPL", REDDIT_URL, parse_reddit_feed)] if REDDIT_ENABLED else [])
 
     result: dict = {"skipped": False, "sources": {}}
     for name, kind, channel, url, parser in feeds:

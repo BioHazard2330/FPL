@@ -476,7 +476,7 @@ function Scoreboard({ p, starting }: { p: LiveSnapshot; starting: LiveSquadPlaye
   const capFixture = capMatch ? `${capMatch.home} v ${capMatch.away} · ${new Date(capMatch.kickoff_time).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}` : null
   return (
     <section className="px-10 pt-6">
-      <div className="grid border-2 border-ink bg-ink text-paper shadow-[6px_6px_0_var(--spot)] md:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,1fr))]">
+      <div className="grid border-2 border-ink bg-ink text-paper shadow-[6px_6px_0_var(--spot)] md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="border-b-2 border-paper/15 p-5 md:border-b-0 md:border-r-2">
           <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">GW{p.event ?? ''} · {kicked ? 'points' : 'projected'}</div>
           <div className="tabular font-display text-[5.5rem] font-black leading-none">{kicked ? points!.points.toFixed(0) : projected.toFixed(0)}</div>
@@ -496,9 +496,9 @@ function Scoreboard({ p, starting }: { p: LiveSnapshot; starting: LiveSquadPlaye
               {capStarted && points?.captain_points != null ? points.captain_points : cap?.xp != null ? <>{(cap.xp * 2).toFixed(1)}<span className="ml-1 text-[13px] text-paper/60">xP</span></> : '-'}
             </div>
             <div className="truncate font-display text-lg font-black uppercase">{points?.captain_name ?? cap?.web_name ?? ''}</div>
-            {!capStarted && capFixture && <div className="text-[12px] text-paper/70">{capFixture}</div>}
+            {!capStarted && capFixture && <div className="text-[12px] leading-snug text-paper/70">{capFixture}</div>}
           </div>
-          {cap && <div className="shrink-0"><PlayerPhoto code={cap.photo_code ?? null} teamCode={cap.team_code ?? null} className="h-28 w-24" /></div>}
+          {cap && <div className="shrink-0"><PlayerPhoto code={cap.photo_code ?? null} teamCode={cap.team_code ?? null} className="h-24 w-20" /></div>}
         </div>
         <div className="p-5">
           <div className="text-[12px] font-bold uppercase tracking-[0.16em] text-paper/60">Your eleven</div>

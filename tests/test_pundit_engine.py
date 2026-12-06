@@ -50,6 +50,21 @@ def test_buy_blocks_and_squad_reads(db_conn):
     assert 2 in release and 1 not in release
 
 
+def test_legacy_transfer_search_only_offers_players_the_pundit_signs(db_conn, monkeypatch):
+    from fpl_agent.optimization import transfers
+
+    _seed(db_conn)
+    seen = []
+    monkeypatch.setattr(transfers, "evaluate_transfer", lambda conn, out, inn, *a, **k: seen.append(inn))
+    monkeypatch.setattr(transfers, "get_rule", lambda *a, **k: 3)
+    monkeypatch.setattr(transfers, "current_season", lambda conn: "2026-27")
+    try:
+        transfers.best_transfer_for_player(db_conn, 2, [2], 100, is_hit=False, top_n=0)
+    except Exception:
+        pass
+    assert seen == [1]
+
+
 def test_value_rule_refuses_a_premium_outplayed_for_less():
     def j(pid, price, score):
         return {"player_id": pid, "name": f"P{pid}", "position": "DEF", "price": price, "score": score,
