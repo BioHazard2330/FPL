@@ -491,6 +491,20 @@ def build_story(inputs: dict, league: dict | None = None, live_minute: int | Non
     names = {home_id: match["home_name"], away_id: match["away_name"]}
     sides = {"home": home_id, "away": away_id}
     metrics = {side: _side_metrics(shots_all, sides[side], sides["away" if side == "home" else "home"], goals, side, home_id) for side in sides}
+    if inputs.get("shots_partial"):
+        ts = inputs.get("team_state") or {}
+        for side, tid in sides.items():
+            opp = sides["away" if side == "home" else "home"]
+            mine, theirs = ts.get(tid) or {}, ts.get(opp) or {}
+            mx = metrics[side]
+            if mine.get("xg") is not None:
+                mx["xg"] = round(float(mine["xg"]), 3)
+                mx["goals_minus_xg"] = round(mx["goals"] - mx["xg"], 3)
+            if theirs.get("xg") is not None:
+                mx["xg_against"] = round(float(theirs["xg"]), 3)
+                mx["conceded_minus_xga"] = round(mx["goals_conceded_excl_og"] - mx["xg_against"], 3)
+            mx["shots"], mx["shots_against"] = mine.get("shots") or 0, theirs.get("shots") or 0
+            mx["xg_per_shot"] = round(mx["xg"] / mx["shots"], 3) if mx["shots"] else None
 
     home_xgs = [s["xg"] for s in shots if s["team_id"] == home_id]
     away_xgs = [s["xg"] for s in shots if s["team_id"] == away_id]
@@ -525,6 +539,7 @@ def build_story(inputs: dict, league: dict | None = None, live_minute: int | Non
         "status_flags": status_flags, "league": league or {}, "length": length, "home_id": home_id,
         "missed_pens": missed_pens, "events": events, "consistent": consistent, "pms": inputs["pms"],
         "team_state_xg": inputs.get("team_state_xg", {}), "live": live_minute is not None,
+        "shots_partial": inputs.get("shots_partial"),
     }
     findings = _findings(ctx)
     findings.sort(key=lambda f: -f["rank"])
@@ -569,6 +584,10 @@ def _uncertainties(ctx: dict, dropped: int) -> str:
         parts.append(f"{len(own)} own goal(s) count in the score and carry no xG.")
     if dropped:
         parts.append(f"{dropped} duplicate goal or substitution event(s) were counted once.")
+    partial = ctx.get("shots_partial")
+    if partial:
+        parts.append(f"The shot-by-shot record stops at minute {partial['last_minute']} ({partial['rows']} of {partial['team_shots']} shots): "
+                     "xG and shots are the final team figures, and no shot-level finding or replayed result is drawn.")
     ts = ctx.get("team_state_xg") or {}
     diffs = [f"{ctx['names'][tid]} {_fmt(ctx['metrics'][side]['xg'])} against FotMob's team figure {_fmt(ts[tid])}" for side, tid in ctx["sides"].items()
              if ts.get(tid) is not None and abs(ts[tid] - ctx["metrics"][side]["xg"]) >= 0.15]
@@ -700,7 +719,7 @@ def _team_findings(ctx: dict) -> list[dict]:
                         short=f"{name} created {_fmt(lead['xg_for'])} of {_fmt(me['xg'])} xG while leading",
                     ))
         early = [g for g in ctx["goals"] if g["side"] == side and (g["minute"] or 0) <= 20]
-        if len(early) >= 2:
+        if len(early) >= 2 and ctx.get("shots"):
             goal_xg = sum(
                 s["xg"] for s in ctx["shots"]
                 if s["team_id"] == tid and s["outcome"] == "Goal" and (s["minute"] or 0) <= 20
@@ -820,7 +839,8 @@ def _player_findings(ctx: dict) -> list[dict]:
                 "player", pid, "CREATION", f"{line['assists']} assist{'s' if line['assists'] != 1 else ''}, {_fmt(line['xa'] or 0)} xA, {mins_text}",
                 f"{name} created {_fmt(line['xa'] or 0)} expected assists.", "POSITIVE", "CREATION", f"{_fmt(line['xa'] or 0)} xA", "low", "player_match_state xa", 0.35 + (line["xa"] or 0),
             ))
-        if line["on_minute"] is not None and not line["started"] and (line["goals"] or line["xg"] >= 0.3) and pid not in volume_done:
+        if (line["on_minute"] is not None and not line["started"] and (line["goals"] or line["xg"] >= 0.3) and pid not in volume_done
+                and not ctx.get("shots_partial")):
             out.append(_finding(
                 "player", pid, "SUBSTITUTION_PATTERN",
                 f"Came on at minute {line['on_minute']} and had {line['shots']} shot{'s' if line['shots'] != 1 else ''}, {_fmt(line['xg'])} xG, {line['goals']} goal{'s' if line['goals'] != 1 else ''}",
@@ -927,6 +947,21 @@ def _headline(ctx: dict, findings: list[dict]) -> str:
     return f"{base}: " + "; ".join(parts) if parts else base
 
 
+PARTIAL_SHOT_GAP = 3
+
+
+def _partial_shots(shots: list[dict], team_state: dict) -> dict | None:
+    """A shot-by-shot record that stops short of the match: the final team totals carry clearly more shots than the rows
+    (2026-12-05: FotMob answered in the first half of Chelsea 3-0 Liverpool and then refused; the story read 0.89 xG
+    from 19 first-half shots against the final 2.76 from 23). Then the rows are not used and the team figures stand in."""
+    totals = [v.get("shots") for v in team_state.values()]
+    if len(totals) < 2 or any(t is None for t in totals):
+        return None
+    if sum(totals) - len(shots) < PARTIAL_SHOT_GAP:
+        return None
+    return {"rows": len(shots), "last_minute": max((s["minute"] or 0 for s in shots), default=None), "team_shots": sum(totals)}
+
+
 def load_inputs(conn: sqlite3.Connection, match_id: int) -> dict | None:
     m = conn.execute(
         "SELECT mi.id, mi.fotmob_match_id, mi.status, mi.kickoff_utc, mi.home_team_id, mi.away_team_id, mi.home_score, mi.away_score, "
@@ -941,11 +976,16 @@ def load_inputs(conn: sqlite3.Connection, match_id: int) -> dict | None:
          "gy": r["goal_crossed_y"], "gz": r["goal_crossed_z"]}
         for r in conn.execute("SELECT * FROM match_shots WHERE match_id = ? ORDER BY minute", (match_id,))
     ]
+    # One feed's events per match: a match read partly from FotMob and then from a stand-in (2026-12-05) holds the same
+    # goals twice under different ids. The feed that last read the match is the complete one.
+    src = conn.execute("SELECT source FROM match_intelligence WHERE id = ?", (match_id,)).fetchone()
+    sources = [r[0] for r in conn.execute("SELECT DISTINCT source FROM match_events WHERE match_id = ?", (match_id,))]
+    use = src[0] if src and src[0] in sources and len(sources) > 1 else None
     events = [
         {"id": r["id"], "minute": r["minute"], "type": r["event_type"], "team_id": r["team_id"], "player_id": r["player_id"], "description": r["description"]}
         for r in conn.execute(
             "SELECT * FROM match_events WHERE match_id = ? AND event_type IN ('Goal','Card','Substitution','VAR','MissedPenalty','AddedTime') "
-            "ORDER BY minute, id", (match_id,)
+            "AND (? IS NULL OR source = ?) ORDER BY minute, id", (match_id, use, use)
         )
     ]
     pms = [
@@ -970,12 +1010,16 @@ def load_inputs(conn: sqlite3.Connection, match_id: int) -> dict | None:
             players[pid] = {"web_name": r["web_name"], "second_name": r["second_name"], "first_name": r["first_name"], "team_id": r["team_id"], "position": _POSITIONS.get(r["element_type"]),
                             "status": r["status"], "news": r["news"], "news_added": r["news_added"]}
     team_state = {
-        r["team_id"]: {"xg": r["xg"], "formation": r["formation"], "possession_pct": r["possession_pct"]}
-        for r in conn.execute("SELECT team_id, xg, formation, possession_pct FROM team_match_state WHERE match_id = ?", (match_id,))
+        r["team_id"]: {"xg": r["xg"], "formation": r["formation"], "possession_pct": r["possession_pct"], "shots": r["shots"]}
+        for r in conn.execute("SELECT team_id, xg, formation, possession_pct, shots FROM team_match_state WHERE match_id = ?", (match_id,))
     }
     team_state_xg = {tid: v["xg"] for tid, v in team_state.items()}
     status_after = _status_changes_after(conn, m["kickoff_utc"], [p["player_id"] for p in pms if p["player_id"] is not None])
+    partial = _partial_shots(shots, team_state)
+    if partial:
+        shots = []
     return {
+        "shots_partial": partial,
         "status_after": status_after, "team_state_xg": team_state_xg, "team_state": team_state,
         "match": {"id": m["id"], "fotmob_match_id": m["fotmob_match_id"], "status": m["status"], "kickoff": m["kickoff_utc"],
                   "home_id": m["home_team_id"], "away_id": m["away_team_id"], "home_name": m["home_name"], "away_name": m["away_name"],

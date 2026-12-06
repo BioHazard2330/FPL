@@ -507,7 +507,17 @@ def sync_match(
     # events this milestone - disclosed, not fabricated.
     _MATCH_EVENT_TYPE_MAP = {"Goal": EventType.GOAL, "Card": EventType.CARD, "Substitution": EventType.SUBSTITUTION, "Shot": EventType.SHOT}
 
-    for me in parse_match_events(payload):
+    current_events = parse_match_events(payload)
+    if current_events:
+        # The payload is this feed's whole record of the match: an incident it no longer lists was taken back (a goal
+        # disallowed by VAR, 2026-12-05: Bournemouth's 81' and 86' against Hull stayed stored after the feed dropped them).
+        ids = [me.source_event_id for me in current_events]
+        conn.execute(
+            f"DELETE FROM match_events WHERE match_id = ? AND source = ? AND source_event_id NOT IN ({','.join('?' * len(ids))})",
+            (match_id, source, *ids),
+        )
+
+    for me in current_events:
         event_team_id = home_fpl_team_id if me.is_home else (away_fpl_team_id if me.is_home is False else None)
         event_player_id = _resolve_player(me.fotmob_player_id)
         # Real "is this a genuinely NEW incident this tick" check (2026-08-29

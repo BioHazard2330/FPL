@@ -64,6 +64,36 @@ def test_lineups_minutes_goals_and_shots_from_espn_names():
     assert states["Unused Sub"].minutes == 0
 
 
+def test_a_goal_the_feed_takes_back_is_removed(db_conn):
+    """VAR (2026-12-05, Bournemouth v Hull): the feed listed a goal, then dropped it; the stored event must go too."""
+    from datetime import date
+
+    from fpl_agent.ingestion.fotmob_source import sync_match
+
+    db_conn.execute("INSERT INTO teams (id, code, name, short_name, updated_at) VALUES (1,1,'Chelsea','CHE','t0'), (2,2,'Liverpool','LIV','t0')")
+    db_conn.commit()
+    events = {"homeTeam": {"goals": [{"goalType": "Goal", "time": "17", "playerId": "1"}, {"goalType": "Goal", "time": "80", "playerId": "1"}],
+                           "cards": [], "subs": []}, "awayTeam": {"goals": [], "cards": [], "subs": []}}
+
+    class Fake:
+        source_name = "premierleague"
+
+        def __init__(self, ev):
+            self.ev = ev
+
+        def find_match(self, day, home, away):
+            return "777"
+
+        def fetch_match_details(self, mid):
+            return translate(MATCH, STATS, MOMENTUM, self.ev, LINEUPS, "777", "Chelsea", "Liverpool")
+
+    sync_match(db_conn, "Chelsea", "Liverpool", date(2026, 12, 5), provider=Fake(events))
+    assert db_conn.execute("SELECT COUNT(*) FROM match_events WHERE event_type = 'Goal'").fetchone()[0] == 2
+    taken_back = {**events, "homeTeam": {**events["homeTeam"], "goals": events["homeTeam"]["goals"][:1]}}
+    sync_match(db_conn, "Chelsea", "Liverpool", date(2026, 12, 5), provider=Fake(taken_back))
+    assert [r[0] for r in db_conn.execute("SELECT minute FROM match_events WHERE event_type = 'Goal'")] == [17]
+
+
 def test_pitch_url_from_opta_ids():
     from fpl_agent.providers.premier_league import pitch_url
 

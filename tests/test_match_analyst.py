@@ -94,6 +94,16 @@ def test_a_goal_listed_twice_in_the_same_minute_counts_once():
     assert dropped == 1 and [e["id"] for e in kept] == [1, 3]
 
 
+def test_a_shot_record_that_stops_short_is_replaced_by_team_figures():
+    from fpl_agent.models.match_analyst import _partial_shots
+
+    shots = [{"minute": m} for m in range(1, 20)]
+    team_state = {1: {"shots": 23, "xg": 2.76}, 2: {"shots": 9, "xg": 0.65}}
+    assert _partial_shots(shots, team_state) == {"rows": 19, "last_minute": 19, "team_shots": 32}
+    assert _partial_shots(shots[:18] + [{"minute": 90}] * 13, team_state) is None
+    assert _partial_shots(shots, {1: {"shots": None}, 2: {"shots": 9}}) is None
+
+
 def test_two_goals_by_one_player_minutes_apart_both_count():
     events = [
         _event(21, "Goal", AWAY, 13, "Goal - Muniz", eid=1),
