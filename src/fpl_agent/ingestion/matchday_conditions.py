@@ -103,8 +103,16 @@ def _stand_in_conditions(conn: sqlite3.Connection, r, kick: datetime) -> dict | 
         referee = referee_for(conn, kick.date(), r["home"], r["away"])
     except Exception as e:
         _logger.info("premier league officials unavailable for fixture %s: %s", r["id"], e)
-    return {"stadium": venue[0], "city": venue[1], "lat": venue[2], "lon": venue[3], "capacity": venue[4], "referee": referee,
-            "ref_matches": None, "ref_yellows_pm": None, "ref_yellows_avg": None, "ref_reds": None, "ref_penalties": None, "ref_fouls_pm": None}
+    out = {"stadium": venue[0], "city": venue[1], "lat": venue[2], "lon": venue[3], "capacity": venue[4], "referee": referee,
+           "ref_matches": None, "ref_yellows_pm": None, "ref_yellows_avg": None, "ref_reds": None, "ref_penalties": None, "ref_fouls_pm": None}
+    if referee:
+        try:
+            from fpl_agent.ingestion import referee_stats
+
+            out.update(referee_stats.figures(referee_stats.refresh(conn), referee))
+        except Exception as e:
+            _logger.info("referee figures unavailable for %s: %s", referee, e)
+    return out
 
 
 def sync_conditions(conn: sqlite3.Connection, force: bool = False, details=None, listing=None, forecast=None) -> dict:
