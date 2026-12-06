@@ -33,6 +33,7 @@ CLEAN_SHEET_MINUTES = 60
 FULL_MATCH = 90
 CHEER_BAND = 0.5
 MOVERS = 6
+THREAT_STAKE = 0.15  # about a sixth of the top 10k fielding a player you do not own makes him a rank threat (and the reverse an ally)
 _FALLBACK_GOALS = {"GKP": 0.0, "DEF": 0.3, "MID": 1.0, "FWD": 2.0}
 _FALLBACK_ASSISTS = {"GKP": 0.05, "DEF": 0.4, "MID": 1.0, "FWD": 0.7}
 
@@ -138,14 +139,16 @@ def swing(conn: sqlite3.Connection, event: int, picks: list[dict], stats: dict[i
     points = {pid: s.get("total_points", 0) + (pending_bonus or {}).get(pid, 0) for pid, s in stats.items()}
     edge = sum((mine.get(pid, 0) - eo.get(pid, 0.0)) * pts for pid, pts in points.items())
     players = {r["id"]: r for r in conn.execute(
-        "SELECT p.id, p.web_name, p.code, t.short_name, t.code AS team_code FROM players p JOIN teams t ON t.id = p.team_id")}
+        "SELECT p.id, p.web_name, p.code, p.team_id, t.short_name, t.code AS team_code FROM players p JOIN teams t ON t.id = p.team_id")}
+    playing_teams = {t for s in states if s.status == "live" for t in (s.home_id, s.away_id)}
     movers = []
     for pid, pts in points.items():
         stake = mine.get(pid, 0) - eo.get(pid, 0.0)
         if pts and abs(stake * pts) >= 0.05 and pid in players:
             p = players[pid]
             movers.append({"player_id": pid, "name": p["web_name"], "photo_code": p["code"], "team_code": p["team_code"], "team_short": p["short_name"],
-                           "points": pts, "mine": mine.get(pid, 0), "eo": round(eo.get(pid, 0.0), 2), "edge": round(stake * pts, 1)})
+                           "points": pts, "mine": mine.get(pid, 0), "eo": round(eo.get(pid, 0.0), 2), "edge": round(stake * pts, 1),
+                           "live": p["team_id"] in playing_teams})
     movers.sort(key=lambda m: -m["edge"])
     left = [s for s in states if s.status != "done"]
     teams = {t for s in left for t in (s.home_id, s.away_id)}
@@ -158,11 +161,26 @@ def swing(conn: sqlite3.Connection, event: int, picks: list[dict], stats: dict[i
         next_away = side_next_goal(away, home_holders, s.away_goals)
         side = lambda team, goals, nxt: {"short": shorts[team]["short_name"], "code": shorts[team]["code"], "goals": goals, "next_goal": round(nxt, 1)}
         at_stake = sorted((p for p in home + away if abs(p["stake"]) >= 0.05), key=lambda p: -abs(p["stake"]))[:3]
+        everyone = squads[s.home_id] + squads[s.away_id]
+        on_pitch = {p["player_id"] for p in home + away}
+
+        def person(p: dict) -> dict:
+            st = stats.get(p["player_id"], {})
+            return {k: p[k] for k in ("player_id", "name", "photo_code", "team_code", "position")} | {
+                "stake": round(p["stake"], 2), "eo": round(eo.get(p["player_id"], 0.0), 2), "points": points.get(p["player_id"], 0),
+                "minutes": st.get("minutes", 0), "on_pitch": p["player_id"] in on_pitch or s.status == "pre",
+                "goal_swing": round(p["stake"] * (GOAL_POINTS.get(p["position"], 4) + BONUS_PER_GOAL), 1),
+                "cs_swing": round(p["stake"] * (CLEAN_SHEET_POINTS.get(p["position"], 0) + CLEAN_SHEET_BONUS.get(p["position"], 0.0)), 1),
+            }
+
+        threats = sorted((p for p in everyone if p["stake"] <= -THREAT_STAKE and mine.get(p["player_id"], 0) == 0), key=lambda p: p["stake"])[:3]
+        allies = sorted((p for p in everyone if p["stake"] >= THREAT_STAKE), key=lambda p: -p["stake"])[:3]
         cards.append({
             "fixture": s.fixture_id, "status": s.status, "minute": round(s.minute), "kickoff": s.kickoff,
             "home": side(s.home_id, s.home_goals, next_home), "away": side(s.away_id, s.away_goals, next_away),
             "cheer": cheer_for(next_home, next_away),
             "key": [{k: p[k] for k in ("player_id", "name", "photo_code", "team_code")} | {"stake": round(p["stake"], 2)} for p in at_stake],
+            "threats": [person(p) for p in threats], "allies": [person(p) for p in allies],
         })
     return {
         "status": "ok", "event": event, "edge": round(edge, 1), "matches": cards, "subs": len(subs), "bonus_pending": sum((pending_bonus or {}).values()),
