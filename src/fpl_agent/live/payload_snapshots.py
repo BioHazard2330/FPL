@@ -20,6 +20,8 @@ _logger = logging.getLogger("fpl_agent.payload_snapshots")
 SNAPSHOT_SCREENS = frozenset({
     "command", "punditcall", "verdicts", "dugout", "myteam", "plan", "football", "matchweek", "scout", "advanced", "receipts", "previews", "explorer", "signals", "album",
     "leagues", "council", "weekplan",
+    # 2026-12-12: the slowest cold builds (decide 59s, deadline watch 40s, field 26s, audit 25s, roles 25s).
+    "decide", "deadlinewatch", "field", "audit", "roles", "review", "cohort", "desk", "components", "atlas", "versus",
 })
 FRESH_SECONDS = 90.0
 

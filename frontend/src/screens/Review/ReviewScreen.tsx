@@ -182,9 +182,6 @@ function Swings({ d }: { d: ReviewPayload }) {
         <h2 className="font-display text-text">Where you won and lost rank</h2>
         {net !== null && <span className={`tabular font-display text-2xl font-black ${net >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>{signed(net, 1)} on the top 10k</span>}
       </div>
-      <Note>
-        Each player's points times your multiplier minus the top ten thousand's effective ownership of him: green moved you up on them, red moved you down.
-      </Note>
       <div className="mt-4 grid grid-cols-2 gap-x-10">
         <div className="text-center font-display text-[13px] font-black uppercase tracking-[0.06em] text-alert-red">lost ground</div>
         <div className="text-center font-display text-[13px] font-black uppercase tracking-[0.06em] text-pitch-green">gained ground</div>

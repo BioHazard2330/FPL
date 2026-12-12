@@ -175,7 +175,6 @@ export function ChipDraft() {
 
   return (
     <section className="px-10 py-8">
-      <div className="voice text-lg text-text-muted">the team you’d build with each chip, and what it’s worth</div>
       <h2 className="font-display text-text">Chip drafts</h2>
 
       {ladder && ladder.ladder.length > 0 && (

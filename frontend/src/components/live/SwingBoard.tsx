@@ -119,7 +119,6 @@ export function SwingBoard({ event }: { event?: number }) {
       {(d.matches ?? []).length > 0 && (
         <>
           <h2 className="mt-6 font-display text-text">Who to cheer for</h2>
-          <p className="voice mt-1 text-[15px] text-text-muted">For each game left: what the next goal is worth to you against the top 10k.</p>
           <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {d.matches!.map((c) => <CheerCard key={c.fixture} c={c} />)}
           </div>

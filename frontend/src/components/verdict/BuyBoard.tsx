@@ -42,7 +42,6 @@ export function BuyBoard() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="font-display text-text">Best value buys</h2>
-          <p className="voice mt-1 text-[15px] text-text-muted">Higher is better, further left is cheaper. Top left is where the bargains are.</p>
         </div>
         <div className="flex border-2 border-ink">
           {POS.map((p) => (

@@ -289,7 +289,6 @@ function ReadCompare({ a, b }: { a: ComparePlayer; b: ComparePlayer }) {
     <section className="border-b border-divider px-10 py-7">
       <div className="mb-3 flex flex-wrap items-baseline gap-3">
         <h2 className="font-display text-2xl font-bold text-text">Scout’s report</h2>
-        <span className="text-[13px] text-text-faint">each line marked by whether it tends to last</span>
       </div>
       <div className="grid grid-cols-2 gap-10">
         {[a.football_read, b.football_read].map((r) => (

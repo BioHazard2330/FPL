@@ -187,7 +187,6 @@ export function PlayerScreen() {
       <div className="border-b border-divider px-10 py-8">
         <div className="mb-4 flex flex-wrap items-baseline gap-3">
           <h2 className="font-display text-2xl font-bold text-text">Where he shoots</h2>
-          <span className="text-[13px] text-text-faint">every shot this season · bigger dot is a better chance · filled is a goal</span>
         </div>
         <PlayerShots playerId={pl.player_id} name={pl.name} teamShort={pl.team_short} shots={p.shots} mine={pl.is_mine} />
       </div>
@@ -208,7 +207,6 @@ export function PlayerScreen() {
         <div className="border-b border-divider px-10 py-8">
           <div className="mb-4 flex flex-wrap items-baseline gap-3">
             <h2 className="font-display text-2xl font-bold text-text">Ownership and transfers</h2>
-            <span className="text-[13px] text-text-faint">how his ownership has moved, and transfers in and out each gameweek</span>
           </div>
           <MarketPulse ownership={p.ownership} momentum={p.momentum} deadlines={p.deadlines} />
         </div>

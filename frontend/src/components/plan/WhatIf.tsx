@@ -120,9 +120,6 @@ export function WhatIf() {
           {base.data.free_transfers} free transfer{base.data.free_transfers === 1 ? '' : 's'} · bank £{((base.data.bank_tenths ?? 0) / 10).toFixed(1)}m · priced over the next {base.data.horizon} gameweeks
         </span>
       </div>
-      <Note>
-        Pick who goes out and who comes in. It checks the squad is legal and affordable, then compares the best eleven you could field after the moves with the one you have now, for each of the next five gameweeks.
-      </Note>
 
       <div className="mb-4 rounded-xl p-3" style={{ background: 'radial-gradient(ellipse 80% 120% at 50% 0%, #1f5d35, #0f2417 70%)' }}>
         <div className="mb-2 flex items-baseline justify-between px-1">
@@ -290,7 +287,7 @@ export function WhatIf() {
                     </div>
                   )
                 })}
-                <Note>Rivals on their current teams. A point or two either way is noise.</Note>
+                
               </div>
             )}
             {r.plan && r.plan.gain !== null && (

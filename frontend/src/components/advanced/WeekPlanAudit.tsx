@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { Note } from '@/components/ui/Info'
 import { relativeTime } from '@/lib/time'
 import type { WeekPlanAuditBlock } from '@/lib/types'
 
@@ -27,9 +26,6 @@ export function WeekPlanAudit({ audit }: { audit: WeekPlanAuditBlock }) {
           {audit.solver && <> &middot; {audit.solver.proven_optimal ? 'the best plan found' : 'best found within the time limit'}</>}
         </span>
       </div>
-      <Note>
-        Each move is priced again with the player coming in delivering only half of what we project. A move that stops paying for itself at that point is a judgement call, not a certainty.
-      </Note>
 
       {audit.stale_reasons.length > 0 && (
         <div className="mt-3 max-w-2xl tone border-alert-red bg-panel px-4 py-2 text-sm text-text-muted">
@@ -38,11 +34,11 @@ export function WeekPlanAudit({ audit }: { audit: WeekPlanAuditBlock }) {
       )}
 
       {audit.moves.length === 0 ? (
-        <p className="mt-4 max-w-2xl text-sm text-text-muted">The plan is to roll, so nothing to test.</p>
+        <p className="mt-4 max-w-2xl text-sm text-text-muted">Roll.</p>
       ) : (
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[56rem] text-left text-sm">
-            <caption className="sr-only">Each move, and what happens if the new player flops</caption>
+            <caption className="sr-only">If the new player flops</caption>
             <thead>
               <tr className="border-b border-divider text-[12px] text-text-faint">
                 <th scope="col" className="py-2 pr-4 font-medium">Move</th>

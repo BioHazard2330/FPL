@@ -49,7 +49,6 @@ export function ModelParts() {
                 {k === 'contenders' ? 'The 150 highest projections' : 'Everyone recorded'}
               </button>
             ))}
-            <span className="ml-2 text-[12.5px] text-text-faint">actual minus predicted, per player per gameweek; blue is under, red is over</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse">

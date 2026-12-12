@@ -106,9 +106,6 @@ export function EyeTest({ plan }: { plan: WeekPlanPayload }) {
             <span className="mr-1.5 hidden text-text-faint group-open:inline">▾</span>
             form evidence: spells do not carry
           </summary>
-          <div className="mb-2 mt-2 text-[13px] text-text-muted">
-            Midfielders and forwards, last three matches against the rest of their season, then the next match against a baseline that already includes the dip.
-          </div>
           <table className="w-full text-[13px]">
             <thead>
               <tr className="text-left text-text-faint">
@@ -130,7 +127,6 @@ export function EyeTest({ plan }: { plan: WeekPlanPayload }) {
               ))}
             </tbody>
           </table>
-          <div className="mt-2 text-[12px] text-text-faint">1.00x is his normal output. A range either side of 1.00 means the run doesn’t tell you much.</div>
         </details>
       )}
 
@@ -170,7 +166,7 @@ export function EyeTest({ plan }: { plan: WeekPlanPayload }) {
           {busy ? 'Re-running…' : 'Re-run the plan'}
         </button>
         {active.length > 0 && <span className="text-[13px] text-text-muted">{active.length} player{active.length === 1 ? '' : 's'} adjusted over every gameweek of the horizon</span>}
-        {active.length === 0 && <span className="text-[13px] text-text-faint">Rate at least one player better or worse than our numbers have him.</span>}
+        {active.length === 0 && <span className="text-[13px] text-text-faint">Rate a player up or down</span>}
         {busy && <span className="text-[12px] text-text-faint">Takes 10 to 40 seconds.</span>}
       </div>
 
@@ -205,7 +201,7 @@ export function EyeTest({ plan }: { plan: WeekPlanPayload }) {
               {(plan.moves ?? []).length === 0 && <p className="mt-1 text-sm text-text-muted">Roll.</p>}
             </div>
           </div>
-          <Note>A what-if only. Nothing is saved or submitted.</Note>
+          <Note>What-if only</Note>
         </div>
       )}
     </Panel>

@@ -115,3 +115,12 @@ def test_locked_picks_stay_due_until_every_entry_is_read(db_conn, monkeypatch):
     co.sync_locked_picks(db_conn, 11, client=Up(), pause=0)
     assert calls == [2, 3]
     assert co.locked_picks_due(db_conn) is None
+
+
+def test_a_points_less_row_from_the_locked_picks_read_does_not_make_the_week_look_read(db_conn):
+    from fpl_agent.ingestion.cohort import cohort_due
+
+    _seed(db_conn)
+    db_conn.execute("INSERT INTO cohort_entry (entry_id, cohort, sampled_event, rank_at_sample, retrieved_at) VALUES (100, 'top10k', 0, 9951, 't')")
+    db_conn.execute("INSERT INTO cohort_gw (entry_id, event, retrieved_at) VALUES (100, 2, 't')")
+    assert cohort_due(db_conn)

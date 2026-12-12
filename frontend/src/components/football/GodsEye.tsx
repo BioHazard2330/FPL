@@ -89,7 +89,6 @@ export function GodsEye({ playerId }: { playerId: number }) {
             </div>
           ))}
         </div>
-        <div className="mt-1 text-[11.5px] text-text/60">Each game against his usual: big highs and lows stand out.</div>
       </div>
     </section>
   )

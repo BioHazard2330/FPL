@@ -115,7 +115,7 @@ function Ledger({ d }: { d: PunditBoardPayload['ledger'] }) {
       <div className="shrink-0">
         <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-text-faint">Track record</div>
         <div className="font-display text-[2.2rem] font-black leading-none text-text">{t.weeks_signed_ahead}<span className="text-text-faint">/{t.weeks}</span></div>
-        <div className="text-[12px] text-text-muted">weeks our buys beat the ones we passed on</div>
+        <div className="text-[12px] text-text-muted">buys beat passes</div>
         <div className="mt-1 flex items-center gap-3 text-[11px] text-text-faint">
           <span className="flex items-center gap-1"><span className="inline-block size-2 rounded-sm bg-pitch-green" />bought</span>
           <span className="flex items-center gap-1"><span className="inline-block size-2 rounded-sm bg-alert-red opacity-70" />passed on</span>

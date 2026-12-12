@@ -152,7 +152,7 @@ export function VersusScreen() {
     return (
       <div>
         <Masthead />
-        <section className="px-10 py-10 text-text-muted">No top-10k data yet. It updates after each gameweek.</section>
+        <section className="px-10 py-10 text-text-muted">No top-10k data yet</section>
       </div>
     )
   }
@@ -167,7 +167,6 @@ export function VersusScreen() {
         <div className="absolute -right-10 -top-16 select-none font-display text-[22rem] font-black leading-none text-paper/[0.04]">10K</div>
         <div className="relative grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <div>
-            <div className="voice text-xl text-paper/70">your season against the managers you want to catch</div>
             <h1 className="mt-1 font-display text-[3.6rem] font-black uppercase leading-[0.9] text-paper">Vs the top 10k</h1>
             <div className="mt-7 flex items-end gap-8">
               <div>
@@ -218,7 +217,6 @@ export function VersusScreen() {
           <div className="mt-4">{d.losses.map((s) => <SwingCard key={s.player_id} s={s} events={d.events} />)}</div>
         </div>
         <div className="bg-void px-10 py-8">
-          <div className="voice text-lg text-text-muted">you backed him more than they did, and it paid off</div>
           <h2 className="font-display text-pitch-green">Who won you points</h2>
           <div className="mt-4">{d.gains.map((s) => <SwingCard key={s.player_id} s={s} events={d.events} />)}</div>
         </div>
@@ -298,7 +296,6 @@ export function VersusScreen() {
               </Link>
             ))}
           </div>
-          <div className="mt-5 text-[11px] font-bold uppercase tracking-[0.12em] text-text-faint">your squad, and how many of them own each</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {d.template.yours.map((s) => (
               <Link key={s.player_id} to={`/player/${s.player_id}`} className={`border-2 px-2 py-0.5 text-[12.5px] font-bold ${(s.share ?? 0) < 0.15 ? 'border-spot bg-spot text-ink' : 'border-ink bg-paper text-text'}`}>
@@ -306,12 +303,8 @@ export function VersusScreen() {
               </Link>
             ))}
           </div>
-          <div className="mt-1.5 text-[11.5px] text-text-faint">Orange is a differential, under 15% of them own him.</div>
         </div>
       </section>
-      <p className="px-10 py-5 text-[11.5px] text-text-faint">
-        The cohort is the managers ranked around 10,000 now, chosen by how their season went, so their numbers include their luck. Multipliers are the picks as locked, before automatic substitutions, on both sides; FPL's substitutions are the separate line in the gap.
-      </p>
     </div>
   )
 }

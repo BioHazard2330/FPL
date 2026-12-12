@@ -149,7 +149,6 @@ function Fingerprint({ c }: { c: Club }) {
           </div>
         )
       })}
-      <div className="text-[11px] text-text/55">Ranked against the other 19 clubs. On the conceding rows, a long bar is bad.</div>
     </div>
   )
 }

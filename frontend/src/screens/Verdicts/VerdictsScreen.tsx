@@ -41,7 +41,6 @@ export function VerdictsScreen() {
               Each player ranked against his position (450+ minutes) on six things: xP over the next five, FPL points per 90, points per £m, how he’s done against his xP, his next five fixtures and whether he’s nailed. Weighting: {Object.entries(d.weights).map(([k, w]) => `${Math.round(w * 100)}% ${LENS_NAME[k]?.toLowerCase() ?? k}`).join(', ')}. Strong means we won’t sell him; Weak or Avoid means we won’t buy him.
             </Info>
           </div>
-          <p className="mt-2 max-w-2xl text-[15px] text-text-muted">xP, returns, value, fixtures and minutes in one picture. Green is good, red is bad, the middle line is average for his position.</p>
         </div>
         {weak.length > 0 && (
           <div className="border-2 border-alert-red bg-alert-red/10 px-4 py-2">

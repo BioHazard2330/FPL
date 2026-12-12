@@ -90,13 +90,7 @@ function PlannerCrossCheckPanel({ x }: { x: PlannerCrossCheck }) {
         </div>
       </div>
 
-      {x.gap < -0.01 && (
-        <div className="mt-3 border-l border-alert-red pl-3 text-xs text-alert-red">
-          The beam scored higher than a provably optimal solver on what should be the same problem.
-          That is impossible if both are solving the same instance - most likely their candidate pools
-          differ. Treat both numbers as unverified until that is explained.
-        </div>
-      )}
+      {x.gap < -0.01 && <div className="mt-3 border-l border-alert-red pl-3 text-xs text-alert-red">Beam beat the exact solver: unverified</div>}
     </div>
   )
 }

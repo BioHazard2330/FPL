@@ -91,7 +91,7 @@ function PlayerDetailPanel({ player, fixtures }: { player: ScoutPlayerRow | null
     return (
       <div className="sticky top-4 flex h-[70vh] w-80 shrink-0 flex-col items-center justify-center border-2 border-dashed border-divider text-center">
         <div className="text-[13px] font-bold text-text-faint">Scouting</div>
-        <p className="mt-2 max-w-[16rem] text-sm text-text-muted">Pick a player from the table to see his profile.</p>
+        <p className="mt-2 max-w-[16rem] text-sm text-text-muted">Pick a player</p>
       </div>
     )
   }

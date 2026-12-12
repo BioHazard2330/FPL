@@ -61,7 +61,7 @@ function RouteCard({ r, best, target, horizon }: { r: Route; best: boolean; targ
           <div className={`tabular font-display text-xl font-black ${(r.vs_plan ?? 0) >= 0 ? 'text-pitch-green' : 'text-alert-red'}`}>{r.vs_plan !== null && r.vs_plan !== undefined ? signed(r.vs_plan) : '—'}</div>
         </div>
       </div>
-      {r.proven === false && <div className="mt-2 text-[11px] text-text-faint">Ran out of time, so this may not be the very best.</div>}
+      {r.proven === false && <div className="mt-2 text-[11px] text-text-faint">Not proven best</div>}
     </div>
   )
 }
@@ -145,10 +145,6 @@ export function GetMe() {
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             {(data.routes ?? []).map((r) => <RouteCard key={r.moves} r={r} best={r.moves === data.best} target={data.target!.player_id} horizon={data.horizon ?? 5} />)}
           </div>
-          <p className="mt-3 text-[12px] text-text-faint">
-            Cost of insisting: the best plan with the same number of moves and no constraint, minus this one. Both use the plan's projections, its
-            trust in a player's record and the eye's gate, so a route can come out level or a fraction ahead.
-          </p>
         </div>
       )}
     </section>

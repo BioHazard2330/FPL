@@ -92,7 +92,6 @@ export function LeagueChanges() {
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div className="border-2 border-ink bg-paper p-4 shadow-[4px_4px_0_var(--ink)]">
         <div className="font-display text-xl font-black uppercase text-text">Changes around the league</div>
-        <div className="text-[12px] text-text/60">New roles, new set-piece takers, who’s broken into the XI and who’s dropped out.</div>
         <div className="mt-3 max-h-[26rem] space-y-1.5 overflow-y-auto pr-1">
           {changes.map((c, i) => (
             <div key={i} className="flex items-baseline gap-2 text-[13.5px]">
@@ -106,7 +105,6 @@ export function LeagueChanges() {
       </div>
       <div className="border-2 border-ink bg-ink p-4 text-paper shadow-[4px_4px_0_var(--spot)]">
         <div className="font-display text-xl font-black uppercase">Out of position: FPL has them wrong</div>
-        <div className="text-[12px] text-paper/60">Listed deeper than they play. A defender playing on the wing gets clean sheets and a winger’s chances.</div>
         <div className="mt-3 space-y-2.5">
           {oop.map((o) => (
             <Link key={o.player_id} to={`/player/${o.player_id}`} className="flex items-center gap-3 border-b border-paper/15 pb-2 hover:bg-paper/5">
@@ -163,7 +161,6 @@ export function ClubRoles({ team }: { team: number }) {
             </div>
           ))}
         </div>
-        <div className="mt-1 text-[11.5px] text-text/60">Latest XI, attacking right. Under each starter: who else has played there and how often. Red outline means flagged.</div>
       </div>
       <div className="space-y-3 text-[13.5px]">
         <div className="font-display text-xl font-black uppercase text-text">Set pieces</div>

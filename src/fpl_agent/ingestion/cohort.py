@@ -32,7 +32,10 @@ def cohort_due(conn: sqlite3.Connection, cohort: str = COHORT) -> bool:
     if not events:
         return False
     have = conn.execute(
-        "SELECT MAX(g.event) AS e FROM cohort_gw g JOIN cohort_entry c ON c.entry_id = g.entry_id WHERE c.cohort = ?", (cohort,),
+        # only weeks with points count: the locked-picks read adds a row with no points for each new deadline, which made
+        # every later week look done (2026-12-12: GW9-15 never filled, Versus read 869 against 590)
+        "SELECT MAX(g.event) AS e FROM cohort_gw g JOIN cohort_entry c ON c.entry_id = g.entry_id WHERE c.cohort = ? AND g.points IS NOT NULL",
+        (cohort,),
     ).fetchone()["e"]
     return have is None or have < events[-1]
 

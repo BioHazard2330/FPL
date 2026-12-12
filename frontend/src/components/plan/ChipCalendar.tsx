@@ -55,8 +55,6 @@ export function ChipCalendar() {
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-4 text-[11px] font-bold uppercase tracking-[0.1em] text-text-faint">
         <Info label="How to read it">
-          <p>Top row: filled is a chip you played, dashed is the best week for one you still have.</p>
-          <p>Bottom row: how many of the top 10k played each chip.</p>
           <p>{d.announced ? 'Blanks and doubles are as FPL has scheduled them.' : 'No blank or double gameweek is scheduled yet; they appear the cycle after FPL moves fixtures.'}</p>
         </Info>
         <span className="text-alert-red">hatched blank</span><span className="text-broadcast-gold">gold double</span>

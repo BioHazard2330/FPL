@@ -190,7 +190,6 @@ export function ClubScreen() {
         <div className="bg-void px-10 py-8">
           <div className="mb-3 flex flex-wrap items-baseline gap-3">
             <span className="text-[13px] font-bold text-text-faint">Results</span>
-            <span className="text-[13px] text-text-faint">score vs xG &middot; right column shows who got lucky</span>
           </div>
           {p.results.length === 0 ? (
             <p className="text-sm text-text-muted">No games played yet.</p>

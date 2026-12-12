@@ -214,7 +214,7 @@ function TransferSection({ d, ideas, setIdeas, onDone, locked }: { d: DecidePayl
     >
       <IdeaBar ideas={ideas} setIdeas={setIdeas} />
       {t.refused.map((r) => <div key={r.players.join()} className="mt-2 text-[13px] font-semibold text-alert-red">{r.players.join(' + ')}: {r.problem}</div>)}
-      {t.tie_break && <div className="mt-2 text-[13px] font-bold text-text">Too close to call on points. This one spends less time on your bench.</div>}
+      {t.tie_break && <div className="mt-2 text-[13px] font-bold text-text">Coin flip · benched less</div>}
       <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <OptionCard o={call} chosen event={d.event} onDone={onDone} />
         {others.map((o) => <OptionCard key={o.key} o={o} chosen={false} event={d.event} onDone={onDone} />)}

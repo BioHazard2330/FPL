@@ -40,7 +40,6 @@ export function TonightPrices() {
       <div className="flex items-center gap-2">
         <h2 className="font-display text-text">Price changes tonight</h2>
         <Info label="Rise chances">
-          <p>Chance of a rise overnight. Buy a target before he rises and you save £0.1m.</p>
           {d.model && <p>Based on transfer trends (accuracy AUC {d.model.auc}, {d.model.holdout_rises} rises).</p>}
           <p>Price falls aren’t predicted well enough to show.</p>
         </Info>

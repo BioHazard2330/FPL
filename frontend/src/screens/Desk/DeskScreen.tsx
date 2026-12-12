@@ -312,7 +312,6 @@ export function DeskScreen() {
         </div>
         <div className="sticky top-0 max-h-screen self-start overflow-y-auto px-8 py-7">
           <h2 className="mb-1 font-display text-2xl font-bold text-text">Injuries</h2>
-          <p className="mb-3 text-xs text-text-muted">FPL’s injury notes, last ten days. Yours first, then targets, then the most owned.</p>
           {d.injuries.length ? d.injuries.map((i) => <InjuryRow key={i.player_id} i={i} />) : <p className="text-sm text-text-muted">No new flags.</p>}
         </div>
       </div>

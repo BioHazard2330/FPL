@@ -131,9 +131,6 @@ function Body({ d }: { d: FieldPayload }) {
             between equal numbers of slots, is mostly unaffected. The pts column is not: add roughly {(d.model_bias.bias_per_player * 12).toFixed(0)} for what a team like this tends to score.
           </Note>
         )}
-        <Note>
-          pts: your simulated score. edge: your score minus the field's average, same trial. top 10%: the edge you clear in your best tenth of weeks. +12 / −12: chance of ending at least that far clear of, or behind, the field.
-        </Note>
       </section>
 
       <section className="border-b border-divider px-10 py-7">
@@ -146,9 +143,6 @@ function Body({ d }: { d: FieldPayload }) {
             </span>
           )}
         </div>
-        <Note>
-          Captain share is how often the sampled top managers captain him; field EO is the average multiplier the field gives him. A captain the field also captains costs you rank when he scores and you did not back him, and gains you almost none when he does.
-        </Note>
         <div className="grid grid-cols-[2.2rem_minmax(0,1fr)_4.5rem_4.5rem_4rem_4.5rem_4.5rem_4.5rem] items-center gap-3 border-b border-divider py-1.5 text-[12px] text-text-faint">
           <div /><div />
           <div className="text-right">field cap</div><div className="text-right">field EO</div><div className="text-right">pts</div><div className="text-right">edge</div><div className="text-right">beat field</div><div className="text-right">top 10%</div>
@@ -170,14 +164,14 @@ function Body({ d }: { d: FieldPayload }) {
           </div>
         ))}
         {chosen && best && chosen.player_id !== best.player_id && (
-          <p className="mt-2 text-xs text-alert-red">Our captain isn’t the best pick for rank this week.</p>
+          <p className="mt-2 text-xs text-alert-red">Captain isn’t the best pick for rank</p>
         )}
       </section>
 
       <section className="grid grid-cols-2 gap-12 px-10 py-7">
         <div>
           <h2 className="font-display text-2xl font-bold text-text">Players they have that you don’t</h2>
-          <Note>Template players you don’t own, biggest threat first. Any of them can cost you rank even if you play your week right.</Note>
+          
           {(d.threats ?? []).map((t) => (
             <div key={t.player_id} className="grid grid-cols-[2.2rem_minmax(0,1fr)_4rem_4rem_4rem] items-center gap-3 border-b border-divider py-2 text-sm">
               <PlayerPhoto code={t.photo_code} teamCode={t.team_code} isGkp={t.position === 'GKP'} className="h-9 w-7" />
@@ -190,7 +184,7 @@ function Body({ d }: { d: FieldPayload }) {
         </div>
         <div>
           <h2 className="font-display text-2xl font-bold text-text">Where you gain on them</h2>
-          <Note>Each starter’s xP, weighted by how much more you own him than they do. Near zero means you’re just matching them.</Note>
+          
           {(d.contributions ?? []).map((c) => (
             <div key={c.player_id} className="grid grid-cols-[minmax(0,1fr)_4rem_9rem_4.5rem] items-center gap-3 border-b border-divider py-2 text-sm">
               <div className="min-w-0"><Link to={`/player/${c.player_id}`} className="font-bold text-text hover:text-pitch-green">{c.name}</Link>{c.you === 2 && <span className="ml-2 bg-broadcast-gold px-1 text-[12px] font-bold leading-4 text-broadcast-gold-ink">C</span>}</div>

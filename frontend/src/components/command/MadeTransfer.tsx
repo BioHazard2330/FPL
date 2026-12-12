@@ -104,7 +104,7 @@ export function MadeTheseButton({ pairs }: { pairs: { outId: number; inId: numbe
       >
         {state === 'saving' ? 'Recording…' : `I've made ${pairs.length === 1 ? 'this' : 'these'} in FPL`}
       </button>
-      <span className="text-[12px] text-text-faint">FPL only shows transfers after the deadline, so tell us here.</span>
+      <span className="text-[12px] text-text-faint">FPL shows it after the deadline</span>
       {state === 'error' && <span className="text-[12px] text-alert-red">{reason}</span>}
     </div>
   )
