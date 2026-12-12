@@ -453,7 +453,7 @@ def make_handler(
                     self.send_error(400, str(e))
                     return
                 try:
-                    invalidate(conn, {"album", "plan", "command", "myteam"})
+                    invalidate(conn, {"album", "plan", "command", "myteam", "weekplan"})
                 except Exception:
                     pass
             finally:
@@ -480,7 +480,7 @@ def make_handler(
                 else:
                     result = {"status": "refused", "reason": "accept or revoke"}
                 if result["status"] in ("accepted", "revoked"):
-                    invalidate(conn, {"command", "plan", "myteam"})
+                    invalidate(conn, {"command", "plan", "myteam", "weekplan"})
                     result["plan_refresh"] = _maybe_trigger_week_plan_refresh(conn)
             finally:
                 conn.close()
@@ -518,7 +518,7 @@ def make_handler(
                         return
                     result = {"status": "recorded", "moves": recorded,
                               "bank_tenths": recorded[-1]["bank_tenths"] if recorded else None}
-                invalidate(conn, {"command", "myteam", "plan"})
+                invalidate(conn, {"command", "myteam", "plan", "weekplan"})
                 result["plan_refresh"] = _maybe_trigger_week_plan_refresh(conn)
             finally:
                 conn.close()

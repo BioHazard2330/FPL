@@ -164,7 +164,7 @@ export function CommandScreen() {
   // same data, re-ranked by what the user can actually do about it.
   const planNodes: Partial<Record<SectionKey, React.ReactNode>> = {}
 
-  const legacyNodes: Partial<Record<SectionKey, React.ReactNode>> = p && !plan
+  const legacyNodes: Partial<Record<SectionKey, React.ReactNode>> = p && !plan && planState.status === 'ready'
     ? {
         decision: (
           <DecisionHero

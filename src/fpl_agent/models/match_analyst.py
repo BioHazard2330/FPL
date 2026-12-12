@@ -397,7 +397,7 @@ def classify_subs(
         group = by_minute_count[(e["team_id"], minute)]
         if injury_linked:
             kind = "INJURY_LINKED"
-            note = f"{off_player.get('web_name')} flagged {_NEWS_STATUSES[change['status']]} by FPL after the match" + (f": {change['news']}" if change.get("news") else "")
+            note = f"FPL: {_NEWS_STATUSES[change['status']]}" + (f" ({change['news']})" if change.get("news") else "")
         elif minute <= 36:
             kind, note = "EARLY_UNEXPLAINED", "before minute 37 with no FPL news on the player who came off"
         elif minute in (45, 46):
@@ -812,7 +812,7 @@ def _player_findings(ctx: dict) -> list[dict]:
                 bits.append(f"{line['dead_ball_shots']} from set plays")
             if line["header_shots"] >= 2:
                 bits.append(f"{line['header_shots']} headers")
-            bits.append(f"{line['box_shots']} of {line['shots']} inside the box")
+            bits.append(f"{line['box_shots']}/{line['shots']} in the box")
             goal_part = f"{line['goals']} goal{'s' if line['goals'] != 1 else ''}" if line["goals"] else "no goal"
             assist_part = f", {line['assists']} assist{'s' if line['assists'] != 1 else ''}" if line["assists"] else ""
             share = line["xg"] / team_total if team_total else 0.0
@@ -821,7 +821,7 @@ def _player_findings(ctx: dict) -> list[dict]:
             volume_done.add(pid)
             out.append(_finding(
                 "player", pid, "BOX_INVOLVEMENT" if line["box_shots"] >= max(2, line["shots"] // 2) else "ATTACKING_ROLE",
-                f"{line['shots']} shot{'s' if line['shots'] != 1 else ''}, {_fmt(line['xg'])} xG ({_pct(share)} of the team's), {goal_part}{assist_part}, {mins_text}; {'; '.join(bits)}",
+                f"{line['shots']} shot{'s' if line['shots'] != 1 else ''} · {_fmt(line['xg'])} xG · {goal_part}{assist_part} · {' · '.join(bits)}",
                 (f"{_fmt(per_shot, 2)} xG a shot, {quality}." if line["shots"] > 1 else "One chance.") + (f" Best chance {line['biggest_chance']['minute']}' ({_fmt(line['biggest_chance']['xg'])} xG): {_OUTCOME_WORD.get(line['biggest_chance']['outcome'], line['biggest_chance']['outcome'].lower())}." if line["biggest_chance"] else ""),
                 direction, "GOAL_THREAT", f"{line['shots']} shots, {_fmt(line['xg'])} xG in {mins_text}", "medium" if line["xg"] >= 0.45 else "low",
                 "player shots in match", 0.4 + line["xg"] + (0.2 if line["goals"] else 0),
@@ -830,7 +830,7 @@ def _player_findings(ctx: dict) -> list[dict]:
         elif line["dead_ball_shots"] >= 2 and line["dead_ball_shots"] / max(line["shots"], 1) >= 0.6:
             out.append(_finding(
                 "player", pid, "SET_PIECE",
-                f"{line['dead_ball_shots']} of {line['shots']} shots from set plays ({', '.join(f'{k} {v}' for k, v in line['situations'].items())}), {_fmt(line['xg'])} xG, {pos}, {mins_text}",
+                f"{line['dead_ball_shots']}/{line['shots']} shots from set plays · {_fmt(line['xg'])} xG",
                 f"{_poss(name)} attempts came from dead balls, the pattern of a target on corners and free kicks.", "WATCH", "SET_PIECES",
                 f"{line['dead_ball_shots']} set-piece shots in one match", "low", "player shot situations", 0.35 + line["xg"],
             ))
@@ -866,7 +866,7 @@ def _sub_findings(ctx: dict) -> list[dict]:
         if sub["kind"] == "INJURY_SUSPECT" and sub["off_id"] is not None:
             out.append(_finding(
                 "player", sub["off_id"], "MINUTES",
-                f"Taken off at minute {sub['minute']} with the score margin at {sub['margin']:+d}; {sub['note']}",
+                f"Off at {sub['minute']}' · {sub['note']}",
                 "A starter withdrawn this early is read as a probable knock until FPL's own status says otherwise.", "NEGATIVE", "MINUTES",
                 f"early in-play withdrawal ({round(100 * sub['suspect_rate'])}% injury-linked by this minute so far this season)", "medium",
                 "match_events substitution + stored substitution outcomes", 0.92,
@@ -875,7 +875,7 @@ def _sub_findings(ctx: dict) -> list[dict]:
         if sub["kind"] == "INJURY_LINKED" and sub["off_id"] is not None:
             out.append(_finding(
                 "player", sub["off_id"], "MINUTES",
-                f"Substituted off at minute {sub['minute']} (score margin {sub['margin']:+d}); {sub['note']}",
+                f"Off at {sub['minute']}' · {sub['note']}",
                 "FPL changed his status after this match, so the substitution is read as fitness-related.", "NEGATIVE", "MINUTES",
                 "injury-linked substitution after an FPL status change", "high", "match_events substitution + change_events status_change", 0.9,
                 metric="injury_linked",

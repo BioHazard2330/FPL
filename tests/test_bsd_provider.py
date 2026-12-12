@@ -169,3 +169,16 @@ def test_stand_ins_put_bsd_first_only_with_a_token(db_conn, monkeypatch):
     assert [p.source_name for p in bsd.stand_in_providers(db_conn)] == ["premierleague", "espn"]
     monkeypatch.setattr(bsd, "available", lambda: True)
     assert [p.source_name for p in bsd.stand_in_providers(db_conn)] == ["bsd", "premierleague", "espn"]
+
+
+def test_a_stored_row_under_another_spelling_is_reused_not_duplicated(db_conn, monkeypatch):
+    _seed_match(db_conn)
+    responses = {"/events/9/": EVENT, "/events/9/stats/": STATS, "/events/9/player-stats/": PLAYER_STATS,
+                 "/events/9/lineups/": LINEUPS, "/events/9/incidents/": INCIDENTS}
+    monkeypatch.setattr(bsd, "_get", lambda path, **p: {"results": [EVENT]} if path == "/events/" else responses[path])
+    monkeypatch.setattr(bsd, "_remember_pitch", lambda *a, **k: None)
+    db_conn.execute("INSERT INTO match_intelligence (fotmob_match_id, home_team_id, away_team_id, kickoff_utc, status, source, retrieved_at, confidence) "
+                    "VALUES ('5795561', 6, 14, '2026-12-05T12:30:00Z', 'LIVE', 'fotmob', 't', 'high')")
+    # BSD's own spelling of the clubs, as the live poller passes it
+    sync_match(db_conn, "Chelsea", "Liverpool FC", date(2026, 12, 5), provider=bsd.BsdProvider(db_conn))
+    assert [r[0] for r in db_conn.execute("SELECT fotmob_match_id FROM match_intelligence")] == ["5795561"]

@@ -151,7 +151,6 @@ export function LiveScreen() {
           <div>
             <div className="mb-3 flex flex-wrap items-baseline gap-3">
               <h2 className="font-display text-text">Your XI, live</h2>
-              <span className="text-[13px] text-text-faint">points include the armband · red box: playing now · bonus is provisional until FPL confirms it</span>
             </div>
             <LivePitch squad={squad} byPlayer={livePointsById} bonus={bonusDefcon} events={events} upcoming={p.upcoming ?? []} />
           </div>

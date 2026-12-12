@@ -40,7 +40,7 @@ export function ScreenTabs<K extends string>({ tabs, active, onChange }: { tabs:
           </button>
         ))}
       </nav>
-      <p className="bare voice -mt-2 px-1 text-[16px] text-paper/60">{tabs.find((t) => t.key === active)?.blurb}</p>
+
     </>
   )
 }

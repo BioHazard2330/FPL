@@ -51,7 +51,6 @@ export function Council() {
   return (
     <section className="px-8 py-6">
       <h2 className="font-display text-text">Every source · GW{d.event}</h2>
-      <p className="mt-1 text-[14px] text-text-muted">Every source we check, for or against the call. Hover for why.</p>
       <div className="mt-4 space-y-3">
         {d.decisions!.map((x, i) => x.kind === 'move' ? (
           <div key={i} className="flex items-center gap-4 border-2 border-ink bg-paper p-3">

@@ -77,7 +77,7 @@ function MoveRow({ m }: { m: PunditBoardPayload['moves'][number] }) {
         <div className="hidden font-display text-2xl font-black text-text-faint md:block">&rarr;</div>
         {side(m.into, 'in')}
       </div>
-      <Disclosure title="Why" summary={m.into.reasons[0]}>
+      <Disclosure title="Why" summary="">
         <ul className="space-y-1 text-[13px] text-text-muted">
           {m.into.reasons.map((r) => <li key={r}>{m.into.name}: {r}</li>)}
           {m.out.reasons.map((r) => <li key={r}>{m.out.name}: {r}</li>)}
@@ -205,7 +205,7 @@ export function PunditBoard() {
           </div>
         </div>
         <Ledger d={d.ledger} />
-        <Disclosure title="How the form check works" summary="the rules">
+        <Disclosure title="How it works" summary="">
           <p className="text-[13px] leading-relaxed text-text-muted">{d.method}</p>
         </Disclosure>
       </div>

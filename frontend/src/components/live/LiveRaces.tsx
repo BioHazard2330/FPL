@@ -39,7 +39,7 @@ function MatchRace({ m }: { m: Match }) {
             </div>
             {r.mine && !r.bonus && r.to_bonus != null && (
               <div className="ml-[8rem] text-[11.5px] text-text-muted">
-                {r.to_bonus} BPS from a bonus point · a goal adds {r.goal_adds}, an assist {r.assist_adds}
+                <span title="BPS short of a bonus point">−{r.to_bonus}</span> · <span title="BPS a goal adds">goal +{r.goal_adds}</span>
               </div>
             )}
           </div>
@@ -59,13 +59,11 @@ export function LiveRaces() {
   return (
     <section className="px-10 py-7">
       <h2 className="font-display text-text">Bonus and defcon, live</h2>
-      <p className="voice mt-1 text-[15px] text-text-muted">Gold line is the bonus cut-off. Your players are in orange.</p>
       <div className="mt-4 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="grid gap-3 lg:grid-cols-2">{matches.map((m) => <MatchRace key={m.fixture} m={m} />)}</div>
         {defcon.length > 0 && (
           <div className="border-2 border-ink bg-paper p-3">
             <div className="mb-2 font-display text-lg font-black uppercase">Defcon</div>
-            <div className="mb-3 text-[12px] text-text-faint">2 points at {defcon.find((x) => x.position === 'DEF')?.threshold ?? 10} for defenders, {defcon.find((x) => x.position === 'MID' || x.position === 'FWD')?.threshold ?? 12} for midfielders and forwards (tackles, interceptions, clearances, blocks; recoveries count beyond defence)</div>
             <div className="space-y-2">
               {defcon.map((x) => (
                 <div key={x.player_id} className={x.minutes > 0 || x.starting ? '' : 'opacity-50'}>

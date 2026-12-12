@@ -322,6 +322,17 @@ def sync_match(
     away_fpl_team_id = _resolve_fpl_team_id(conn, match.away_team_name)
     fpl_fixture_id = _resolve_fpl_fixture_id(conn, home_fpl_team_id, away_fpl_team_id, match.kickoff_utc)
 
+    if source != _SOURCE_NAME and fpl_fixture_id is not None:
+        # A stand-in never opens a second row for a fixture that already has one: it writes to that row's id.
+        held = conn.execute(
+            "SELECT fotmob_match_id FROM match_intelligence WHERE fpl_fixture_id = ? AND fotmob_match_id != ? ORDER BY retrieved_at DESC LIMIT 1",
+            (fpl_fixture_id, match.fotmob_match_id),
+        ).fetchone()
+        if held is not None and conn.execute("SELECT 1 FROM match_intelligence WHERE fotmob_match_id = ?", (match.fotmob_match_id,)).fetchone() is None:
+            import dataclasses
+
+            match = dataclasses.replace(match, fotmob_match_id=held[0])
+            fotmob_match_id = held[0]
     if source == _SOURCE_NAME and fpl_fixture_id is not None and str(match.fotmob_match_id).isdigit():
         from fpl_agent.ingestion.live_ticker import remember_number
 

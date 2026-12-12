@@ -366,11 +366,18 @@ class BsdProvider:
         found = find_event(day, home_team_name, away_team_name)
         if found is None:
             return None
-        row = self._conn.execute(
-            "SELECT mi.fotmob_match_id FROM match_intelligence mi JOIN teams h ON h.id = mi.home_team_id "
-            "JOIN teams a ON a.id = mi.away_team_id WHERE h.name = ? AND a.name = ? AND substr(mi.kickoff_utc, 1, 10) = ?",
-            (home_team_name, away_team_name, day.isoformat()),
-        ).fetchone()
+        # The stored row for this match under any id (FotMob's number once FotMob has answered for it, else BSD's), names
+        # compared through the shared normaliser: callers pass BSD's, the Premier League's or FPL's spelling
+        # (2026-12-12: "Ipswich Town" missed the stored "Ipswich" after FotMob took the row, and a second row was made).
+        from fpl_agent.ingestion.market_identity import normalize_common_team_name as norm
+
+        want = (norm(home_team_name), norm(away_team_name))
+        rows = self._conn.execute(
+            "SELECT mi.fotmob_match_id, h.name, a.name FROM match_intelligence mi JOIN teams h ON h.id = mi.home_team_id "
+            "JOIN teams a ON a.id = mi.away_team_id WHERE substr(mi.kickoff_utc, 1, 10) = ? ORDER BY mi.retrieved_at DESC",
+            (day.isoformat(),),
+        ).fetchall()
+        row = next((r for r in rows if (norm(r[1]), norm(r[2])) == want), None)
         match_id = row[0] if row else f"bsd:{found['id']}"
         self._events[match_id] = (int(found["id"]), home_team_name, away_team_name, day)
         return match_id
