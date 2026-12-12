@@ -27,6 +27,7 @@ capture the RAW fact (this club has a real fixture in another competition,
 on this real date, already played or upcoming) so that fact exists
 somewhere queryable - `fpl team-fixtures <team_id>` and the football-signal
 layer can build on it once a real calibration approach exists."""
+import logging
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -39,6 +40,7 @@ _TEAMS_URL = "https://www.fotmob.com/api/data/teams"
 _TIMEOUT_SECONDS = 10
 _HEADERS = {"User-Agent": "Mozilla/5.0 (fpl-agent personal decision-support tool)"}
 SOURCE_NAME = "fotmob_team_fixtures"
+_logger = logging.getLogger(__name__)
 
 # Real, confirmed-live tournament name this project already tracks via the
 # PL-fixture-keyed path (`match_intelligence`) - excluded here to avoid a
@@ -196,8 +198,17 @@ def sync_all_teams_other_competition_fixtures(conn: sqlite3.Connection, force: b
             failed += 1
 
     espn = 0
+    bsd_result = None
     if failed:
-        # FotMob's team fixture lists refuse since 2026-12-02: ESPN's cup and European scoreboards add new ties.
+        # FotMob's team fixture lists refuse since 2026-12-02. BSD adds new ties and moves rescheduled ones (2026-12-12);
+        # ESPN's cup and European scoreboards add whatever BSD lacks.
+        try:
+            from fpl_agent.providers import bsd
+
+            if bsd.available():
+                bsd_result = bsd.sync_cup_fixtures(conn)
+        except Exception:
+            _logger.exception("bsd cup fixtures failed")
         try:
             from fpl_agent.providers.espn import sync_cup_fixtures
 
@@ -213,4 +224,5 @@ def sync_all_teams_other_competition_fixtures(conn: sqlite3.Connection, force: b
         (now, now),
     )
     conn.commit()
-    return {"skipped": False, "reason": reason, "synced": synced, "failed": failed, "no_fotmob_id": no_fotmob_id, "espn": espn}
+    return {"skipped": False, "reason": reason, "synced": synced, "failed": failed, "no_fotmob_id": no_fotmob_id, "espn": espn,
+            "bsd": bsd_result}

@@ -248,16 +248,25 @@ CUP_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer/{league}"
 
 
 def cup_fetch(conn: sqlite3.Connection):
-    """`fetch(match_id)` for the midweek watch: FotMob first, else the same tie on ESPN's cup and European scoreboards,
+    """`fetch(match_id)` for the midweek watch: FotMob first, then BSD, else the same tie on ESPN's cup and European scoreboards,
     in FotMob's shape (line-ups, substitution minutes, goals, assists). ESPN carries no absence list, so a player left
     out reads as not in the squad rather than as injured."""
     from fpl_agent.ingestion.fotmob_source import FotMobFetchError, fetch_match_details
     from fpl_agent.ingestion.market_identity import normalize_common_team_name as norm
 
     def fetch(match_id: str) -> dict:
+        if not match_id.startswith(("bsd:", "espn:")):
+            try:
+                return fetch_match_details(match_id)
+            except FotMobFetchError:
+                pass
+        # BSD before ESPN: it lists the injured and suspended, so a player left out reads as absent, not dropped.
         try:
-            return fetch_match_details(match_id)
-        except FotMobFetchError:
+            from fpl_agent.providers import bsd
+
+            if bsd.available():
+                return bsd.cup_details(conn, match_id)
+        except Exception:
             pass
         fx = conn.execute(
             "SELECT f.*, t.name AS club FROM team_other_competition_fixtures f JOIN teams t ON t.id = f.team_id "

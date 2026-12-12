@@ -14,6 +14,7 @@ import logging
 import sqlite3
 import time
 from datetime import date as date_cls
+from datetime import datetime, timezone
 
 import requests
 
@@ -540,3 +541,131 @@ def stand_in_providers(conn: sqlite3.Connection) -> tuple:
     from fpl_agent.providers.premier_league import PremierLeagueProvider
 
     return ((BsdProvider(conn),) if available() else ()) + (PremierLeagueProvider(conn), EspnProvider(conn))
+
+
+# Cup and European competitions Premier League clubs play in, by BSD league id (2026-12-12: FotMob's team fixture lists
+# refuse, and ESPN's scoreboards only add ties and never move one; BSD carries all five with kickoff, round and score).
+CUP_LEAGUES = {7: "Champions League", 8: "Europa League", 83: "Conference League", 40: "EFL Cup", 39: "FA Cup"}
+CUP_KEY = "bsd_cup_"
+
+
+def cup_events(date_from: str, date_to: str) -> list[dict]:
+    out = []
+    for lid, name in CUP_LEAGUES.items():
+        offset = 0
+        while True:
+            page = _get("/events/", league_id=lid, date_from=date_from, date_to=date_to, limit=50, offset=offset)
+            rows = page.get("results") or []
+            out += [{**e, "competition": name} for e in rows]
+            if not page.get("next") or not rows:
+                break
+            offset += len(rows)
+    return out
+
+
+def _cup_id(conn: sqlite3.Connection, match_id: str) -> int | None:
+    if match_id.startswith("bsd:"):
+        return int(match_id[4:])
+    row = conn.execute("SELECT value FROM app_meta WHERE key = ?", (CUP_KEY + match_id,)).fetchone()
+    return int(row[0]) if row and str(row[0]).isdigit() else None
+
+
+def _stored_tie(conn: sqlite3.Connection, team_id: int, e: dict, kickoff: str):
+    """The same tie already stored under any id: its BSD id or the id it was linked to, else the club's tie in the same
+    competition nearest in time within four days (TV picks move FA Cup ties a day), else any tie that day."""
+    linked = conn.execute(
+        "SELECT fotmob_match_id FROM team_other_competition_fixtures WHERE team_id = ? AND fotmob_match_id IN "
+        "(SELECT substr(key, ?) FROM app_meta WHERE key LIKE ? AND value = ?) LIMIT 1",
+        (team_id, len(CUP_KEY) + 1, CUP_KEY + "%", str(e["id"])),
+    ).fetchone()
+    if linked:
+        return linked
+    try:
+        when = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    best = None
+    for r in conn.execute(
+        "SELECT fotmob_match_id, competition, kickoff_utc FROM team_other_competition_fixtures WHERE team_id = ? AND fotmob_match_id != ?",
+        (team_id, f"bsd:{e['id']}"),
+    ):
+        try:
+            gap = abs((datetime.fromisoformat(str(r[2]).replace("Z", "+00:00")) - when).total_seconds()) / 86400
+        except (TypeError, ValueError):
+            continue
+        if (r[1] == e["competition"] and gap <= 4) or gap < 0.75:
+            if best is None or gap < best[1]:
+                best = (r, gap)
+    if best:
+        return best[0]
+    return conn.execute("SELECT fotmob_match_id FROM team_other_competition_fixtures WHERE team_id = ? AND fotmob_match_id = ?",
+                        (team_id, f"bsd:{e['id']}")).fetchone()
+
+
+def sync_cup_fixtures(conn: sqlite3.Connection, days_back: int = 3, days_ahead: int = 90, events: list[dict] | None = None) -> dict:
+    """Premier League clubs' cup and European ties into `team_other_competition_fixtures`. A tie already stored for that
+    club on that day (FotMob's or ESPN's) keeps its id and takes BSD's kickoff, score and finished flag; a new one is keyed
+    `bsd:<event id>`. Each tie's BSD event id is kept for the midweek watch's line-up read (`cup_details`)."""
+    from datetime import timedelta
+
+    from fpl_agent.ingestion.market_identity import normalize_common_team_name as norm
+
+    now = datetime.now(timezone.utc)
+    if events is None:
+        events = cup_events((now - timedelta(days=days_back)).date().isoformat(), (now + timedelta(days=days_ahead)).date().isoformat())
+    clubs = {norm(r[1]): r[0] for r in conn.execute("SELECT id, name FROM teams")}
+    added = updated = 0
+    for e in events:
+        if e.get("replaced_by"):
+            continue
+        kickoff = (e.get("event_date") or "").replace("+00:00", "Z")
+        status = (e.get("status") or "").lower()
+        finished = int(status in FINISHED_STATUSES)
+        for side, other in (("home", "away"), ("away", "home")):
+            team_id = clubs.get(norm(e.get(f"{side}_team") or ""))
+            if team_id is None or not kickoff:
+                continue
+            row = _stored_tie(conn, team_id, e, kickoff)
+            values = (e["competition"], e.get(f"{other}_team"), int(side == "home"), kickoff, finished,
+                      _int(e.get("home_score")), _int(e.get("away_score")), now.isoformat())
+            if row is None:
+                conn.execute(
+                    "INSERT OR IGNORE INTO team_other_competition_fixtures (fotmob_match_id, team_id, competition, opponent_name, is_home, "
+                    "kickoff_utc, finished, home_score, away_score, retrieved_at, source) VALUES (?,?,?,?,?,?,?,?,?,?,'bsd')",
+                    (f"bsd:{e['id']}", team_id, *values),
+                )
+                added += 1
+                continue
+            mid = row[0]
+            if not mid.startswith("bsd:"):
+                # an earlier sync may have added this tie under its BSD id before it was matched to the stored one
+                conn.execute("DELETE FROM team_other_competition_fixtures WHERE team_id = ? AND fotmob_match_id = ?", (team_id, f"bsd:{e['id']}"))
+            conn.execute(
+                "UPDATE team_other_competition_fixtures SET competition = ?, opponent_name = ?, is_home = ?, kickoff_utc = ?, "
+                "finished = ?, home_score = ?, away_score = ?, retrieved_at = ? WHERE team_id = ? AND fotmob_match_id = ?",
+                (*values, team_id, mid),
+            )
+            if not mid.startswith("bsd:"):
+                conn.execute("INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET "
+                             "value = excluded.value, updated_at = excluded.updated_at", (CUP_KEY + mid, str(e["id"]), now.isoformat()))
+            updated += 1
+    conn.commit()
+    return {"added": added, "updated": updated, "events": len(events)}
+
+
+def cup_details(conn: sqlite3.Connection, match_id: str) -> dict:
+    """A cup or European tie in FotMob's shape for the midweek watch: line-ups with the injured and suspended,
+    substitutions, goals and assists. Raises when BSD does not carry the tie."""
+    from fpl_agent.ingestion.fotmob_source import FotMobFetchError
+
+    eid = _cup_id(conn, match_id)
+    fx = conn.execute(
+        "SELECT f.is_home, f.opponent_name, t.name FROM team_other_competition_fixtures f JOIN teams t ON t.id = f.team_id "
+        "WHERE f.fotmob_match_id = ? LIMIT 1", (match_id,),
+    ).fetchone()
+    if eid is None or fx is None:
+        raise FotMobFetchError(f"no BSD event for tie {match_id}")
+    event = _get(f"/events/{eid}/")
+    home, away = (fx[2], fx[1] or event.get("away_team") or "") if fx[0] else (fx[1] or event.get("home_team") or "", fx[2])
+    return translate(event, {}, _optional(f"/events/{eid}/player-stats/"), _optional(f"/events/{eid}/lineups/"),
+                     _optional(f"/events/{eid}/incidents/"), match_id, home, away)
