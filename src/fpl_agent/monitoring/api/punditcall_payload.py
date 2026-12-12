@@ -75,9 +75,13 @@ def _build(ctx=None, params: dict | None = None) -> dict:
             from fpl_agent.models.expected_points import expected_points
             from fpl_agent.models.track_record import apply
 
+            from fpl_agent.models.pundit_call import adjust_for_news
+
             lineup_ids = [int(x) for x in call["starting"]] + [int(x) for x in call["bench"]]
             lb = _briefs(conn, lineup_ids)
             incoming = {int(m["in"]) for m in call.get("moves", [])}
+            flags = {r[0]: (r[1], r[2]) for r in conn.execute(
+                f"SELECT id, status, news FROM players WHERE id IN ({','.join('?' * len(lineup_ids))})", lineup_ids)}
 
             def tile(pid: int) -> dict:
                 try:
@@ -85,11 +89,12 @@ def _build(ctx=None, params: dict | None = None) -> dict:
                 except Exception:
                     xp = 0.0
                 b = lb[pid]
+                status, news = flags.get(pid, ("a", None))
                 return {"player_id": pid, "name": b["name"], "position": b["position"], "team_code": b.get("team_code"),
-                        "median": round(xp, 2), "is_new": pid in incoming}
+                        "median": round(xp, 2), "is_new": pid in incoming, "status": status or "a", "news": news}
 
-            squad_block = {"action": "pundit", "starting": [tile(int(x)) for x in call["starting"]], "bench": [tile(int(x)) for x in call["bench"]],
-                           "captain_id": int(call["captain"]), "vice_id": int(call["vice"])}
+            squad_block = {"action": "pundit", **adjust_for_news([tile(int(x)) for x in call["starting"]], [tile(int(x)) for x in call["bench"]],
+                                                                  int(call["captain"]), int(call["vice"]))}
         return attach_photo_codes(conn, {
             "status": "ok", "event": event, "made_at": made_at, "headline": call.get("headline"), "moves": moves, "hold": call.get("hold", []),
             "captain": {**brief[int(call["captain"])], "why": call.get("captain_why")}, "vice": brief[int(call["vice"])], "differs": call.get("differs"), "watch": call.get("watch", []),

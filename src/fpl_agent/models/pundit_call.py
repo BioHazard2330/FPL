@@ -280,6 +280,41 @@ def store_call(conn: sqlite3.Connection, call: dict, now: datetime | None = None
     return cur.lastrowid
 
 
+def _legal_shape(players: list[dict]) -> bool:
+    n = {k: sum(1 for p in players if p["position"] == k) for k in _POSITIONS}
+    return n["GKP"] == 1 and n["DEF"] >= 3 and n["MID"] >= 2 and n["FWD"] >= 1
+
+
+def adjust_for_news(starting: list[dict], bench: list[dict], captain_id: int, vice_id: int) -> dict:
+    """A call is made days before the deadline. A starter flagged since (status other than 'a') whose projection a fit
+    bench player beats is swapped for the best such player that keeps the formation legal; the armband moves to the
+    vice if the captain goes. Each tile carries position, median, status and news."""
+    starting, bench = list(starting), list(bench)
+    changes = []
+    for s in sorted([p for p in starting if p.get("status", "a") != "a"], key=lambda p: p["median"]):
+        best = None
+        for b in bench:
+            if b.get("status", "a") != "a" or b["median"] <= s["median"] or (b["position"] == "GKP") != (s["position"] == "GKP"):
+                continue
+            trial = [b if p is s else p for p in starting]
+            if _legal_shape(trial) and (best is None or b["median"] > best["median"]):
+                best = b
+        if best is None:
+            continue
+        starting = [best if p is s else p for p in starting]
+        bench = [s if p is best else p for p in bench]
+        changes.append({"out": s["name"], "in": best["name"], "why": s.get("news") or "flagged by FPL",
+                        "out_xp": s["median"], "in_xp": best["median"]})
+    ids = {p["player_id"] for p in starting}
+    if captain_id not in ids:
+        captain_id, vice_id = vice_id, max((p for p in starting if p["player_id"] != vice_id), key=lambda p: p["median"])["player_id"]
+    elif vice_id not in ids:
+        vice_id = max((p for p in starting if p["player_id"] != captain_id), key=lambda p: p["median"])["player_id"]
+    outfield = [p for p in bench if p["position"] != "GKP"]
+    bench = [p for p in bench if p["position"] == "GKP"] + sorted(outfield, key=lambda p: -p["median"]) if changes else bench
+    return {"starting": starting, "bench": bench, "captain_id": captain_id, "vice_id": vice_id, "since_call": changes}
+
+
 def latest_call(conn: sqlite3.Connection, event: int) -> tuple[dict, str] | None:
     r = conn.execute("SELECT detail, made_at FROM pundit_call WHERE event = ? ORDER BY id DESC LIMIT 1", (event,)).fetchone()
     return (json.loads(r["detail"]), r["made_at"]) if r else None

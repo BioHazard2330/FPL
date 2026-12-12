@@ -254,6 +254,11 @@ export function CommandStage({ plan }: { plan: WeekPlanPayload }) {
               {formation} · <span className="font-semibold text-text">{total.toFixed(1)}</span> xP
               {(plan.moves ?? []).length > 0 ? ' · after transfers' : ''}
             </div>
+            {(block.since_call ?? []).map((c) => (
+              <div key={c.out} className="mt-1 text-[13px] font-semibold text-text">
+                Team news: {c.in} in for {c.out} <span className="font-normal text-text-muted">({c.why})</span>
+              </div>
+            ))}
           </div>
           <button
             type="button"

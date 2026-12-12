@@ -932,6 +932,7 @@ export interface ActionSquadBlock {
   bench: ActionSquadPlayer[]
   captain_id: number | null
   vice_id: number | null
+  since_call?: { out: string; in: string; why: string; out_xp: number; in_xp: number }[]
 }
 
 export interface CommandPayload {
