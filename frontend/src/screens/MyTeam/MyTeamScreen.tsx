@@ -393,10 +393,8 @@ export function MyTeamScreen() {
               to="/"
               className="mb-4 block tone border-broadcast-gold bg-panel px-4 py-3 hover:bg-raised"
             >
-              <span className="text-[13px] font-semibold text-broadcast-gold">Your XI isn’t the best you can pick</span>
-              <span className="mt-1 block text-sm text-text-muted">
-                Pick your best XI and it’s worth{' '}
-                <span className="tabular font-bold text-pitch-green">+{doctor.xp_gain.toFixed(1)} xP</span> in GW{plan?.event}: start{' '}
+              <span className="block text-sm text-text-muted">
+                <span className="tabular mr-2 font-display text-lg font-black text-pitch-green">+{doctor.xp_gain.toFixed(1)}</span>start{' '}
                 <span className="font-semibold text-text">{doctor.bring_in.map((b) => b.name).join(', ') || 'no one new'}</span>
                 {doctor.take_out.length > 0 && (
                   <>
@@ -404,7 +402,6 @@ export function MyTeamScreen() {
                     for <span className="font-semibold text-text">{doctor.take_out.map((b) => b.name).join(', ')}</span>
                   </>
                 )}
-                .
               </span>
             </Link>
           )}
@@ -477,7 +474,7 @@ export function MyTeamScreen() {
                 <span className="truncate font-display text-3xl font-black uppercase leading-none">{p.strong_link.name}</span>
                 <span className="tabular font-display text-4xl font-black leading-none text-pitch-green">{p.strong_link.median.toFixed(1)}</span>
               </div>
-              <div className="mt-1 text-[12px] text-paper/70">{p.strong_link.team_short} &middot; points expected this week</div>
+              <div className="mt-1 text-[12px] text-paper/70">{p.strong_link.team_short}</div>
             </div>
           )}
 

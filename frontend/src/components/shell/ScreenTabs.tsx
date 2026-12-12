@@ -35,7 +35,6 @@ export function ScreenTabs<K extends string>({ tabs, active, onChange }: { tabs:
               <span className={`font-display text-[12px] font-black ${active === t.key ? 'text-spot' : 'text-paper/30'}`}>{String(i + 1).padStart(2, '0')}</span>
               <span className="font-display text-[1.45rem] font-black uppercase leading-none">{t.label}</span>
             </span>
-            {t.note && <span className={`voice block pl-6 text-[14px] ${active === t.key ? 'text-text-faint' : 'text-paper/40'}`}>{t.note}</span>}
             {active === t.key && <span className="absolute inset-x-4 bottom-0 h-[3px] rounded-full bg-spot" />}
           </button>
         ))}

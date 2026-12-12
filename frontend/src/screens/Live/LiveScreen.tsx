@@ -506,7 +506,7 @@ function Scoreboard({ p, starting }: { p: LiveSnapshot; starting: LiveSquadPlaye
           ) : next ? (
             <div className="mt-1 text-[14px]">First up: <b>{next.home}-{next.away}</b>, {new Date(next.kickoff_time).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</div>
           ) : null}
-          {rank?.template_pct != null && <div className="mt-2 text-[12px] text-paper/70">{rank.template_pct.toFixed(0)}% of your team matches the top 10k</div>}
+          {rank?.template_pct != null && <div className="mt-2 text-[12px] text-paper/70" title="Share of your team the top 10k also own">{rank.template_pct.toFixed(0)}% template</div>}
         </div>
       </div>
     </section>

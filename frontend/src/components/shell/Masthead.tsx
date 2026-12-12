@@ -1,5 +1,3 @@
-import { useLocation } from 'react-router-dom'
-import { SCREEN_QUESTION } from '@/lib/screens'
 import { CountUp } from '@/components/ui/CountUp'
 
 export interface LeadStat { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: 'good' | 'bad' | 'spot' }
@@ -15,24 +13,17 @@ interface MastheadProps {
 
 const TONE: Record<string, string> = { good: 'text-[#3ddc84]', bad: 'text-[#ff6b55]', spot: 'text-spot' }
 
-/** A screen's opening, set on the floodlit canvas (2026-12-02): the kicker, the question the screen answers in the
- * display face at stadium size, the coverage line as a glass chip, and the screen's lead figures as a scoreboard. */
+/** A screen's lead figures as a scoreboard, with its coverage chip. The header already names the screen, so no title
+ * is repeated here (2026-12-12). */
 export function Masthead({ right, stats }: MastheadProps) {
-  const seg = useLocation().pathname.split('/')[1] ?? ''
-  const q = SCREEN_QUESTION[seg]
-  if (!q && !right && !stats?.length) return null
+  if (!right && !stats?.length) return null
   return (
     <div className="bare masthead space-y-5 pt-2">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        {q && (
-          <div className="min-w-0 max-w-[62rem]">
-            <div className="masthead-q flex items-center gap-3 font-display text-[clamp(2.1rem,3.6vw,3.6rem)] font-black uppercase leading-[0.9] text-paper">
-              <span className="inline-block h-[0.6em] w-[5px] bg-spot shadow-[0_0_12px_var(--spot)]" />{q.kicker}
-            </div>
-          </div>
-        )}
-        {right && <div className="tabular shrink-0 rounded-md bg-white/[0.07] px-3 py-1.5 text-[12.5px] text-paper/75 ring-1 ring-white/12 backdrop-blur">{right}</div>}
-      </div>
+      {right && (
+        <div className="flex justify-end">
+          <div className="tabular shrink-0 rounded-md bg-white/[0.07] px-3 py-1.5 text-[12.5px] text-paper/75 ring-1 ring-white/12 backdrop-blur">{right}</div>
+        </div>
+      )}
       {stats && stats.length > 0 && (
         <div className="scoreboard grid overflow-hidden rounded-lg ring-1 ring-white/12" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
           {stats.map((s, i) => (
