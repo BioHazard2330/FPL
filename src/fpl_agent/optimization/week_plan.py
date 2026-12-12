@@ -247,6 +247,8 @@ def calibration_id(conn: sqlite3.Connection | None = None) -> str:
         tuned = (f"|eye={t['eye']}" if t.get("eye") else "") + (f"|form={t['form']}" if t.get("form") else "")             + (f"|evk={t['evidence_k']}" if t.get("evidence_k", 3) != 3 else "")
     base = f"{MODEL_VERSION}|{PROJECTION_REVISION}|{sizes}|default={MAX_ADJUSTMENT_FRACTION}|track={TRACK_K}|rot={ROT}{tuned}"
     views = signature(conn) if conn is not None else ""
+    booked = chip_booking(conn) if conn is not None else {}
+    base += f"|chips={json.dumps(booked, sort_keys=True)}" if booked else ""
     return f"{base}|views={views}" if views else base
 
 
@@ -947,7 +949,7 @@ def build_road_ahead(
     eye_sell, eye_buy, _ = eye_gates(conn, squad_ids, pool)
     common = dict(
         start_event=event, horizon_gw=horizon, pool_per_position=POOL_PER_POSITION, bench_weight=_BENCH_WEIGHT,
-        time_limit_seconds=SOLVE_SECONDS, model_chips=False, xp_cache=cache, league_pool=pool,
+        time_limit_seconds=SOLVE_SECONDS, xp_cache=cache, league_pool=pool, **booked_chip_args(conn, event, horizon),
         transfer_penalty=min_move_gain, evidence_matches=evidence_matches(conn), evidence_k=_evidence_k(conn),
         sideways_ok=_sideways_ok(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=eye_buy, sell_prices_tenths=squad_sell_prices(conn, squad_ids),
     )
@@ -1199,7 +1201,35 @@ def compact_team_outlook(conn: sqlite3.Connection, event: int) -> dict[str, dict
     return out
 
 
+CHIP_BOOKING_KEY = "chip_booking"
 EXCLUDED_CLUBS_KEY = "plan_excluded_team_ids"
+
+
+def chip_booking(conn: sqlite3.Connection) -> dict[str, int]:
+    """Chips the manager has said he will play, and when (`fpl book-chip bboost 16`): {"bboost": 16}."""
+    row = conn.execute("SELECT value FROM app_meta WHERE key=?", (CHIP_BOOKING_KEY,)).fetchone()
+    try:
+        return {str(k): int(v) for k, v in json.loads(row["value"]).items()} if row and row["value"] else {}
+    except (ValueError, TypeError):
+        return {}
+
+
+def set_chip_booking(conn: sqlite3.Connection, booking: dict[str, int]) -> None:
+    conn.execute(
+        "INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, ?) "
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+        (CHIP_BOOKING_KEY, json.dumps(booking), datetime.now(timezone.utc).isoformat()),
+    )
+    conn.commit()
+
+
+def booked_chip_args(conn: sqlite3.Connection, event: int, horizon: int) -> dict:
+    """Solver arguments that play each booked chip in its gameweek (only booked chips are modelled; a booking in a
+    past gameweek or beyond the horizon is ignored), so every transfer before it is chosen with the chip in mind."""
+    fixed = {k: t for k, t in chip_booking(conn).items() if k in ("bboost", "3xc") and event <= t < event + horizon}
+    if not fixed:
+        return {"model_chips": False}
+    return {"model_chips": True, "used_chip_names": frozenset({"wildcard", "bboost", "3xc"} - set(fixed)), "chip_fixed": fixed}
 
 
 def excluded_team_ids(conn: sqlite3.Connection) -> set[int]:
@@ -1325,7 +1355,7 @@ def build_week_plan(
         return plan_transfers_milp(
             conn, squad_ids, free_transfers, bank, start_event=event, horizon_gw=horizon,
             pool_per_position=POOL_PER_POSITION, bench_weight=_BENCH_WEIGHT, time_limit_seconds=SOLVE_SECONDS,
-            model_chips=False, xp_cache=cache, max_first_gw_transfers=max_moves,
+            **booked_chip_args(conn, event, horizon), xp_cache=cache, max_first_gw_transfers=max_moves,
             league_pool=[c for c in pool if c.player_id not in banned] if banned else pool,
             forced_in_first=frozenset(fin), forced_out_first=frozenset(fout), xp_scale=scale,
             evidence_matches=evidence, evidence_k=_evidence_k(conn), sell_prices_tenths=sell_prices,
@@ -1593,7 +1623,7 @@ def plan_with_view(
         return plan_transfers_milp(
             conn, squad_ids, free_transfers, bank, start_event=event, horizon_gw=horizon,
             pool_per_position=POOL_PER_POSITION, bench_weight=_BENCH_WEIGHT, time_limit_seconds=SOLVE_SECONDS,
-            model_chips=False, xp_cache=cache, max_first_gw_transfers=max_moves,
+            **booked_chip_args(conn, event, horizon), xp_cache=cache, max_first_gw_transfers=max_moves,
             league_pool=[c for c in pool if c.player_id not in banned] if banned else pool,
             forced_in_first=frozenset(fin), forced_out_first=frozenset(fout), xp_scale=merged or None,
             evidence_matches=evidence, evidence_k=_evidence_k(conn), sideways_ok=_sideways_ok(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=eye_buy,
@@ -1888,7 +1918,7 @@ def route_to(conn: sqlite3.Connection, target: int, horizon: int = HORIZON_GW, m
         return plan_transfers_milp(
             conn, squad_ids, free_transfers, bank, start_event=event, horizon_gw=horizon,
             pool_per_position=POOL_PER_POSITION, bench_weight=_BENCH_WEIGHT, time_limit_seconds=SOLVE_SECONDS,
-            model_chips=False, xp_cache=cache, max_first_gw_transfers=k, league_pool=pool,
+            **booked_chip_args(conn, event, horizon), xp_cache=cache, max_first_gw_transfers=k, league_pool=pool,
             forced_in_first=forced, forced_out_first=frozenset(), evidence_matches=evidence, evidence_k=_evidence_k(conn),
             sell_prices_tenths=sell_prices,
             sideways_ok=_sideways_ok(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=buy_pen,

@@ -223,6 +223,7 @@ def plan_transfers_milp(
     wildcard_first: bool = False,
     terminal_value: dict[int, float] | None = None,
     sideways_ok: frozenset[int] | None = None,
+    chip_fixed: dict[str, int] | None = None,
 ) -> MilpPlanResult:
     """Solve the whole horizon at once and return it as the same
     `TransferSequence` the beam search produces, so every existing consumer
@@ -377,6 +378,10 @@ def plan_transfers_milp(
 
     for k in chip_kinds:
         prob += pulp.lpSum(chip[(k, t)] for t in events) <= 1
+    # A chip the manager has already booked for a gameweek (chip_fixed {"bboost": 16}) is played there.
+    for k, t in (chip_fixed or {}).items():
+        if k in chip_kinds and t in events:
+            prob += chip[(k, t)] == 1
     for t in events:
         if chip_kinds:
             prob += pulp.lpSum(chip[(k, t)] for k in chip_kinds) <= 1

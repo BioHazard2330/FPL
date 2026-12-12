@@ -5036,6 +5036,29 @@ def made_transfer_cmd(out_player: str | None, in_player: str | None, undo: bool)
         conn.close()
 
 
+@cli.command("book-chip")
+@click.argument("chip", required=False, type=click.Choice(["bboost", "3xc"]))
+@click.argument("event", required=False, type=int)
+@click.option("--clear", is_flag=True, help="forget every booked chip")
+def book_chip_cmd(chip: str | None, event: int | None, clear: bool):
+    """Tell the plan you will play a bench boost or triple captain in a gameweek; every transfer before it is then
+    chosen with the chip in mind (the plan rebuilds on its next refresh)."""
+    from fpl_agent.optimization.week_plan import chip_booking, set_chip_booking
+
+    conn = get_connection()
+    try:
+        booking = {} if clear else chip_booking(conn)
+        if chip and event:
+            booking[chip] = event
+        elif not clear:
+            click.echo(f"booked: {booking or 'nothing'}")
+            return
+        set_chip_booking(conn, booking)
+        click.echo(f"booked: {booking or 'nothing'} (rebuild with `fpl week-plan`)")
+    finally:
+        conn.close()
+
+
 @cli.command("exclude-club")
 @click.argument("clubs", nargs=-1)
 @click.option("--clear", is_flag=True, help="buy from every club again")
