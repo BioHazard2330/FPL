@@ -189,30 +189,26 @@ function BonusRace({ race, compact }: { race: RaceMatch; compact?: boolean }) {
   }
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between">
-        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-paper/50">bonus race{race.finished ? ' · final' : ' · live bps'}</span>
-        {race.bonus_line != null && <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-paper/40">bonus line {race.bonus_line} bps</span>}
-      </div>
       <div className="space-y-[2px]">
         {inBonus.map((r) => <Row key={r.player_id} r={r} />)}
         <div className="my-1 flex items-center gap-2">
-          <span className="h-px flex-1 border-t border-dashed border-[#ffc400]/40" />
-          <span className="text-[9px] font-black uppercase tracking-[0.2em]" style={{ color: `${GOLD}99` }}>bonus line</span>
           <span className="h-px flex-1 border-t border-dashed border-[#ffc400]/40" />
         </div>
         {chasers.map((r) => <Row key={r.player_id} r={r} />)}
         {mineBelow.slice(0, 3).map((r) => <Row key={r.player_id} r={r} />)}
       </div>
-      {[...ranked, ...mineBelow].filter((r) => r.mine && !(r.bonus ?? 0) && !r.finished).slice(0, 2).map((r) => (
-        <div key={r.player_id} className="mt-1 text-[11.5px] font-bold" style={{ color: GOLD }}>
-          {r.name}: {r.to_bonus != null ? `${r.to_bonus} bps off a bonus point` : 'outside the bonus'} · a goal adds {r.goal_adds} bps, an assist {r.assist_adds}
-        </div>
-      ))}
     </div>
   )
 }
 
-function MatchBoard({ m, race, card, selected, onPick, mine, compact }: { m: LiveMatch; race?: RaceMatch; card?: SwingCard; selected: boolean
+/** What that side's next goal does to you against the top 10k, as a coloured number (the title says what it is). */
+function Swing({ v }: { v: number }) {
+  if (Math.abs(v) < 0.05) return null
+  return <span title="Their next goal, in points against the top 10k" className="tabular rounded px-1 font-display text-[13px] font-black"
+    style={{ color: v >= 0 ? GREEN : RED, background: v >= 0 ? '#3ddc8414' : '#ff6b5514' }}>{signed(v)}</span>
+}
+
+function MatchBoard({ m, race, card, selected, onPick, compact }: { m: LiveMatch; race?: RaceMatch; card?: SwingCard; selected: boolean
   onPick: () => void; mine: { name: string; pts: number }[]; compact?: boolean }) {
   const h = m.team_stats?.home, a = m.team_stats?.away
   const min = minuteOf(m)
@@ -221,6 +217,7 @@ function MatchBoard({ m, race, card, selected, onPick, mine, compact }: { m: Liv
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <span className="flex min-w-0 items-center gap-2 font-display text-[1.45rem] font-black uppercase">
           {crestUrl(m.home_code) && <img src={crestUrl(m.home_code)!} alt="" className="size-8 drop-shadow" />}{m.home_short}
+          {card && <Swing v={card.home.next_goal} />}
         </span>
         <div className="flex flex-col items-center">
           <span className="tabular rounded-md bg-black/40 px-3 font-display text-[2.4rem] font-black leading-[1.1] shadow-inner">
@@ -231,53 +228,30 @@ function MatchBoard({ m, race, card, selected, onPick, mine, compact }: { m: Liv
           </span>
         </div>
         <span className="flex min-w-0 items-center justify-end gap-2 font-display text-[1.45rem] font-black uppercase">
+          {card && <Swing v={card.away.next_goal} />}
           {m.away_short}{crestUrl(m.away_code) && <img src={crestUrl(m.away_code)!} alt="" className="size-8 drop-shadow" />}
         </span>
       </div>
       <div className="mt-2 h-[3px] overflow-hidden rounded-full bg-white/[0.07]">
         <span className="tv-bar block h-full rounded-full" style={{ width: `${Math.min(100, (min / 90) * 100)}%`, background: `linear-gradient(90deg, ${SPOT}66, ${SPOT})` }} />
       </div>
-      {(h || a) && (
-        <div className={`mt-2 grid gap-x-5 gap-y-1.5 ${compact ? 'grid-cols-2' : 'grid-cols-2'}`}>
-          <StatPair label="xG" h={h?.xg} a={a?.xg} fmt={(v) => v.toFixed(2)} />
-          <StatPair label="shots" h={h?.shots} a={a?.shots} />
-          {!compact && <StatPair label="on target" h={h?.shots_on_target} a={a?.shots_on_target} />}
-          {!compact && <StatPair label="possession" h={h?.possession_pct} a={a?.possession_pct} fmt={(v) => `${Math.round(v)}%`} />}
-        </div>
-      )}
+      {(h || a) && <div className="mt-2"><StatPair label="xG" h={h?.xg} a={a?.xg} fmt={(v) => v.toFixed(2)} /></div>}
       {!compact && <div className="mt-1.5"><Momentum points={m.momentum ?? []} /></div>}
       {race && <div className="mt-2 border-t border-white/[0.07] pt-2"><BonusRace race={race} compact={compact} /></div>}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-1.5">
-        <div className="flex flex-wrap gap-1">
-          {mine.map((p) => (
-            <span key={p.name} className="rounded-sm bg-white/[0.06] px-1.5 py-0.5 text-[12px] font-bold">
-              {p.name} <span className="tabular font-display font-black" style={{ color: GOLD }}>{p.pts}</span>
-            </span>
-          ))}
-        </div>
-        {card && (
-          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-paper/55">
-            next goal on the 10k: {card.home.short} <b className="tabular font-display" style={{ color: card.home.next_goal >= 0 ? GREEN : RED }}>{signed(card.home.next_goal)}</b>
-            {' · '}{card.away.short} <b className="tabular font-display" style={{ color: card.away.next_goal >= 0 ? GREEN : RED }}>{signed(card.away.next_goal)}</b> pts
-          </span>
-        )}
-      </div>
     </button>
   )
 }
 
 /** A player of yours in a match that is on, in one row. */
-function OnNowRow({ s, p, pts, race, match }: { s?: LiveSquadPlayer; p: LiveMatchPlayer; pts: number; race?: RaceRow; match: LiveMatch }) {
+function OnNowRow({ s, p, pts, race }: { s?: LiveSquadPlayer; p: LiveMatchPlayer; pts: number; race?: RaceRow; match: LiveMatch }) {
   const on = p.substituted_off_minute == null && (p.started || p.substituted_on_minute != null)
   const thr = race?.dc_threshold
+  // only what has happened: a stat at zero says nothing
   const bits: { k: string; v: string; hot?: boolean }[] = [
-    { k: 'shots', v: `${p.shots ?? 0}`, hot: (p.shots ?? 0) >= 2 },
-    { k: 'xG', v: (p.xg ?? 0).toFixed(2), hot: (p.xg ?? 0) >= 0.3 },
-    { k: 'chances', v: `${p.key_passes ?? 0}`, hot: (p.key_passes ?? 0) >= 2 },
-    { k: 'xA', v: (p.xa ?? 0).toFixed(2), hot: (p.xa ?? 0) >= 0.2 },
-    { k: 'bps', v: race && race.bps ? `${race.bps}` : '—', hot: !!race?.bonus },
-    ...(thr ? [{ k: 'defcon', v: race?.dc_reached ? '+2' : `${race?.dc ?? 0}/${thr}`, hot: !!race?.dc_reached }] : []),
-    { k: 'rating', v: p.rating != null ? p.rating.toFixed(1) : '—', hot: (p.rating ?? 0) >= 7.5 },
+    ...((p.shots ?? 0) > 0 ? [{ k: 'shots', v: `${p.shots}`, hot: (p.shots ?? 0) >= 2 }] : []),
+    ...((p.xg ?? 0) >= 0.05 ? [{ k: 'xG', v: (p.xg ?? 0).toFixed(2), hot: (p.xg ?? 0) >= 0.3 }] : []),
+    ...((p.key_passes ?? 0) > 0 ? [{ k: 'chances', v: `${p.key_passes}`, hot: (p.key_passes ?? 0) >= 2 }] : []),
+    ...(race?.bps ? [{ k: 'bps', v: `${race.bps}`, hot: !!race?.bonus }] : []),
   ]
   return (
     <div className="flex items-center gap-2.5 rounded-lg bg-white/[0.035] p-2">
@@ -286,9 +260,17 @@ function OnNowRow({ s, p, pts, race, match }: { s?: LiveSquadPlayer; p: LiveMatc
         <div className="flex items-baseline gap-2">
           <span className="truncate font-display text-[1.05rem] font-black uppercase leading-none">{p.web_name}{s?.is_captain ? <span style={{ color: GOLD }}> ©</span> : null}</span>
           <span className="shrink-0 text-[10.5px] font-bold uppercase tracking-[0.08em] text-paper/50">
-            {on ? `${p.minutes ?? 0}' on` : p.substituted_off_minute != null ? `off ${p.substituted_off_minute}'` : 'bench'} · {match.home_short}–{match.away_short}
+            {on ? '' : p.substituted_off_minute != null ? `off ${p.substituted_off_minute}'` : 'bench'}
           </span>
         </div>
+        {thr ? (
+          <div className="mt-1 flex items-center gap-1.5" title="Defensive contributions towards +2">
+            <span className="relative h-[5px] flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+              <span className="tv-bar absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, ((race?.dc ?? 0) / thr) * 100)}%`, background: race?.dc_reached ? GREEN : '#fbf6ea66' }} />
+            </span>
+            <span className="tabular text-[11px] font-black" style={{ color: race?.dc_reached ? GREEN : '#fbf6ea80' }}>{race?.dc_reached ? 'DC +2' : `${race?.dc ?? 0}/${thr}`}</span>
+          </div>
+        ) : null}
         <div className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5">
           {bits.map((b) => (
             <span key={b.k} className="text-[11px] font-bold uppercase text-paper/45">
@@ -474,7 +456,7 @@ export function TvScreen() {
           <span className={`rounded-sm px-2 py-0.5 font-display text-[13px] font-black uppercase tracking-[0.14em] ${live ? 'animate-pulse' : ''}`}
             style={{ background: live ? SPOT : '#ffffff14', color: live ? INK : '#fbf6ea80' }}>{live ? '● live' : 'off air'}</span>
           <span className="font-display text-[1.5rem] font-black uppercase tracking-[0.04em]">Matchday <span style={{ color: GOLD }}>GW{snap?.gw?.event ?? snap?.event ?? ''}</span></span>
-          <span className="font-display text-[12px] font-black uppercase tracking-[0.22em] text-paper/45">{live || anyInPlay(pbpMatches) ? `${liveMatches.length} in play` : 'nothing in play'}</span>
+
         </div>
         <div className="flex items-center gap-4">
           <button type="button" onClick={toggleFull} className="rounded-md border border-white/15 bg-white/[0.04] px-3 py-1 font-display text-[11.5px] font-black uppercase tracking-[0.1em] text-paper/70 hover:text-paper">{full ? 'Exit full screen' : 'Full screen'}</button>
@@ -485,23 +467,24 @@ export function TvScreen() {
 
       {/* Scoreboard strip */}
       <div className="relative z-10 mx-6 grid grid-cols-[1.15fr_1fr_1.15fr_1fr_1.1fr_1.6fr] overflow-hidden rounded-[14px] border border-white/[0.07] bg-[#10151c]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_24px_50px_-24px_rgba(0,0,0,0.9)]">
-        <Cell first label="your points" sub={`${points?.played ?? 0} done · ${points?.live ?? 0} on · ${points?.yet_to_play ?? 0} to play`}>
+        <Cell first label="points">
           <Odometer value={points?.points ?? 0} className="font-display text-[3.6rem] font-black leading-[0.95]" />
         </Cell>
-        <Cell label="heading for" sub={forecast ? `${Math.round(forecast.p10)}–${Math.round(forecast.p90)}, 8 times in 10` : 'forecasting'}>
+        <Cell label="heading for">
           <span className="tabular font-display text-[2.7rem] font-black leading-none">{forecast ? Math.round(forecast.mean) : '—'}</span>
         </Cell>
-        <Cell label="live rank" sub={rank?.rank_gain != null ? <span style={{ color: rank.rank_gain >= 0 ? GREEN : RED }}>{rank.rank_gain >= 0 ? '▲' : '▼'} {Math.abs(rank.rank_gain).toLocaleString()} this week</span> : 'estimate'}>
+        <Cell label="rank">
           <span className="tabular font-display text-[2.4rem] font-black leading-none">{rank?.estimated_rank ? rank.estimated_rank.toLocaleString() : '—'}</span>
+          {rank?.rank_gain != null && <span className="pb-1 font-display text-[1.2rem] font-black leading-none" style={{ color: rank.rank_gain >= 0 ? GREEN : RED }}>{rank.rank_gain >= 0 ? '▲' : '▼'}</span>}
         </Cell>
-        <Cell label="vs top 10k" tone={edge == null ? undefined : edge >= 0 ? GREEN : RED} sub="pts vs their average">
+        <Cell label="vs top 10k" tone={edge == null ? undefined : edge >= 0 ? GREEN : RED}>
           <span className="tabular font-display text-[2.7rem] font-black leading-none" style={{ color: edge == null ? undefined : edge >= 0 ? GREEN : RED }}>{edge == null ? '—' : signed(edge)}</span>
         </Cell>
-        <Cell label="bonus · defcon" tone={GOLD} sub="provisional">
+        <Cell label="bonus" tone={GOLD}>
           <span className="tabular font-display text-[2.4rem] font-black leading-none" style={{ color: GOLD }}>+{bonusHeld}</span>
           <span className="tabular pb-1 font-display text-[1.3rem] font-black leading-none" style={{ color: GREEN }}>{dcHits ? `+${dcHits * 2} DC` : ''}</span>
         </Cell>
-        <Cell label={`captain · ${(points?.captain_play_state ?? '').replace(/_/g, ' ')}`} tone={GOLD}>
+        <Cell label="captain" tone={GOLD}>
           <div className="flex w-full items-center gap-3">
             {cap && <PlayerPhoto code={cap.photo_code ?? null} teamCode={cap.team_code ?? null} className="h-12 w-10" />}
             <span className="min-w-0 flex-1 truncate font-display text-[1.6rem] font-black uppercase leading-none">{points?.captain_name ?? '—'}</span>
@@ -549,7 +532,7 @@ export function TvScreen() {
         <div className="min-h-0 overflow-y-auto pb-14 pr-1">
           {liveMatches.length > 0 ? (
             <>
-              <Kicker right={<span className="text-[11px] font-bold uppercase tracking-[0.12em] text-paper/40">click a match for its pitch</span>}>in play · bonus race</Kicker>
+              <Kicker>in play</Kicker>
               <div className={`grid items-start gap-3 ${compact ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {liveMatches.map((m) => (
                   <MatchBoard key={m.match_id} m={m} race={raceFor(m)} card={cardFor(m)} selected={pitchMatch?.match_id === m.match_id} onPick={() => setPitchId(m.match_id)}
@@ -567,7 +550,7 @@ export function TvScreen() {
           )}
           {banked.length > 0 && (
             <div className="tv-glass mt-3 p-3">
-              <Kicker color={GOLD}>bonus banked from finished games</Kicker>
+              <Kicker color={GOLD}>bonus banked</Kicker>
               <div className="flex flex-wrap gap-2">
                 {banked.map(({ s, r }) => (
                   <span key={s.player_id} className="flex items-center gap-2 rounded-md bg-[#ffc400]/10 px-2 py-1 ring-1 ring-[#ffc400]/40">
@@ -589,21 +572,21 @@ export function TvScreen() {
           )}
 
           <div className="tv-glass p-3">
-            <Kicker>your men on now</Kicker>
+            <Kicker>on now</Kicker>
             {onNow.length ? (
               <div className="space-y-1.5">
                 {onNow.map(({ p, m }) => <OnNowRow key={p.player_id} s={squad.get(p.player_id)} p={p} pts={ptsOf(p.player_id)} race={raceOf(p.player_id)} match={m} />)}
               </div>
             ) : (
               <div className="text-[13.5px] font-bold text-paper/55">
-                None of your eleven are on right now{toPlay.length ? `. Next: ${toPlay[0].web_name}${kickoffOf.get(toPlay[0].player_id) ? `, ${kickoffOf.get(toPlay[0].player_id)}` : ''}.` : '.'}
+                {toPlay.length ? `Next: ${toPlay[0].web_name}${kickoffOf.get(toPlay[0].player_id) ? ` · ${kickoffOf.get(toPlay[0].player_id)}` : ''}` : '—'}
               </div>
             )}
           </div>
 
           {threats.length > 0 && (
             <div className="tv-glass p-3">
-              <Kicker color={RED}>danger men · the top 10k have them, you don’t play them</Kicker>
+              <Kicker color={RED}>danger</Kicker>
               <div className="space-y-1">
                 {threats.map((t) => {
                   const defensive = t.position === 'GKP' || t.position === 'DEF'
@@ -612,13 +595,14 @@ export function TvScreen() {
                       <PlayerPhoto code={t.photo_code} teamCode={t.team_code} isGkp={t.position === 'GKP'} className="h-10 w-8" />
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-display text-[1.05rem] font-black uppercase leading-none">{t.name}</div>
-                        <div className="mt-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-paper/50">
-                          {squad.has(t.player_id) ? 'on your bench' : `${Math.round(t.eo * 100)}% of the top 10k`} · {t.card.status === 'pre' ? `${t.card.home.short}–${t.card.away.short} to come` : `${t.minutes}' played`}
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-black uppercase text-paper/50">
+                          <span className="tabular rounded-sm bg-white/[0.07] px-1 text-paper/80" title="Owned by the top 10k">{Math.round(t.eo * 100)}%</span>
+                          {squad.has(t.player_id) && <span className="rounded-sm px-1" style={{ background: '#ffc40022', color: GOLD }}>bench</span>}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="tabular font-display text-[1.5rem] font-black leading-none">{t.points}<span className="text-[11px] text-paper/45"> pts</span></div>
-                        <div className="text-[10px] font-black uppercase" style={{ color: RED }}>{defensive ? `clean sheet ${signed(t.cs_swing)}` : `a goal ${signed(t.goal_swing)}`}</div>
+                        <div className="tabular font-display text-[1.5rem] font-black leading-none">{t.points}</div>
+                        <div className="tabular font-display text-[13px] font-black" style={{ color: RED }} title={defensive ? 'Their clean sheet, in points against you' : 'His goal, in points against you'}>{signed(defensive ? t.cs_swing : t.goal_swing)}</div>
                       </div>
                     </div>
                   )
@@ -626,10 +610,9 @@ export function TvScreen() {
               </div>
               {allies.length > 0 && (
                 <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/[0.07] pt-2">
-                  <span className="text-[10px] font-black uppercase tracking-[0.18em]" style={{ color: GREEN }}>yours, not theirs</span>
                   {allies.map((t) => (
                     <span key={t.player_id} className="rounded-md bg-[#3ddc84]/10 px-1.5 py-0.5 text-[12px] font-bold ring-1 ring-[#3ddc84]/40">
-                      {t.name} <b className="tabular font-display" style={{ color: GREEN }}>{t.position === 'GKP' || t.position === 'DEF' ? `sheet ${signed(t.cs_swing)}` : `goal ${signed(t.goal_swing)}`}</b>
+                      {t.name} <b className="tabular font-display" style={{ color: GREEN }}>{signed(t.position === 'GKP' || t.position === 'DEF' ? t.cs_swing : t.goal_swing)}</b>
                     </span>
                   ))}
                 </div>
@@ -639,7 +622,7 @@ export function TvScreen() {
 
           {toPlay.length > 0 && (
             <div className="tv-glass p-3">
-              <Kicker color="#fbf6eaaa">still to play</Kicker>
+              <Kicker color="#fbf6eaaa">to play</Kicker>
               {toPlay.map((s) => (
                 <div key={s.player_id} className="flex items-center justify-between gap-2 border-b border-white/[0.06] py-1 text-[14px] last:border-0">
                   <span className="truncate font-display font-black uppercase">{s.web_name}{s.is_captain ? ' ©' : ''}</span>
@@ -658,7 +641,7 @@ export function TvScreen() {
         <div className="ticker-track flex whitespace-nowrap">
           {[0, 1].map((k) => (
             <div key={k} className="flex shrink-0 gap-10 px-6 font-display text-xl font-black uppercase">
-              {(ticker.length ? ticker : [live ? `${liveMatches.length} in play · no goals yet` : 'goals and your players’ points will run here']).map((t, i) => <span key={`${k}-${i}`}>{t}</span>)}
+              {(ticker.length ? ticker : [live ? '0 goals so far' : '']).map((t, i) => <span key={`${k}-${i}`}>{t}</span>)}
             </div>
           ))}
         </div>
