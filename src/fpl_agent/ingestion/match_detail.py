@@ -97,12 +97,14 @@ def store(conn: sqlite3.Connection, match_id: int, rows: list[dict]) -> int:
 
 
 def remap(conn: sqlite3.Connection) -> int:
-    """Fill FPL ids for stored rows whose player the lineup sync matched later."""
+    """Fill FPL ids for stored rows whose player the lineup sync matched later. Only a lineup row that has an FPL id counts:
+    one without wrote NULL back and was counted again every cycle (2026-12-12: the same 8 rows "remapped" all day)."""
     cur = conn.execute(
         "UPDATE player_match_detail SET (player_id, team_id) = (SELECT s.player_id, s.team_id FROM player_match_state s "
-        "WHERE s.match_id = player_match_detail.match_id AND CAST(s.fotmob_player_id AS INTEGER) = player_match_detail.fotmob_player_id) "
+        "WHERE s.match_id = player_match_detail.match_id AND CAST(s.fotmob_player_id AS INTEGER) = player_match_detail.fotmob_player_id "
+        "AND s.player_id IS NOT NULL) "
         "WHERE player_id IS NULL AND EXISTS (SELECT 1 FROM player_match_state s WHERE s.match_id = player_match_detail.match_id "
-        "AND CAST(s.fotmob_player_id AS INTEGER) = player_match_detail.fotmob_player_id)"
+        "AND CAST(s.fotmob_player_id AS INTEGER) = player_match_detail.fotmob_player_id AND s.player_id IS NOT NULL)"
     )
     conn.commit()
     return cur.rowcount

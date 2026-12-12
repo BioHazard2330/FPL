@@ -1794,8 +1794,21 @@ def week_plan_staleness(conn: sqlite3.Connection, detail: dict, created_at: str)
     if change is not None:
         name = conn.execute("SELECT web_name FROM players WHERE id=?", (change["entity_id"],)).fetchone()
         who = name["web_name"] if name and change["entity"] == "player" else f"{change['entity']} {change['entity_id']}"
-        reasons.append(f"{who}: {change['event_type'].replace('_', ' ')} ({change['old_value']} to {change['new_value']})")
+        reasons.append(change_words(who, change["event_type"], change["old_value"], change["new_value"]))
     return reasons
+
+
+def change_words(who: str, kind: str, old, new) -> str:
+    """A change event in words: a confirmed lineup's old value is a fixture id, so it is never shown."""
+    if kind == "lineup_confirmed":
+        return f"{who} {str(new).replace('confirmed_', '').replace('_', ' ')}"
+    if kind == "start_percent_change":
+        return f"{who}'s start chance {old}% to {new}%"
+    if kind == "predicted_lineup_change":
+        return f"{who} {new} in the predicted eleven"
+    if kind == "status_change":
+        return f"{who} flagged by FPL" if new != "a" else f"{who} fit again"
+    return f"{who}: {kind.replace('_', ' ')} ({old} to {new})"
 
 
 def _headline_from_detail(detail: dict) -> str:
@@ -1850,6 +1863,22 @@ def refresh_reason(conn: sqlite3.Connection) -> str | None:
     return None
 
 
+def _deadline_passed_for_synced_squad(conn: sqlite3.Connection) -> bool:
+    """The plan is for the gameweek after the last synced picks. Until FPL serves the picks locked at a deadline, that
+    gameweek's deadline has already passed and a rebuild would plan, and announce changes to, a gameweek nobody can
+    act on (2026-12-12: "GW15 plan changed: Virgil benched" 23 minutes after GW15's deadline)."""
+    last = conn.execute("SELECT MAX(event) FROM my_team_picks").fetchone()[0]
+    if last is None:
+        return False
+    row = conn.execute("SELECT deadline_time FROM events WHERE id = ?", (last + 1,)).fetchone()
+    if row is None or not row[0]:
+        return False
+    try:
+        return datetime.fromisoformat(str(row[0]).replace("Z", "+00:00")) <= datetime.now(timezone.utc)
+    except ValueError:
+        return False
+
+
 def refresh_week_plan_if_needed(conn: sqlite3.Connection) -> str | None:
     """Rebuilds and stores the plan when `refresh_reason` says so. Returns why it ran, or None when it did not. About
     thirty seconds of solver time: inline in the scheduled cycle, detached when a live event asks for it
@@ -1857,6 +1886,8 @@ def refresh_week_plan_if_needed(conn: sqlite3.Connection) -> str | None:
     stored = latest_week_plan(conn)
     reason = refresh_reason(conn)
     if reason is None:
+        return None
+    if _deadline_passed_for_synced_squad(conn):
         return None
     plan = build_week_plan(conn)
     if plan is None:

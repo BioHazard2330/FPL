@@ -293,7 +293,7 @@ def test_a_high_severity_change_to_a_transfer_target_makes_the_plan_stale(db_con
     reasons = week_plan.week_plan_staleness(db_conn, _detail(), "2026-10-15T00:00:00+00:00")
 
     assert len(reasons) == 1
-    assert "Cherki" in reasons[0] and "status change" in reasons[0]
+    assert reasons[0] == "Cherki flagged by FPL"
 
 
 def _ref(**over):

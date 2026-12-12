@@ -32,6 +32,19 @@ def _next_event(conn, now: datetime) -> int | None:
     return None
 
 
+REBUILD_GRACE = timedelta(minutes=90)
+
+
+def _just_past_deadline(conn, now: datetime) -> int | None:
+    """The gameweek whose deadline passed within the grace: the plan for the next one and the squad FPL now shows are
+    rebuilt by the next cycles (2026-12-12: both checks failed 13 and 43 minutes after GW15's deadline, then passed)."""
+    for r in conn.execute("SELECT id, deadline_time FROM events ORDER BY id"):
+        d = _parse(r["deadline_time"])
+        if d is not None and timedelta(0) <= now - d < REBUILD_GRACE:
+            return r["id"]
+    return None
+
+
 def _played_events(conn) -> list[int]:
     """Gameweeks whose every fixture has been played, whatever FPL's own `finished` flag says yet."""
     from fpl_agent.models.fixtures import PLAYED_FIXTURE_SQL
@@ -50,6 +63,8 @@ def plan_gameweek(conn, now):
         return False, "no week plan stored"
     want = _next_event(conn, now)
     got = stored[0].get("event")
+    if got != want and _just_past_deadline(conn, now) is not None:
+        return True, f"deadline just passed: the GW{want} plan is being built"
     return (want is None or got == want), f"plan is for GW{got}, next deadline is GW{want}"
 
 
@@ -77,6 +92,8 @@ def squad_matches_plan(conn, now):
     current, _, _ = apply_pending_transfers(conn, row["entry_id"], row["e"], picks)
     ids = {p["player_id"] for p in current}
     plan = set(stored[0].get("squad_ids") or [])
+    if ids != plan and _just_past_deadline(conn, now) is not None:
+        return True, "deadline just passed: the plan is being rebuilt on the squad you locked"
     return ids == plan, "plan squad matches the synced squad" if ids == plan else f"{len(ids ^ plan)} players differ between the plan and the synced squad"
 
 
@@ -134,14 +151,18 @@ def fotmob_up(conn, now):
     rows = conn.execute(
         "SELECT kickoff_utc, retrieved_at, source FROM match_intelligence WHERE status = 'FULL_TIME' AND kickoff_utc >= ?", (lo,),
     ).fetchall()
-    missing = espn = 0
+    missing = espn = bsd = 0
     for r in rows:
         k, read = _parse(r["kickoff_utc"]), _parse(r["retrieved_at"])
-        if (r["source"] or "fotmob") in ("espn", "premierleague"):
+        if r["source"] == "bsd":
+            bsd += 1
+        elif (r["source"] or "fotmob") in ("espn", "premierleague"):
             espn += 1
         elif k is not None and (read is None or read < k + timedelta(minutes=FULL_READ_MINUTES)):
             missing += 1
     if missing == 0 and espn == 0:
+        if bsd:
+            return True, f"every finished match has its full-time read ({bsd} from BSD standing in for FotMob)"
         return True, "FotMob answering: every finished match has its full-time read"
     parts = []
     if espn:
@@ -209,7 +230,7 @@ CHECKS = (
     ("Plan is for the next deadline", plan_gameweek, "act"), ("Plan squad is your squad", squad_matches_plan, "act"),
     ("Plan is recent", plan_age, "act"), ("Your picks are synced", picks_synced, "act"),
     ("Gameweek stats are in", gameweek_stats, "act"), ("xG history is current", understat_lag, "act"),
-    ("Understat answering", understat_up, "look"), ("FotMob answering", fotmob_up, "look"), ("Predictions settled", outcomes_settled, "look"), ("Match lineups read", match_detail, "look"),
+    ("Understat answering", understat_up, "look"), ("Match data answering", fotmob_up, "look"), ("Predictions settled", outcomes_settled, "look"), ("Match lineups read", match_detail, "look"),
     ("Start percentages arriving", start_feed, "look"), ("Top-10k ownership sampled", ownership_sample, "look"),
     ("Background cycles inside their limit", daemon_time, "look"), ("Backup is recent", backup_recent, "act"),
     ("Database under its cap", database_size, "look"),
@@ -238,7 +259,7 @@ def store_checks(conn: sqlite3.Connection, now: datetime | None = None) -> list[
     before = {c["name"]: c["ok"] for c in json.loads(row["value"])["checks"]} if row else {}
     for c in checks:
         if not c["ok"] and c["level"] == "act" and before.get(c["name"], True):
-            record_event(conn, "self_check", "system", 0, c["name"], "failing", now.isoformat(), "self_check", "OBSERVED", "HIGH", fpl_impact=f"{c['name']}: {c['detail']}")
+            record_event(conn, "self_check", "system", 0, c["name"], "failing", now.isoformat(), "self_check", "OBSERVED", "HIGH", fpl_impact=f"{c['name']}? No: {c['detail']}")
     conn.execute(
         "INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
         (KEY, json.dumps({"at": now.isoformat(), "checks": checks}), now.isoformat()),

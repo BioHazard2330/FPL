@@ -35,7 +35,9 @@ export function Pulse() {
   }, [])
   if (st.status !== 'ready' || st.data.status !== 'ok' || !st.data.items.length) return null
   const d = st.data
-  const lead = d.items.filter((x) => x.kind !== 'cycle').slice(0, 8)
+  // The header line rotates what matters: your players and high-severity lines first, headlines only to fill.
+  const live = d.items.filter((x) => x.kind !== 'cycle')
+  const lead = [...live.filter((x) => x.yours || x.high), ...live.filter((x) => !x.yours && !x.high)].slice(0, 8)
   const cur = lead.length ? lead[i % lead.length] : d.items[0]
   return (
     <>

@@ -6,6 +6,7 @@ injury headlines, deadline-watch findings), the latest press headlines, each bac
 its call, and each self-tuning refit with the sizes it chose. Nothing here is computed for show; each line is a row
 some part of the system wrote. Cached 15s."""
 import json
+import re
 import threading
 import time
 from datetime import datetime, timedelta, timezone
@@ -51,7 +52,9 @@ def _iso(v) -> str | None:
 
 
 def _build(conn) -> dict:
-    since = (datetime.now(timezone.utc) - timedelta(hours=HOURS)).isoformat()
+    now = datetime.now(timezone.utc)
+    since = (now - timedelta(hours=HOURS)).isoformat()
+    ahead = (now + timedelta(minutes=15)).isoformat()
     names = {r[0]: r[1] for r in conn.execute("SELECT id, web_name FROM players")}
     last = conn.execute("SELECT MAX(event) FROM my_team_picks").fetchone()[0]
     mine = {r[0] for r in conn.execute("SELECT player_id FROM my_team_picks WHERE event = ?", (last,))}
@@ -64,7 +67,13 @@ def _build(conn) -> dict:
         who = names.get(eid) if entity == "player" else None
         if kind == "kickoff_reminder":
             continue
-        if kind == "lineup_confirmed" and who:
+        if kind == "self_check" and impact and old and impact.startswith(f"{old}: "):
+            text = f"{old}? No: {impact[len(old) + 2:]}"
+        elif kind == "week_plan_change" and impact:
+            text = _plan_change_words(impact, names)
+        elif kind == "status_change" and who and not impact:
+            text = f"{who}: {_STATUS.get(old, old)} → {_STATUS.get(new, new)}"
+        elif kind == "lineup_confirmed" and who:
             text = f"{who}: {str(new).replace('confirmed_', '').replace('_', ' ')}"
         elif impact:
             text = impact if not who or who in impact else f"{who}: {impact}"
@@ -82,10 +91,15 @@ def _build(conn) -> dict:
         seen.add((label, text))
         items.append({"at": _iso(at), "kind": label, "text": text[:180], "player_id": eid if who else None,
                       "yours": eid in mine if who else False, "high": sev == "HIGH"})
+    # Only headlines tagged to a Premier League club or player (the BBC's all-football feed carries TV listings and
+    # Scottish podcasts), and none dated in the future (a feed's scheduled item sat at the top until its date).
     for title, source, at in conn.execute(
-        "SELECT title, source, COALESCE(published_at, retrieved_at) FROM news_items WHERE COALESCE(published_at, retrieved_at) > ? "
-        "ORDER BY COALESCE(published_at, retrieved_at) DESC LIMIT 25", (since,)):
-        if ("read", title) in seen:
+        "SELECT n.title, n.source, COALESCE(n.published_at, n.retrieved_at) FROM news_items n "
+        "WHERE COALESCE(n.published_at, n.retrieved_at) > ? AND COALESCE(n.published_at, n.retrieved_at) <= ? "
+        "AND (EXISTS (SELECT 1 FROM news_item_teams t WHERE t.news_item_id = n.id) "
+        "OR EXISTS (SELECT 1 FROM news_item_players p WHERE p.news_item_id = n.id)) "
+        "ORDER BY COALESCE(n.published_at, n.retrieved_at) DESC LIMIT 25", (since, ahead)):
+        if ("read", title) in seen or _WOMEN.search(title):
             continue
         seen.add(("read", title))
         items.append({"at": _iso(at), "kind": "read", "text": f"{title} ({source.split('_')[0].upper()})"[:180], "player_id": None, "yours": False, "high": False})
@@ -127,7 +141,7 @@ def _build(conn) -> dict:
                           "player_id": pid, "yours": True, "high": e["label"] in ("out", "doubt")})
     except Exception:
         pass
-    items = [i for i in items if i["at"]]
+    items = [i for i in items if i["at"] and i["at"] <= ahead]
     items.sort(key=lambda i: i["at"], reverse=True)
     last_cycle = conn.execute("SELECT MAX(started_at) FROM pipeline_run").fetchone()[0]
     return {"status": "ok", "items": items[:80], "last_cycle": _iso(last_cycle), "tuning": tuning,
@@ -186,6 +200,18 @@ def _self_checks(conn, names: dict, mine: set) -> list[dict]:
                     "text": (f"{label} marked: biggest misses " + "; ".join(parts) + (f"; yours " + "; ".join(yours) if yours else "")
                              + f" (mean squared miss {err:.1f} over {len(rows)} players)")[:300]})
     return out
+
+
+_STATUS = {"a": "fit", "d": "doubtful", "i": "injured", "s": "suspended", "u": "unavailable", "n": "not eligible"}
+_WOMEN = re.compile(r"\b(Lionesses|WSL|women'?s|Women)\b")
+_RAW_CHANGE = re.compile(r"(\w[\w.'-]*): (lineup confirmed|start percent change|predicted lineup change|status change) \(([^()]*) to ([^()]*)\)")
+
+
+def _plan_change_words(impact: str, names: dict) -> str:
+    """Plan-change lines stored before `week_plan.change_words` carried raw values (a fixture id, 'confirmed_benched')."""
+    from fpl_agent.optimization.week_plan import change_words
+
+    return _RAW_CHANGE.sub(lambda m: change_words(m.group(1), m.group(2).replace(" ", "_"), m.group(3), m.group(4)), impact)
 
 
 def _money(v) -> str:
