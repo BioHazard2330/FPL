@@ -322,12 +322,16 @@ def sync_match(
     away_fpl_team_id = _resolve_fpl_team_id(conn, match.away_team_name)
     fpl_fixture_id = _resolve_fpl_fixture_id(conn, home_fpl_team_id, away_fpl_team_id, match.kickoff_utc)
 
+    if source == _SOURCE_NAME and fpl_fixture_id is not None and str(match.fotmob_match_id).isdigit():
+        from fpl_agent.ingestion.live_ticker import remember_number
+
+        remember_number(conn, fpl_fixture_id, str(match.fotmob_match_id))
     if source == _SOURCE_NAME and fpl_fixture_id is not None:
-        # A stand-in (the Premier League's feed, ESPN) may have registered this match under its own id while FotMob
+        # A stand-in (BSD, the Premier League's feed, ESPN; BSD added 2026-12-12 after GW15 drew every match twice on TV) may have registered this match under its own id while FotMob
         # refused: FotMob takes that row over instead of starting a second one for the same fixture.
         conn.execute(
             "UPDATE match_intelligence SET fotmob_match_id = ? WHERE fpl_fixture_id = ? "
-            "AND (fotmob_match_id LIKE 'pl:%' OR fotmob_match_id LIKE 'espn:%') "
+            "AND (fotmob_match_id LIKE 'pl:%' OR fotmob_match_id LIKE 'espn:%' OR fotmob_match_id LIKE 'bsd:%') "
             "AND NOT EXISTS (SELECT 1 FROM match_intelligence WHERE fotmob_match_id = ?)",
             (match.fotmob_match_id, fpl_fixture_id, match.fotmob_match_id),
         )

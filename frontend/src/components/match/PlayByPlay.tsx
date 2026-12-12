@@ -229,8 +229,10 @@ export function TvCups({ matches }: { matches: MatchHead[] }) {
 }
 
 /** The Live Pitch alone, for Matchday TV. */
-export function PitchFor({ fotmobId, className = '' }: { fotmobId: string; className?: string }) {
+export function PitchFor({ fotmobId, className = '', frame }: { fotmobId: string; className?: string; frame?: string }) {
   const state = useFetch(() => getJson<Payload>(`/api/playbyplay?match=${fotmobId}`), [fotmobId], 30000)
   const url = state.status === 'ready' ? state.data.pitch_url : null
-  return url ? <LivePitch key={url} url={url} className={className} /> : null
+  if (!url) return null
+  const pitch = <LivePitch key={url} url={url} className={className} />
+  return frame ? <div className={frame}>{pitch}</div> : pitch
 }

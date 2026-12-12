@@ -302,6 +302,11 @@ function OnNowRow({ s, p, pts, race, match }: { s?: LiveSquadPlayer; p: LiveMatc
   )
 }
 
+function uniqueBy<T>(xs: T[], key: (x: T) => number): T[] {
+  const seen = new Set<number>()
+  return xs.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true })
+}
+
 export function TvScreen() {
   const state = useLiveState()
   const swingState = useFetch(() => getJson<Swing>('/api/swing'), [], 15000)
@@ -438,7 +443,7 @@ export function TvScreen() {
   }
   const remaining = new Map((cone?.players ?? []).map((p) => [p.player_id, p.remaining_mean]))
   const toPlay = starters.filter((s) => { const st = byPlayer.get(s.player_id)?.play_state; return st !== 'played' && st !== 'live' })
-  const onNow = liveMatches.flatMap((m) => (m.my_players ?? []).filter((p) => squad.get(p.player_id)?.slot === 'starting').map((p) => ({ p, m })))
+  const onNow = uniqueBy(liveMatches.flatMap((m) => (m.my_players ?? []).filter((p) => squad.get(p.player_id)?.slot === 'starting').map((p) => ({ p, m }))), (x) => x.p.player_id)
 
   // Bonus and defcon across your eleven (provisional bonus until FPL confirms).
   const mult = (pid: number) => Math.max(1, byPlayer.get(pid)?.multiplier ?? 1)
@@ -448,11 +453,11 @@ export function TvScreen() {
     .filter(({ s, r }) => r && (r.bonus ?? 0) > 0 && byPlayer.get(s.player_id)?.play_state === 'played')
 
   const openCards = (swing?.matches ?? []).filter((c) => c.status !== 'done')
-  const threats = openCards.flatMap((c) => (c.threats ?? []).map((t) => ({ ...t, card: c }))).sort((a, b) => a.stake - b.stake).slice(0, 4)
-  const allies = openCards.flatMap((c) => (c.allies ?? []).map((t) => ({ ...t, card: c }))).sort((a, b) => b.stake - a.stake).slice(0, 3)
+  const threats = uniqueBy(openCards.flatMap((c) => (c.threats ?? []).map((t) => ({ ...t, card: c }))).sort((a, b) => a.stake - b.stake), (t) => t.player_id).slice(0, 4)
+  const allies = uniqueBy(openCards.flatMap((c) => (c.allies ?? []).map((t) => ({ ...t, card: c }))).sort((a, b) => b.stake - a.stake), (t) => t.player_id).slice(0, 3)
 
   const goals = matches.flatMap((m) => (m.shots ?? []).filter((s) => s.outcome?.toLowerCase() === 'goal').map((s) => ({
-    minute: s.minute ?? 0, text: `${s.minute}’ GOAL ${s.player_name ?? ''} · ${m.home_short} ${m.home_score ?? 0}-${m.away_score ?? 0} ${m.away_short}`,
+    minute: s.minute ?? 0, text: `${s.minute}’ GOAL ${s.player_name ?? ''} · ${m.home_short}–${m.away_short}`,
   }))).sort((a, b) => b.minute - a.minute).map((g) => g.text)
   const ticker = [...log, ...goals]
   const forecast = cone?.forecast
@@ -545,7 +550,7 @@ export function TvScreen() {
           {liveMatches.length > 0 ? (
             <>
               <Kicker right={<span className="text-[11px] font-bold uppercase tracking-[0.12em] text-paper/40">click a match for its pitch</span>}>in play · bonus race</Kicker>
-              <div className={`grid gap-3 ${compact ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              <div className={`grid items-start gap-3 ${compact ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {liveMatches.map((m) => (
                   <MatchBoard key={m.match_id} m={m} race={raceFor(m)} card={cardFor(m)} selected={pitchMatch?.match_id === m.match_id} onPick={() => setPitchId(m.match_id)}
                     mine={(m.my_players ?? []).map((p) => ({ name: p.web_name, pts: ptsOf(p.player_id) }))} compact={compact} />
@@ -578,9 +583,9 @@ export function TvScreen() {
         </div>
 
         {/* Tracker, your men, the danger */}
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-14 pr-1">
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-14 pr-1 [&>*]:shrink-0">
           {pitchMatch?.fotmob_match_id && inPlay(pitchMatch) && (
-            <div className="tv-glass overflow-hidden p-1.5"><PitchFor fotmobId={pitchMatch.fotmob_match_id} className="!mb-0" /></div>
+            <PitchFor fotmobId={pitchMatch.fotmob_match_id} className="!mb-0" frame="tv-glass shrink-0 overflow-hidden p-1.5" />
           )}
 
           <div className="tv-glass p-3">
@@ -598,7 +603,7 @@ export function TvScreen() {
 
           {threats.length > 0 && (
             <div className="tv-glass p-3">
-              <Kicker color={RED}>danger men · top 10k own, you don’t</Kicker>
+              <Kicker color={RED}>danger men · the top 10k have them, you don’t play them</Kicker>
               <div className="space-y-1">
                 {threats.map((t) => {
                   const defensive = t.position === 'GKP' || t.position === 'DEF'
@@ -608,7 +613,7 @@ export function TvScreen() {
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-display text-[1.05rem] font-black uppercase leading-none">{t.name}</div>
                         <div className="mt-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-paper/50">
-                          {Math.round(t.eo * 100)}% of the top 10k · {t.card.status === 'pre' ? `${t.card.home.short}–${t.card.away.short} to come` : `${t.minutes}' played`}
+                          {squad.has(t.player_id) ? 'on your bench' : `${Math.round(t.eo * 100)}% of the top 10k`} · {t.card.status === 'pre' ? `${t.card.home.short}–${t.card.away.short} to come` : `${t.minutes}' played`}
                         </div>
                       </div>
                       <div className="text-right">
@@ -653,7 +658,7 @@ export function TvScreen() {
         <div className="ticker-track flex whitespace-nowrap">
           {[0, 1].map((k) => (
             <div key={k} className="flex shrink-0 gap-10 px-6 font-display text-xl font-black uppercase">
-              {(ticker.length ? ticker : [live ? 'no goals yet in the matches on' : 'goals in the matches on and your players’ points appear here']).map((t, i) => <span key={`${k}-${i}`}>{t}</span>)}
+              {(ticker.length ? ticker : [live ? `${liveMatches.length} in play · no goals yet` : 'goals and your players’ points will run here']).map((t, i) => <span key={`${k}-${i}`}>{t}</span>)}
             </div>
           ))}
         </div>

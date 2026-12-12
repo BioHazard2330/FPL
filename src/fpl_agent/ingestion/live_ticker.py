@@ -43,7 +43,75 @@ class TickerUnavailable(Exception):
     pass
 
 
+FIXTURE_KEY = "fotmob_fixture_{}"
+_NUMBER_MISS: dict[str, float] = {}
+NUMBER_RETRY_SECONDS = 600.0
+
+
+def fotmob_number(match_id: str, conn=None, probe=None) -> str | None:
+    """FotMob's own match number for a stored match: the id itself when it is one, else the one kept for its FPL fixture,
+    else the fixture's number at the offset FotMob's numbers have kept from FPL's fixture ids this season, accepted only
+    when FotMob's public ticker file for it names the same two clubs (2026-12-12: matches stored under BSD ids lost their
+    ticker and pitch because both are addressed by FotMob's number)."""
+    match_id = str(match_id)
+    if match_id.isdigit():
+        return match_id
+    own = conn is None
+    if own:
+        from fpl_agent.database.connection import get_connection
+
+        conn = get_connection()
+    try:
+        row = conn.execute("SELECT fpl_fixture_id, home_team_id, away_team_id FROM match_intelligence WHERE fotmob_match_id = ?",
+                           (match_id,)).fetchone()
+        if row is None or row[0] is None:
+            return None
+        fx = row[0]
+        kept = conn.execute("SELECT value FROM app_meta WHERE key = ?", (FIXTURE_KEY.format(fx),)).fetchone()
+        if kept:
+            return kept[0]
+        if time.monotonic() - _NUMBER_MISS.get(match_id, -1e9) < NUMBER_RETRY_SECONDS:
+            return None
+        offsets = [r[0] for r in conn.execute(
+            "SELECT CAST(fotmob_match_id AS INTEGER) - fpl_fixture_id FROM match_intelligence WHERE fpl_fixture_id IS NOT NULL "
+            "AND fotmob_match_id GLOB '[0-9]*' AND competition = 'Premier League' ORDER BY kickoff_utc DESC LIMIT 40")]
+        for v in conn.execute("SELECT key, value FROM app_meta WHERE key LIKE 'fotmob_fixture_%'"):
+            if v[1].isdigit() and v[0][len("fotmob_fixture_"):].isdigit():
+                offsets.append(int(v[1]) - int(v[0][len("fotmob_fixture_"):]))
+        if not offsets:
+            _NUMBER_MISS[match_id] = time.monotonic()
+            return None
+        offset = max(set(offsets), key=offsets.count)
+        candidate = str(fx + offset)
+        clubs = {r[0] for r in conn.execute("SELECT fotmob_id FROM teams WHERE id IN (?, ?) AND fotmob_id IS NOT NULL", (row[1], row[2]))}
+        try:
+            payload = (probe or fetch_ticker)(candidate)
+        except TickerUnavailable:
+            _NUMBER_MISS[match_id] = time.monotonic()
+            return None
+        named = {payload.get("HometeamId"), payload.get("AwayteamId")}
+        if len(clubs) != 2 or named != clubs:
+            _NUMBER_MISS[match_id] = time.monotonic()
+            return None
+        remember_number(conn, fx, candidate)
+        return candidate
+    finally:
+        if own:
+            conn.close()
+
+
+def remember_number(conn, fixture_id: int, number: str) -> None:
+    conn.execute("INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET "
+                 "value = excluded.value, updated_at = excluded.updated_at", (FIXTURE_KEY.format(fixture_id), str(number)))
+    conn.commit()
+
+
 def fetch_ticker(match_id: str) -> dict:
+    if not str(match_id).isdigit():
+        number = fotmob_number(match_id)
+        if number is None:
+            raise TickerUnavailable(f"no FotMob number known for {match_id}")
+        match_id = number
     try:
         r = requests.get(URL.format(match_id=match_id), headers=_HEADERS, timeout=_TIMEOUT_SECONDS)
     except requests.RequestException as exc:
@@ -151,7 +219,10 @@ def match_live(match_id: str, now: float | None = None, fetch=None) -> dict | No
     if hit is not None and now - hit[0] < (FINISHED_TTL_SECONDS if hit[1] and hit[1]["finished"] else LIVE_STATE_TTL_SECONDS):
         return hit[1]
     try:
-        state = parse_live_state((fetch or fetch_match_details)(match_id))
+        number = match_id if fetch is not None else fotmob_number(match_id)
+        if number is None:
+            raise FotMobFetchError(f"no FotMob number known for {match_id}")
+        state = parse_live_state((fetch or fetch_match_details)(number))
         if state.get("pitch_url"):
             _remember_pitch(match_id, state["pitch_url"])
     except (FotMobFetchError, AttributeError, TypeError, KeyError) as exc:
@@ -199,8 +270,19 @@ def _stored_live_state(match_id: str) -> dict | None:
     status = mi[0]
     started = status in ("LIVE", "HALFTIME", "FULL_TIME")
     finished = status == "FULL_TIME"
+    if url is None or "srmatchid=" not in url[0]:
+        # the same fixture's pitch stored under another id (FotMob's number, before a stand-in took the row)
+        number = fotmob_number(match_id)
+        if number:
+            conn = get_connection()
+            try:
+                url = conn.execute("SELECT value FROM app_meta WHERE key = ?", (PITCH_KEY.format(number),)).fetchone() or url
+            finally:
+                conn.close()
+    # FotMob's pitch page only plays with Sportradar's match id; a link built without it hangs on "Loading widget"
+    playable = url is not None and "srmatchid=" in url[0]
     return {
-        "pitch_url": url[0] if url and started and not finished else None,
+        "pitch_url": url[0] if playable and started and not finished else None,
         "score": [mi[1], mi[2]], "names": [mi[4], mi[5]],
         "minute": re.sub(r"[^0-9+]", "", mi[3] or "") or None,
         "started": started, "finished": finished,

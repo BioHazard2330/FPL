@@ -368,10 +368,14 @@ def _active_matches_block(conn: sqlite3.Connection, squad_ids: frozenset[int]) -
         "ht.short_name AS home_short, at.short_name AS away_short, "
         "ht.code AS home_code, at.code AS away_code "
         "FROM match_intelligence mi JOIN teams ht ON ht.id = mi.home_team_id "
-        "JOIN teams at ON at.id = mi.away_team_id WHERE mi.status IN ('LIVE','HALFTIME')"
+        "JOIN teams at ON at.id = mi.away_team_id WHERE mi.status IN ('LIVE','HALFTIME') ORDER BY mi.retrieved_at DESC"
     ).fetchall()
     if not matches:
         return []
+    # One card per fixture: if two sources ever hold the same match, the one read most recently wins.
+    seen_pairs: set[tuple] = set()
+    matches = [m for m in matches if (m["home_team_id"], m["away_team_id"]) not in seen_pairs
+               and not seen_pairs.add((m["home_team_id"], m["away_team_id"]))]
 
     out = []
     for m in matches:

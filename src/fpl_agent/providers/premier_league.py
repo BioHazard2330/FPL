@@ -361,6 +361,10 @@ def pitch_url(momentum: dict) -> str | None:
 
 
 def store_pitch_url(conn: sqlite3.Connection, match_id: str, url: str) -> None:
+    """A link FotMob gave with Sportradar's id is never replaced by one built without it (that one never plays)."""
+    old = conn.execute("SELECT value FROM app_meta WHERE key = ?", (PITCH_KEY.format(match_id),)).fetchone()
+    if old and "srmatchid=" in old[0] and "srmatchid=" not in url:
+        return
     conn.execute(
         "INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, datetime('now')) "
         "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
