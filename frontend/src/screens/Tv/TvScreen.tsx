@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
+import { motion } from 'motion/react'
 import { PitchFor, TvCups, TvTicker, anyInPlay, useLiveMatches } from '@/components/match/PlayByPlay'
 import { Odometer } from '@/components/ui/Odometer'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
@@ -189,15 +190,26 @@ function BonusRace({ race, compact }: { race: RaceMatch; compact?: boolean }) {
   }
   return (
     <div>
+      {/* one keyed list, so a player overtaking another slides to his new place (Motion layout animation) */}
       <div className="space-y-[2px]">
-        {inBonus.map((r) => <Row key={r.player_id} r={r} />)}
-        <div className="my-1 flex items-center gap-2">
-          <span className="h-px flex-1 border-t border-dashed border-[#ffc400]/40" />
-        </div>
-        {chasers.map((r) => <Row key={r.player_id} r={r} />)}
-        {mineBelow.slice(0, 3).map((r) => <Row key={r.player_id} r={r} />)}
+        {[...inBonus.map((r) => ({ k: `p${r.player_id}`, r })), { k: 'line', r: null as RaceRow | null },
+          ...chasers.map((r) => ({ k: `p${r.player_id}`, r })), ...mineBelow.slice(0, 3).map((r) => ({ k: `p${r.player_id}`, r }))].map(({ k, r }) => (
+          <motion.div key={k} layout transition={{ type: 'spring', stiffness: 420, damping: 34 }}>
+            {r ? <Row r={r} /> : (
+              <div className="my-1 flex items-center gap-2"><span className="h-px flex-1 border-t border-dashed border-[#ffc400]/40" /></div>
+            )}
+          </motion.div>
+        ))}
       </div>
     </div>
+  )
+}
+
+/** A number that pops when it changes: a goal on the scoreboard, a point on a player. */
+function Pop({ v }: { v: number }) {
+  return (
+    <motion.span key={v} className="inline-block" initial={{ scale: 1.6, color: GOLD }} animate={{ scale: 1, color: 'currentColor' }}
+      transition={{ type: 'spring', stiffness: 380, damping: 18 }}>{v}</motion.span>
   )
 }
 
@@ -221,7 +233,7 @@ function MatchBoard({ m, race, card, selected, onPick, compact }: { m: LiveMatch
         </span>
         <div className="flex flex-col items-center">
           <span className="tabular rounded-md bg-black/40 px-3 font-display text-[2.4rem] font-black leading-[1.1] shadow-inner">
-            {m.home_score ?? 0}<span className="mx-1.5 text-paper/30">–</span>{m.away_score ?? 0}
+            <Pop v={m.home_score ?? 0} /><span className="mx-1.5 text-paper/30">–</span><Pop v={m.away_score ?? 0} />
           </span>
           <span className="mt-0.5 flex items-center gap-1.5 font-display text-[13px] font-black uppercase" style={{ color: SPOT }}>
             <span className="size-1.5 animate-pulse rounded-full" style={{ background: SPOT }} />{m.status === 'HALFTIME' ? 'half time' : m.live_minute ?? 'live'}
@@ -279,7 +291,7 @@ function OnNowRow({ s, p, pts, race }: { s?: LiveSquadPlayer; p: LiveMatchPlayer
           ))}
         </div>
       </div>
-      <span className="tabular font-display text-[2rem] font-black leading-none" style={{ color: GOLD }}>{pts}</span>
+      <span className="tabular font-display text-[2rem] font-black leading-none" style={{ color: GOLD }}><Pop v={pts} /></span>
     </div>
   )
 }

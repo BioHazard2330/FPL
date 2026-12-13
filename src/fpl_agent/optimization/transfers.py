@@ -391,7 +391,10 @@ def _player_gw_ev(conn: sqlite3.Connection, player_id: int, event: int, cache: d
     if key not in cache:
         from fpl_agent.models.track_record import apply
 
-        cache[key] = apply(conn, player_id, expected_points_window(conn, player_id, 1, from_event=event).total_median * view_factor(conn, player_id, event))
+        from fpl_agent.models.learned_correction import delta
+
+        base = expected_points_window(conn, player_id, 1, from_event=event).total_median + delta(conn, player_id, event)
+        cache[key] = apply(conn, player_id, max(0.0, base) * view_factor(conn, player_id, event))
     return cache[key]
 
 

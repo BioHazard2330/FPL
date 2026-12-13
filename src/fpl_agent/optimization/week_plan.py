@@ -248,6 +248,10 @@ def calibration_id(conn: sqlite3.Connection | None = None) -> str:
     base = f"{MODEL_VERSION}|{PROJECTION_REVISION}|{sizes}|default={MAX_ADJUSTMENT_FRACTION}|track={TRACK_K}|rot={ROT}{tuned}"
     views = signature(conn) if conn is not None else ""
     booked = chip_booking(conn) if conn is not None else {}
+    if conn is not None:
+        from fpl_agent.models.learned_correction import tag
+
+        base += f"|{tag(conn)}" if tag(conn) else ""
     base += f"|chips={json.dumps(booked, sort_keys=True)}" if booked else ""
     return f"{base}|views={views}" if views else base
 
