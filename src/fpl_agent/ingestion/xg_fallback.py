@@ -13,6 +13,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 PREFIX = "fotmob:"
+PITCH_PREFIX = "fotmob:pa:"
 SCALE_BOUNDS = (0.8, 1.5)
 MIN_OVERLAP = 200
 
@@ -68,7 +69,7 @@ def fill_from_fotmob(conn: sqlite3.Connection, season: str) -> dict:
     fpl_scale = None
     teams = _market_teams(conn, season)
     now = datetime.now(timezone.utc).isoformat()
-    matches = rows = 0
+    matches = rows = pitch_matches = 0
     for m in conn.execute(
         "SELECT id, fotmob_match_id, source, substr(kickoff_utc, 1, 10) AS day FROM match_intelligence WHERE status = 'FULL_TIME' AND substr(kickoff_utc, 1, 10) > ?",
         (last,),
@@ -79,7 +80,33 @@ def fill_from_fotmob(conn: sqlite3.Connection, season: str) -> dict:
         else:
             xg_scale, xa_scale = fotmob_scale
         match_key = f"{PREFIX}{m['fotmob_match_id']}"
-        if conn.execute("SELECT 1 FROM player_match_stats_history WHERE understat_match_id = ? LIMIT 1", (match_key,)).fetchone():
+        held = conn.execute("SELECT understat_player_id FROM player_match_stats_history WHERE understat_match_id = ? LIMIT 1",
+                            (match_key,)).fetchone()
+        if held is not None and str(held[0]).startswith(PITCH_PREFIX):
+            continue
+        # PitchAPI carries FotMob's own model, which the scale was measured on (BSD's xG is another model): it replaces
+        # provisional rows written from any other source (2026-12-13).
+        pitch = _pitch_rows(conn, m["id"])
+        if pitch:
+            conn.execute("DELETE FROM player_match_stats_history WHERE understat_match_id = ?", (match_key,))
+            wrote = 0
+            for pid, r in pitch.items():
+                if r["team_id"] not in teams:
+                    continue
+                conn.execute(
+                    "INSERT OR IGNORE INTO player_match_stats_history (understat_match_id, understat_player_id, player_id, market_team_id, "
+                    "season, match_date, minutes, goals, assists, shots, xg, xa, key_passes, yellow_cards, red_cards, retrieved_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?)",
+                    (match_key, f"{PITCH_PREFIX}{pid}", pid, teams[r["team_id"]], season, m["day"], r["minutes"], r["goals"], r["assists"],
+                     r["shots"], r["xg"] * fotmob_scale[0], r["xa"] * fotmob_scale[1], r["key_passes"], now),
+                )
+                wrote += 1
+            if wrote:
+                matches += 1
+                rows += wrote
+                pitch_matches += 1
+            continue
+        if held is not None:
             continue
         wrote = 0
         for s in conn.execute(
@@ -101,8 +128,22 @@ def fill_from_fotmob(conn: sqlite3.Connection, season: str) -> dict:
             matches += 1
             rows += wrote
     conn.commit()
-    return {"matches": matches, "rows": rows, "fotmob_scale": [round(x, 3) for x in fotmob_scale],
+    return {"matches": matches, "rows": rows, "pitchapi_matches": pitch_matches, "fotmob_scale": [round(x, 3) for x in fotmob_scale],
             "fpl_scale": [round(x, 3) for x in fpl_scale] if fpl_scale else None}
+
+
+def _pitch_rows(conn: sqlite3.Connection, match_row_id: int) -> dict | None:
+    try:
+        from datetime import date
+
+        from fpl_agent.providers import pitchapi
+
+        if not pitchapi.available():
+            return None
+        r = conn.execute("SELECT kickoff_utc, home_team_id, away_team_id FROM match_intelligence WHERE id = ?", (match_row_id,)).fetchone()
+        return pitchapi.match_xg(conn, date.fromisoformat(r[0][:10]), r[1], r[2])
+    except Exception:
+        return None
 
 
 def clear_provisional(conn: sqlite3.Connection, season: str) -> int:

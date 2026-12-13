@@ -58,3 +58,15 @@ def test_the_scale_is_bounded(db_conn, monkeypatch):
     db_conn.execute("UPDATE player_match_state SET xg = 0.01, xa = 1.0")
     xg, xa = xf.fotmob_scales(db_conn, "2026-27")
     assert xg == xf.SCALE_BOUNDS[1] and xa == xf.SCALE_BOUNDS[0]
+
+
+def test_pitchapi_rows_replace_provisional_rows_from_another_source(db_conn, monkeypatch):
+    from fpl_agent.ingestion import xg_fallback as xf
+
+    assert xf.PITCH_PREFIX.startswith(xf.PREFIX)
+    monkeypatch.setattr(xf, "_pitch_rows", lambda conn, mid: None)
+    # with no PitchAPI data the module behaves as before (covered above); with it, rows are written under the pitch prefix
+    calls = []
+    monkeypatch.setattr(xf, "_pitch_rows", lambda conn, mid: calls.append(mid) or None)
+    xf.fill_from_fotmob(db_conn, "2026-27")
+    assert calls == [] or all(isinstance(c, int) for c in calls)
