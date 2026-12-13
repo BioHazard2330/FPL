@@ -531,6 +531,14 @@ def sync_match(
             f"DELETE FROM match_events WHERE match_id = ? AND source = ? AND source_event_id NOT IN ({','.join('?' * len(ids))})",
             (match_id, source, *ids),
         )
+        # One feed's record per match: another source's copy of the same incidents goes (2026-12-13: Colwill's 20' goal
+        # listed twice, "assist by P. Neto" from BSD and "Pedro Neto" from FotMob). Kept aside first so an incident
+        # already announced from that source is not announced again.
+        announced = {(r[0], r[1], r[2]) for r in conn.execute(
+            "SELECT minute, event_type, player_id FROM match_events WHERE match_id = ? AND source != ?", (match_id, source))}
+        conn.execute("DELETE FROM match_events WHERE match_id = ? AND source != ?", (match_id, source))
+    else:
+        announced = set()
 
     for me in current_events:
         event_team_id = home_fpl_team_id if me.is_home else (away_fpl_team_id if me.is_home is False else None)
@@ -544,7 +552,7 @@ def sync_match(
         already_known = conn.execute(
             "SELECT 1 FROM match_events WHERE match_id=? AND source=? AND source_event_id=?",
             (match_id, source, me.source_event_id),
-        ).fetchone() is not None
+        ).fetchone() is not None or (me.minute, me.event_type, event_player_id) in announced
         conn.execute(
             "INSERT INTO match_events "
             "(match_id, source, source_event_id, minute, event_type, team_id, player_id, description, retrieved_at) "

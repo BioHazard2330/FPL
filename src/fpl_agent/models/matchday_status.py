@@ -135,8 +135,28 @@ def banned_for_match(conn: sqlite3.Connection, match_id: int) -> set[int]:
         "WHERE u.match_id = ? AND LOWER(COALESCE(u.kind, '')) LIKE '%suspen%' AND p.status = 'a'", (match_id,))}
 
 
+_SHEET_CACHE: dict[str, tuple[tuple, dict]] = {}
+
+
 def latest_sheet_roles(conn: sqlite3.Connection) -> dict[int, tuple[str, str]]:
-    """Each player's role in the most recent finished match whose official sheet is stored: {player_id: (role, kickoff)}."""
+    """Each player's role in the most recent finished match whose official sheet is stored: {player_id: (role, kickoff)}.
+    Kept until a finished match or a sheet row changes (2026-12-13: rebuilt on every projection, 1,433 times and 100 of
+    132 seconds of a cold dashboard build)."""
+    sig = tuple(conn.execute(
+        "SELECT (SELECT COUNT(*) FROM match_intelligence WHERE status = 'FULL_TIME'), "
+        "(SELECT MAX(retrieved_at) FROM match_intelligence WHERE status = 'FULL_TIME'), (SELECT MAX(rowid) FROM player_match_state)"
+    ).fetchone())
+    key = str(conn.execute("PRAGMA database_list").fetchone()[2])
+    hit = _SHEET_CACHE.get(key)
+    if hit and hit[0] == sig and key:
+        return hit[1]
+    out = _latest_sheet_roles(conn)
+    if key:
+        _SHEET_CACHE[key] = (sig, out)
+    return out
+
+
+def _latest_sheet_roles(conn: sqlite3.Connection) -> dict[int, tuple[str, str]]:
     rows = conn.execute(
         """
         SELECT p.id AS pid, mi.kickoff_utc AS k, s.started AS st, s.minutes AS mn

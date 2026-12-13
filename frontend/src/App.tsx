@@ -1,5 +1,8 @@
 import { lazy, Suspense, type CSSProperties } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { motion, useReducedMotion } from 'motion/react'
+import { Toaster } from 'sonner'
+import { LiveToasts } from '@/components/shell/LiveToasts'
 import { AppSidebar } from '@/components/shell/AppSidebar'
 import { ContextHeader } from '@/components/shell/ContextHeader'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -81,6 +84,7 @@ function sheen(e: React.PointerEvent) {
 function App() {
   const location = useLocation()
   const live = useLiveMeta()
+  const reduceMotion = useReducedMotion()
   if (location.pathname === '/arena') {
     return <Suspense fallback={<div className="fixed inset-0 grid place-items-center bg-[#0a0d14] font-display text-2xl font-black uppercase text-paper/60">Switching on the floodlights</div>}><ArenaScreen /></Suspense>
   }
@@ -101,6 +105,9 @@ function App() {
           <Atmosphere />
           <div className="screen-frame">
           <Suspense fallback={<RouteFallback />}>
+          {/* each screen rises in as it opens (Motion); keyed by path so a new screen always enters */}
+          <motion.div key={location.pathname} initial={reduceMotion ? false : { opacity: 0, y: 18, filter: 'blur(6px)' }}
+            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
           <Routes>
             <Route path="/" element={<CommandScreen />} />
             <Route path="/my-team" element={<MyTeamScreen />} />
@@ -138,6 +145,7 @@ function App() {
             <Route path="/market" element={<Navigate to="/scout" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </motion.div>
           </Suspense>
           </div>
         </main>
@@ -148,6 +156,12 @@ function App() {
       <Wire />
       <GoalTakeover />
       {location.pathname === '/' && <Suspense fallback={null}><ProgrammeIntro /></Suspense>}
+      <LiveToasts />
+      <Toaster position="bottom-right" theme="dark" gap={10} visibleToasts={4} toastOptions={{ unstyled: true, classNames: {
+        toast: 'flex w-[22rem] items-stretch overflow-hidden rounded-xl border border-white/10 bg-[#0d1218]/95 text-paper shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95)] backdrop-blur-md',
+        title: 'font-display text-[1.25rem] font-black uppercase leading-none',
+        description: 'mt-1 text-[12.5px] text-paper/65',
+      } }} />
     </SidebarProvider>
   )
 }

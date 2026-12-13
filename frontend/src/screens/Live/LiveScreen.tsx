@@ -1,4 +1,4 @@
-import Chart from 'react-apexcharts'
+import { Columns, Trend } from '@/components/charts/Trend'
 import { LivePlayByPlay, anyInPlay, useLiveMatches } from '@/components/match/PlayByPlay'
 import { Note } from '@/components/ui/Info'
 import { Link } from 'react-router-dom'
@@ -14,7 +14,7 @@ import { useLiveState } from '@/lib/liveStore'
 import { describeChange, eventLabel } from '@/lib/text'
 import { relativeTime } from '@/lib/time'
 import { useCrowd } from '@/lib/crowd'
-import { CHART_COLORS, areaFade, barFill, baseChart, formatRank, intAxisLabels, lastPoint, rankAxisLabels } from '@/lib/chartTheme'
+import { CHART_COLORS, formatRank } from '@/lib/chartTheme'
 import { ScreenError } from '@/components/shell/ScreenStates'
 import type { LiveMatchEvent, LiveSnapshot, LiveSquadPlayer } from '@/lib/types'
 import { ScreenTabs, useScreenTab, type ScreenTab } from '@/components/shell/ScreenTabs'
@@ -69,6 +69,8 @@ function LiveSkeleton() {
     </div>
   )
 }
+
+const clockLabel = (t: string) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 
 export function LiveScreen() {
   const pbpMatches = useLiveMatches()
@@ -294,62 +296,18 @@ export function LiveScreen() {
             <div className="mb-3 text-[13px] font-bold text-text-faint">
               Your points through the gameweek
             </div>
-            <Chart
-              type="area"
-              height={220}
-              options={baseChart({
-                chart: { type: 'area' },
-                fill: areaFade(),
-                stroke: { curve: 'stepline' },
-                colors: [CHART_COLORS.primary],
-                xaxis: { type: 'datetime', labels: { datetimeUTC: false } },
-                yaxis: { labels: intAxisLabels },
-                tooltip: { x: { format: 'HH:mm' } },
-                annotations: lastPoint(
-                  new Date(charts.intragame.timestamps[charts.intragame.timestamps.length - 1]).getTime(),
-                  charts.intragame.points[charts.intragame.points.length - 1],
-                  CHART_COLORS.primary,
-                  `${charts.intragame.points[charts.intragame.points.length - 1]}`,
-                ),
-              })}
-              series={[{
-                name: 'Points',
-                data: charts.intragame.timestamps.map((t, i) => [new Date(t).getTime(), charts!.intragame!.points[i]]),
-              }]}
-            />
+            <Trend height={220} step color={CHART_COLORS.primary} name="points"
+              points={charts.intragame.timestamps.map((t, i) => ({ x: new Date(t).getTime(), label: clockLabel(t), y: charts!.intragame!.points[i] }))} />
           </div>
           <div className="bg-void px-10 py-8">
             <div className="mb-3 text-[13px] font-bold text-text-faint">
               Your rank through the gameweek
             </div>
-            <Chart
-              type="area"
-              height={220}
-              options={baseChart({
-                chart: { type: 'area' },
-                fill: areaFade(0.5, true),
-                colors: [CHART_COLORS.secondary],
-                // Reversed: a lower overall rank is better, so an unreversed
-                // axis would draw a real climb up the leaderboard as a fall.
-                stroke: { curve: 'stepline' },
-                xaxis: { type: 'datetime', labels: { datetimeUTC: false } },
-                yaxis: { reversed: true, labels: rankAxisLabels },
-                tooltip: { x: { format: 'HH:mm' } },
-                annotations: (() => {
-                  const ranked = charts.intragame.timestamps
-                    .map((t, i) => ({ t: new Date(t).getTime(), r: charts.intragame!.rank[i] }))
-                    .filter((pt): pt is { t: number; r: number } => pt.r !== null)
-                  const end = ranked[ranked.length - 1]
-                  return end ? lastPoint(end.t, end.r, CHART_COLORS.secondary, formatRank(end.r)) : undefined
-                })(),
-              })}
-              series={[{
-                name: 'Rank',
-                data: charts.intragame.timestamps
-                  .map((t, i) => [new Date(t).getTime(), charts!.intragame!.rank[i]] as [number, number | null])
-                  .filter((pt): pt is [number, number] => pt[1] !== null),
-              }]}
-            />
+            <Trend height={220} step reversed color={CHART_COLORS.secondary} name="rank" format={formatRank}
+              points={charts.intragame.timestamps.flatMap((t, i) => {
+                const r = charts!.intragame!.rank[i]
+                return r === null ? [] : [{ x: new Date(t).getTime(), label: clockLabel(t), y: r }]
+              })} />
           </div>
         </div>
       )}
@@ -381,70 +339,22 @@ export function LiveScreen() {
           {charts.rank.events.length > 1 && (
             <div className="bg-void px-10 py-8">
               <div className="mb-3 text-[13px] font-bold text-text-faint">Overall rank</div>
-              <Chart
-                type="area"
-                height={260}
-                options={baseChart({
-                  chart: { type: 'area' },
-                  fill: areaFade(0.5, true),
-                  colors: [CHART_COLORS.primary],
-                  xaxis: { categories: charts.rank.events.map((e) => `GW${e}`), labels: { style: { cssClass: 'tabular' } } },
-                  // Reversed: a lower overall rank is better, so an unreversed
-                  // axis would draw a real climb as a fall.
-                  yaxis: { reversed: true, labels: rankAxisLabels },
-                  markers: { size: 4 },
-                  annotations: lastPoint(
-                    `GW${charts.rank.events[charts.rank.events.length - 1]}`,
-                    charts.rank.values[charts.rank.values.length - 1],
-                    CHART_COLORS.primary,
-                    formatRank(charts.rank.values[charts.rank.values.length - 1]),
-                  ),
-                })}
-                series={[{ name: 'Overall rank', data: charts.rank.values }]}
-              />
+              <Trend height={260} reversed color={CHART_COLORS.primary} name="overall rank" format={formatRank}
+                points={charts.rank.events.map((e, i) => ({ x: e, label: `GW${e}`, y: charts!.rank.values[i] }))} />
             </div>
           )}
           {charts.cumulative_points.events.length > 1 && (
             <div className="bg-void px-10 py-8">
               <div className="mb-3 text-[13px] font-bold text-text-faint">Cumulative points</div>
-              <Chart
-                type="area"
-                height={260}
-                options={baseChart({
-                  chart: { type: 'area' },
-                  fill: areaFade(),
-                  colors: [CHART_COLORS.secondary],
-                  xaxis: { categories: charts.cumulative_points.events.map((e) => `GW${e}`), labels: { style: { cssClass: 'tabular' } } },
-                  yaxis: { labels: intAxisLabels },
-                  markers: { size: 4 },
-                  annotations: lastPoint(
-                    `GW${charts.cumulative_points.events[charts.cumulative_points.events.length - 1]}`,
-                    charts.cumulative_points.values[charts.cumulative_points.values.length - 1],
-                    CHART_COLORS.secondary,
-                    `${charts.cumulative_points.values[charts.cumulative_points.values.length - 1]}`,
-                  ),
-                })}
-                series={[{ name: 'Cumulative points', data: charts.cumulative_points.values }]}
-              />
+              <Trend height={260} color={CHART_COLORS.secondary} name="season points"
+                points={charts.cumulative_points.events.map((e, i) => ({ x: e, label: `GW${e}`, y: charts!.cumulative_points.values[i] }))} />
             </div>
           )}
           {charts.captain_contribution.events.length > 1 && (
             <div className={`bg-void px-10 py-8 ${chartCols > 1 ? 'lg:col-span-2' : ''}`}>
               <div className="mb-3 text-[13px] font-bold text-text-faint">Captain points per GW</div>
-              <Chart
-                type="bar"
-                height={220}
-                options={baseChart({
-                  chart: { type: 'bar' },
-                  fill: barFill(),
-                  colors: [CHART_COLORS.accent],
-                  dataLabels: { enabled: true, offsetY: -22, style: { fontSize: '12px', fontWeight: 700, colors: ['var(--text)'] }, background: { enabled: false } },
-                  plotOptions: { bar: { dataLabels: { position: 'top' } } },
-                  xaxis: { categories: charts.captain_contribution.events.map((e) => `GW${e}`), labels: { style: { cssClass: 'tabular' } } },
-                  yaxis: { labels: intAxisLabels },
-                })}
-                series={[{ name: 'Captain points', data: charts.captain_contribution.values }]}
-              />
+              <Columns height={220} color={CHART_COLORS.accent} labels={charts.captain_contribution.events.map((e) => `GW${e}`)}
+                values={charts.captain_contribution.values} />
             </div>
           )}
         </div>

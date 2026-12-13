@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { VerdictTag } from '@/components/verdict/VerdictTag'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -102,6 +103,10 @@ export function ExplorerScreen() {
     )
   }
   const grid = 'explorer-grid'
+  const maxOf: Record<string, number> = {
+    xp_five: Math.max(0, ...filtered.map((r) => (typeof r.xp_five === 'number' ? r.xp_five : 0))),
+    xp_next: Math.max(0, ...filtered.map((r) => (typeof r.xp_next === 'number' ? r.xp_next : 0))),
+  }
 
   return (
     <div className="data-in pb-16">
@@ -112,7 +117,7 @@ export function ExplorerScreen() {
         stats={(() => {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const r: any[] = filtered as any[]
-          const xpKey = r.length && 'xp_5' in r[0] ? 'xp_5' : r.length && 'xp' in r[0] ? 'xp' : null
+          const xpKey = r.length && 'xp_five' in r[0] ? 'xp_five' : r.length && 'xp_next' in r[0] ? 'xp_next' : null
           const top = xpKey ? [...r].sort((a, b) => (b[xpKey] ?? 0) - (a[xpKey] ?? 0))[0] : null
           return [
             { label: 'Players shown', value: filtered.length, sub: `of ${rows.length}` },
@@ -152,13 +157,14 @@ export function ExplorerScreen() {
       <section className="px-10 py-4">
         <div className="overflow-x-auto">
         <div className="min-w-[66rem]">
-        <div className={`${grid} border-b border-divider pb-2`}>
+        <div className={`${grid} sticky top-0 z-10 border-b border-divider bg-panel/95 pb-2 pt-2 backdrop-blur`}>
           <span className="text-[12px] text-text-faint">Player</span>
           {COLUMNS.map(header)}
           <span className="text-[12px] text-text-faint">Next three</span>
         </div>
         {filtered.slice(0, shown).map((p) => (
-          <div key={p.player_id} className={`${grid} border-b border-divider py-1.5 text-sm`}>
+          <motion.div key={p.player_id} layout="position" transition={{ type: 'spring', stiffness: 520, damping: 42 }}
+            className={`${grid} border-b border-divider py-1.5 text-sm hover:bg-raised/40`}>
             <div className="flex min-w-0 items-center gap-2.5">
               <PlayerPhoto code={p.photo_code} teamCode={p.team_code} isGkp={p.position === 'GKP'} className="h-9 w-7 shrink-0" />
               <div className="min-w-0">
@@ -176,7 +182,13 @@ export function ExplorerScreen() {
                 c.key === 'luck_z' && p.luck_z !== null
                   ? p.luck_z >= 1.5 ? 'text-broadcast-gold' : p.luck_z <= -1.5 ? 'text-broadcast-blue' : 'text-text-muted'
                   : c.key === 'xp_five' || c.key === 'xp_next' ? 'font-bold text-pitch-green' : 'text-text'
-              return <span key={c.key} className={`tabular text-right ${tone}`}>{text || '–'}</span>
+              const bar = (c.key === 'xp_five' || c.key === 'xp_next') && typeof p[c.key] === 'number' ? Math.min(1, (p[c.key] as number) / (maxOf[c.key] || 1)) : 0
+              return (
+                <span key={c.key} className={`tabular relative text-right ${tone}`}>
+                  {bar > 0 && <span className="absolute inset-y-0.5 right-0 rounded-sm bg-pitch-green/15" style={{ width: `${bar * 100}%` }} />}
+                  <span className="relative">{text || '–'}</span>
+                </span>
+              )
             })}
             <div className="flex gap-1">
               {p.fixtures.map((f, i) => (
@@ -185,7 +197,7 @@ export function ExplorerScreen() {
                 </span>
               ))}
             </div>
-          </div>
+          </motion.div>
         ))}
         </div>
         </div>
@@ -195,9 +207,6 @@ export function ExplorerScreen() {
             Show {Math.min(PAGE, filtered.length - shown)} more
           </button>
         )}
-        <p className="mt-6 max-w-3xl text-[13px] leading-relaxed text-text-faint">
-          xP is the model&apos;s expected points; xP×5 is its total over the next five gameweeks, with the small rotation discount it applies to each extra fixture. Mins is minutes played over the minutes available to a club that has played every gameweek so far. A star after a fixture is an away match. Luck is not a forecast: a finisher who is really better than his chances stays above them.
-        </p>
       </section>
     </div>
   )

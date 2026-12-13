@@ -1,14 +1,13 @@
 import { minuteLabel } from '@/lib/minute'
 import { PlayByPlay } from '@/components/match/PlayByPlay'
 import { Link, useParams } from 'react-router-dom'
-import Chart from 'react-apexcharts'
+import { XgRace } from '@/components/charts/Trend'
 import { Masthead } from '@/components/shell/Masthead'
 import { AtmosphereTint } from '@/components/shell/Atmosphere'
 import { clubColors } from '@/lib/clubs'
 import { Skel, SkelMasthead, ScreenError } from '@/components/shell/ScreenStates'
 import { crestUrl, fetchMatchReport } from '@/lib/api'
 import { useFetch } from '@/lib/useFetch'
-import { CHART_COLORS, areaFade, baseChart, intAxisLabels } from '@/lib/chartTheme'
 import { MomentumBand, type MomentumMarker } from '@/components/football/MomentumBand'
 import { MatchAnalyst } from '@/components/match/MatchAnalyst'
 import type { LiveShot, MatchInsight, MatchLineupRow, MatchReview, MatchTimelineRow, MatchTeamStats } from '@/lib/types'
@@ -226,12 +225,6 @@ function ShotQuality({ shots, homeTeamId, homeShort, awayShort }: {
   homeSeries.push([lastMinute, homeSeries[homeSeries.length - 1][1]])
   awaySeries.push([lastMinute, awaySeries[awaySeries.length - 1][1]])
 
-  const bubbleHome: [number, number, number][] = chronological
-    .filter((s) => s.team_id === homeTeamId && s.xg !== null)
-    .map((s) => [s.minute, 1, Number((s.xg as number).toFixed(2))])
-  const bubbleAway: [number, number, number][] = chronological
-    .filter((s) => s.team_id !== homeTeamId && s.xg !== null)
-    .map((s) => [s.minute, 0, Number((s.xg as number).toFixed(2))])
 
   return (
     <div className="border-b border-divider px-10 py-8">
@@ -241,45 +234,9 @@ function ShotQuality({ shots, homeTeamId, homeShort, awayShort }: {
         <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-broadcast-blue" /> {awayShort}</span>
       </div>
 
-      <div className="mb-2 text-[12px] font-bold text-text-faint">xG race</div>
-      <Chart
-        type="area"
-        height={220}
-        options={baseChart({
-          chart: { type: 'area' },
-          fill: areaFade(0.2),
-          stroke: { width: 3, curve: 'stepline' },
-          colors: [CHART_COLORS.primary, CHART_COLORS.secondary],
-          xaxis: { type: 'numeric', title: { text: 'Minute' }, labels: { formatter: (v: string) => `${Math.round(Number(v))}'`, style: { cssClass: 'tabular' } } },
-          yaxis: { title: { text: 'xG' }, labels: intAxisLabels, decimalsInFloat: 2 },
-          tooltip: { x: { formatter: (v: number) => `${Math.round(v)}'` } },
-        })}
-        series={[
-          { name: homeShort, data: homeSeries },
-          { name: awayShort, data: awaySeries },
-        ]}
-      />
-
-      <div className="mb-2 mt-8 text-[12px] font-bold text-text-faint">
-        Every chance, by minute &middot; bubble size = xG
-      </div>
-      <Chart
-        type="bubble"
-        height={140}
-        options={baseChart({
-          chart: { type: 'bubble' },
-          colors: [CHART_COLORS.primary, CHART_COLORS.secondary],
-          fill: { opacity: 0.7 },
-          stroke: { width: 2, colors: ['var(--panel)'] },
-          xaxis: { type: 'numeric', title: { text: 'Minute' }, tickAmount: 6, labels: { formatter: (v: string) => `${Math.round(Number(v))}'`, style: { cssClass: 'tabular' } } },
-          yaxis: { show: false, min: -0.5, max: 1.5 },
-          tooltip: { y: { formatter: (v: number) => `${v.toFixed(2)} xG` } },
-        })}
-        series={[
-          { name: homeShort, data: bubbleHome },
-          { name: awayShort, data: bubbleAway },
-        ]}
-      />
+      <XgRace home={homeSeries} away={awaySeries} homeName={homeShort} awayName={awayShort}
+        shots={chronological.filter((s) => s.xg !== null).map((s) => ({ minute: s.minute, xg: s.xg as number, home: s.team_id === homeTeamId,
+          goal: (s.outcome ?? '').toLowerCase() === 'goal' }))} />
     </div>
   )
 }

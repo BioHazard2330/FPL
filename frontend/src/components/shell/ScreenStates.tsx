@@ -15,7 +15,7 @@
  * design system has no rounded cards, so a rounded skeleton would be
  * previewing a page that never arrives. */
 export function Skel({ className = '' }: { className?: string }) {
-  return <div className={`bg-raised ${className}`} />
+  return <div className={`skel-shimmer rounded-md bg-raised ${className}`} />
 }
 
 /** The masthead rule every screen opens with. */

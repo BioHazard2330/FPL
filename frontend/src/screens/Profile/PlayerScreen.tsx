@@ -5,13 +5,13 @@ import { FootballRead } from '@/components/football/FootballRead'
 import { GodsEye } from '@/components/football/GodsEye'
 import { PlayerVerdict } from '@/components/verdict/PlayerVerdict'
 import { Link, useParams } from 'react-router-dom'
-import Chart from 'react-apexcharts'
+import { Trend } from '@/components/charts/Trend'
 import { Masthead } from '@/components/shell/Masthead'
 import { clubColors } from '@/lib/clubs'
 import { AtmosphereTint } from '@/components/shell/Atmosphere'
 import { FixtureRun, RunPressure } from '@/components/football/FixtureRun'
 import { Skel, SkelMasthead, SkelTable, ScreenError } from '@/components/shell/ScreenStates'
-import { CHART_COLORS, areaFade, baseChart, lastPoint } from '@/lib/chartTheme'
+import { CHART_COLORS } from '@/lib/chartTheme'
 import { crestUrl, fetchPlayerProfile } from '@/lib/api'
 import { HeroPhoto } from '@/components/ui/HeroPhoto'
 import { ProjectionBand } from '@/components/shell/ProjectionBand'
@@ -315,25 +315,8 @@ export function PlayerScreen() {
       {p.price_history.length > 1 && (
         <div className="border-t border-divider px-10 py-8">
           <div className="mb-3 text-[13px] font-bold text-text-faint">Price</div>
-          <Chart
-            type="area"
-            height={180}
-            options={baseChart({
-              chart: { type: 'area' },
-              fill: areaFade(0.3),
-              colors: [CHART_COLORS.secondary],
-              stroke: { width: 3, curve: 'stepline' },
-              annotations: lastPoint(
-                shortDate(p.price_history[p.price_history.length - 1].valid_from),
-                p.price_history[p.price_history.length - 1].price_m,
-                CHART_COLORS.secondary,
-                `£${p.price_history[p.price_history.length - 1].price_m.toFixed(1)}m`,
-              ),
-              xaxis: { categories: p.price_history.map((r) => shortDate(r.valid_from)), labels: { style: { cssClass: 'tabular' } } },
-              yaxis: { labels: { formatter: (v: number) => `£${v.toFixed(1)}m`, style: { cssClass: 'tabular' } } },
-            })}
-            series={[{ name: 'Price', data: p.price_history.map((r) => r.price_m) }]}
-          />
+          <Trend height={180} step color={CHART_COLORS.secondary} name="price" format={(v) => `£${v.toFixed(1)}m`}
+            points={p.price_history.map((r, i) => ({ x: i, label: shortDate(r.valid_from), y: r.price_m }))} />
         </div>
       )}
     </div>

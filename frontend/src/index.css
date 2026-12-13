@@ -1226,3 +1226,59 @@ html[data-atmo] main::after { opacity: 1; }
 /* The season film pins its scenes with position: fixed; any animated transform on an ancestor (the page-entry rise)
    turns that into "fixed to the ancestor" and the scene scrolls off black. The film makes its own entrance. */
 .screen-frame > * > .story, .screen-frame > .data-in:has(> .story) { animation: none !important; transform: none !important; }
+
+/* visx charts (components/charts/Trend.tsx): the latest point breathes */
+@keyframes trend-pulse { 0%, 100% { transform: scale(0.6); opacity: 0.45 } 50% { transform: scale(1.4); opacity: 0 } }
+.trend-pulse { transform-box: fill-box; transform-origin: center; animation: trend-pulse 2.4s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce) { .trend-pulse { animation: none } }
+
+/* ---- Craft layer (2026-12-13) ------------------------------------------------------------------------------------- */
+/* Sections rise in as they scroll into view: CSS scroll-driven animation, no JavaScript, nothing for old browsers. */
+@supports (animation-timeline: view()) {
+  .screen-frame section:not(.no-reveal) {
+    animation: craft-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 28%;
+  }
+}
+@keyframes craft-reveal { from { opacity: 0; transform: translateY(28px) scale(0.985); } to { opacity: 1; transform: none; } }
+
+/* Cards with a photo or crest lift towards the pointer and catch the light. */
+.screen-frame :is(a, button):has(img)[class*="rounded"] {
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, filter 260ms ease;
+}
+.screen-frame :is(a, button):has(img)[class*="rounded"]:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 34px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  filter: saturate(1.08) brightness(1.04);
+}
+.screen-frame :is(a, button):has(img)[class*="rounded"]:active { transform: translateY(-1px) scale(0.99); transition-duration: 90ms; }
+
+/* Film grain: a fixed, faint noise over the whole app, the texture broadcast graphics have and flat UI lacks. */
+body::after {
+  content: ""; position: fixed; inset: -50%; z-index: 80; pointer-events: none; opacity: 0.045; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: craft-grain 1.2s steps(6) infinite;
+}
+@keyframes craft-grain {
+  0% { transform: translate(0, 0); } 20% { transform: translate(-3%, 2%); } 40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); } 80% { transform: translate(3%, 3%); } 100% { transform: translate(0, 0); }
+}
+
+/* Loading shapes shimmer instead of sitting flat. */
+.skel-shimmer { position: relative; overflow: hidden; }
+.skel-shimmer::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  animation: craft-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes craft-shimmer { to { transform: translateX(100%); } }
+
+/* Live things breathe: anything marked live on a screen with matches on gets a slow red halo. */
+.is-live .live-breathe { animation: craft-breathe 2.6s ease-in-out infinite; }
+@keyframes craft-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 70, 20, 0); } 50% { box-shadow: 0 0 0 6px rgba(255, 70, 20, 0.16); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-frame section, body::after, .skel-shimmer::after, .is-live .live-breathe { animation: none !important; }
+  .screen-frame :is(a, button):has(img)[class*="rounded"]:hover { transform: none; }
+}
