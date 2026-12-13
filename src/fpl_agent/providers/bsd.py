@@ -160,13 +160,30 @@ def shot_id(s: dict) -> str:
     return f"bsd-{s.get('min')}+{s.get('added') or 0}-{s.get('player_id')}-{pos.get('x')}-{pos.get('y')}"
 
 
+def live_clock(event: dict, now: datetime | None = None) -> int | None:
+    """The minute from when BSD says the half actually kicked off, not its `current_minute` (2026-12-13: minute 3 seven
+    minutes in). 45 or 90 are held while the half runs into stoppage time."""
+    status = (event.get("status") or "").lower()
+    if status not in ("1st_half", "2nd_half"):
+        return None
+    try:
+        start = datetime.fromisoformat(str(event.get("period_started_at")).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    gone = ((now or datetime.now(timezone.utc)) - start).total_seconds() / 60
+    if gone < 0 or gone > 70:
+        return None
+    base, cap = (0, 45) if status == "1st_half" else (45, 90)
+    return min(cap, base + int(gone) + 1)
+
+
 def translate(event: dict, stats: dict, player_stats: dict, lineups: dict, incidents: dict, match_id: str,
               home_name: str, away_name: str) -> dict:
     """BSD's event payloads -> the subset of FotMob's matchDetails shape the parsers read."""
     status = (event.get("status") or "").lower()
     finished = status in FINISHED_STATUSES
     started = finished or status in LIVE_STATUSES
-    minute = _int(event.get("current_minute"))
+    minute = live_clock(event) or _int(event.get("current_minute"))
     short = "HT" if status == "halftime" else (f"{minute}’" if started and not finished and minute is not None else None)
     home_tid, away_tid = f"bsd:{event.get('home_team_id')}", f"bsd:{event.get('away_team_id')}"
     lu = (lineups or {}).get("lineups") or {}

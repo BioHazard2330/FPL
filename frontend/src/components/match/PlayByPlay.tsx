@@ -236,3 +236,31 @@ export function PitchFor({ fotmobId, className = '', frame }: { fotmobId: string
   const pitch = <LivePitch key={url} url={url} className={className} />
   return frame ? <div className={frame}>{pitch}</div> : pitch
 }
+
+/** Matchday TV's play by play: the selected match's last lines, newest first, goals and cards marked, every 8 seconds. */
+export function TvTicker({ fotmobId, rows = 7 }: { fotmobId: string; rows?: number }) {
+  const state = useFetch(() => getJson<Payload>(`/api/playbyplay?match=${fotmobId}`), [fotmobId], 8000)
+  const events = state.status === 'ready' ? (state.data.events ?? []) : []
+  if (!events.length) return null
+  const shown = [...events].reverse().filter((r) => r.text).slice(0, rows)
+  return (
+    <div className="tv-glass shrink-0 p-2">
+      <div className="space-y-1">
+        {shown.map((r) => {
+          const goal = isGoal(r)
+          const mark = MARK[r.kind]
+          return (
+            <div key={r.id} className={`grid grid-cols-[2.4rem_minmax(0,1fr)] items-start gap-2 rounded-md px-1.5 py-1 ${goal ? 'bg-[#ffc400]/15 ring-1 ring-[#ffc400]/50' : ''}`}>
+              <span className="tabular pt-[1px] text-right font-display text-[14px] font-black text-paper/70">{clock(r)}</span>
+              <span className={`text-[13px] leading-snug ${goal || r.key ? 'font-bold text-paper' : 'text-paper/70'}`}>
+                {goal && <span className="mr-1.5 rounded-sm bg-[#ffc400] px-1 font-display text-[11px] font-black text-ink">GOAL</span>}
+                {!goal && mark && <span className={`mr-1.5 rounded-sm px-1 font-display text-[11px] font-black ${mark.tone}`}>{mark.label}</span>}
+                <span className="line-clamp-2">{r.text}</span>
+              </span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

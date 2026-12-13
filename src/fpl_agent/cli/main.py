@@ -3908,6 +3908,12 @@ def live_match_poll_cmd(interval: int, max_hours: float, gated: bool):
                 if res is None:
                     return None
                 try:
+                    from fpl_agent.ingestion.live_ticker import apply_ticker_overlay
+
+                    apply_ticker_overlay(conn, res["match_id"])
+                except Exception as e:
+                    click.echo(f"live-match-poll: commentary overlay failed ({e}) - continuing", err=True)
+                try:
                     fill_xg_from_fpl(conn, res["match_id"], maybe_fetch_live_payload(conn))
                 except Exception as e:
                     click.echo(f"live-match-poll: FPL xG fill failed ({e}) - continuing", err=True)

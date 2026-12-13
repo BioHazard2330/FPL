@@ -237,6 +237,39 @@ def match_live(match_id: str, now: float | None = None, fetch=None) -> dict | No
     return state
 
 
+PAGE_URL = "https://www.fotmob.com/match/{number}"
+_PAGE_TRIED: dict[str, float] = {}
+PAGE_RETRY_SECONDS = 600.0
+_SUPERLIVE = re.compile(r'superLiveUrl":"(https://pub\.fotmob\.com/[^"]+)"')
+
+
+def page_pitch_url(number: str, fetch=None) -> str | None:
+    """The Live Pitch link from FotMob's public match page, the one a browser loads (2026-12-13: its match API refuses
+    unsigned requests, so links built from the Premier League's Opta ids lacked Sportradar's id and never played). Read at
+    most once per match every ten minutes; kept only when it carries Sportradar's id."""
+    now = time.monotonic()
+    if now - _PAGE_TRIED.get(number, -1e9) < PAGE_RETRY_SECONDS:
+        return None
+    _PAGE_TRIED[number] = now
+    try:
+        html = (fetch or _fetch_page)(PAGE_URL.format(number=number))
+    except requests.RequestException as exc:
+        _logger.info("match page for %s unavailable: %s", number, exc)
+        return None
+    m = _SUPERLIVE.search(html or "")
+    if not m:
+        return None
+    url = m.group(1).replace("\\u0026", "&").replace("\\/", "/")
+    return url if url.startswith(PITCH_HOST) and "srmatchid=" in url else None
+
+
+def _fetch_page(url: str) -> str:
+    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                                                 "Chrome/124 Safari/537.36"}, timeout=_TIMEOUT_SECONDS)
+    r.raise_for_status()
+    return r.text
+
+
 def _remember_pitch(match_id: str, url: str) -> None:
     try:
         from fpl_agent.database.connection import get_connection
@@ -279,6 +312,12 @@ def _stored_live_state(match_id: str) -> dict | None:
                 url = conn.execute("SELECT value FROM app_meta WHERE key = ?", (PITCH_KEY.format(number),)).fetchone() or url
             finally:
                 conn.close()
+    if (url is None or "srmatchid=" not in url[0]) and started and not finished:
+        number = fotmob_number(match_id)
+        found = page_pitch_url(number) if number else None
+        if found:
+            _remember_pitch(match_id, found)
+            url = (found,)
     # FotMob's pitch page only plays with Sportradar's match id; a link built without it hangs on "Loading widget"
     playable = url is not None and "srmatchid=" in url[0]
     return {
@@ -287,3 +326,31 @@ def _stored_live_state(match_id: str) -> dict | None:
         "minute": re.sub(r"[^0-9+]", "", mi[3] or "") or None,
         "started": started, "finished": finished,
     }
+
+
+def apply_ticker_overlay(conn, match_row_id: int, now: float | None = None) -> bool:
+    """FotMob's public commentary carries a goal within seconds; BSD and FPL a minute or more later. A live match's
+    score is raised to the commentary's running score, and its minute to the commentary's when that is later. Never
+    lowers either: a disallowed goal waits for the slower sources. Returns True when the row changed."""
+    row = conn.execute("SELECT fotmob_match_id, status, home_score, away_score, live_minute FROM match_intelligence WHERE id = ?",
+                       (match_row_id,)).fetchone()
+    if row is None or row[1] not in ("LIVE", "HALFTIME"):
+        return False
+    number = fotmob_number(str(row[0]), conn)
+    if number is None:
+        return False
+    ticker = cached_ticker(number, now=now)
+    if not ticker or not ticker.get("events"):
+        return False
+    goals = [e for e in ticker["events"] if e.get("score")]
+    hs, as_ = (goals[-1]["score"] if goals else [0, 0])
+    minutes = [e["minute"] for e in ticker["events"] if isinstance(e.get("minute"), int)]
+    stored_min = int(re.sub(r"[^0-9]", "", row[4] or "") or 0)
+    new_h, new_a = max(row[2] or 0, hs or 0), max(row[3] or 0, as_ or 0)
+    new_min = max(stored_min, max(minutes) if minutes else 0)
+    if (new_h, new_a) == (row[2] or 0, row[3] or 0) and new_min == stored_min:
+        return False
+    conn.execute("UPDATE match_intelligence SET home_score = ?, away_score = ?, live_minute = ? WHERE id = ?",
+                 (new_h, new_a, f"{new_min}’" if row[1] == "LIVE" else row[4], match_row_id))
+    conn.commit()
+    return True

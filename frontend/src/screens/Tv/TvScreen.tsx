@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import confetti from 'canvas-confetti'
-import { PitchFor, TvCups, anyInPlay, useLiveMatches } from '@/components/match/PlayByPlay'
+import { PitchFor, TvCups, TvTicker, anyInPlay, useLiveMatches } from '@/components/match/PlayByPlay'
 import { Odometer } from '@/components/ui/Odometer'
 import { PlayerPhoto } from '@/components/ui/PlayerPhoto'
 import { DepartureBoard } from '@/components/live/DepartureBoard'
@@ -570,6 +570,7 @@ export function TvScreen() {
           {pitchMatch?.fotmob_match_id && inPlay(pitchMatch) && (
             <PitchFor fotmobId={pitchMatch.fotmob_match_id} className="!mb-0" frame="tv-glass shrink-0 overflow-hidden p-1.5" />
           )}
+          {pitchMatch?.fotmob_match_id && inPlay(pitchMatch) && <TvTicker fotmobId={pitchMatch.fotmob_match_id} />}
 
           <div className="tv-glass p-3">
             <Kicker>on now</Kicker>
