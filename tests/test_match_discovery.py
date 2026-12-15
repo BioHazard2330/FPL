@@ -167,3 +167,19 @@ def test_resync_leaves_a_match_whose_minutes_have_arrived(db_conn, monkeypatch):
     monkeypatch.setattr(md, "sync_match", lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not refetch")))
 
     assert md.resync_unsettled_full_time_matches(db_conn) == {"refreshed": 0, "failed": 0}
+
+
+def test_resync_reads_a_stand_in_match_again_when_first_read_near_the_whistle(db_conn, monkeypatch):
+    import fpl_agent.models.match_discovery as md
+
+    kickoff = datetime.now(timezone.utc) - timedelta(days=1)
+    _seed_fixture(db_conn, kickoff)
+    _seed_full_time_match(db_conn, null_minutes=0, kickoff=kickoff)
+    db_conn.execute("UPDATE match_intelligence SET source='bsd', retrieved_at=?", ((kickoff + timedelta(hours=2)).isoformat(),))
+    db_conn.commit()
+    calls = []
+    monkeypatch.setattr(md, "sync_match", lambda conn, h, a, d: calls.append(h))
+
+    assert md.resync_unsettled_full_time_matches(db_conn) == {"refreshed": 1, "failed": 0}
+    db_conn.execute("UPDATE match_intelligence SET retrieved_at=?", ((kickoff + timedelta(hours=20)).isoformat(),))
+    assert md.resync_unsettled_full_time_matches(db_conn) == {"refreshed": 0, "failed": 0}

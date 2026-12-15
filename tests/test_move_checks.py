@@ -38,3 +38,20 @@ def test_a_flag_under_75_is_red(db_conn):
 def test_return_date_is_read_from_fpl_news():
     assert mc._return_date("Hamstring injury - Expected back 02 Dec", NOW) == datetime(2026, 12, 2, tzinfo=timezone.utc)
     assert mc._return_date("Knock - 75% chance of playing", NOW) is None
+
+
+def test_rivals_are_matched_by_the_slot_they_play(monkeypatch, db_conn):
+    import fpl_agent.models.move_checks as mc
+    import fpl_agent.models.roles as roles
+
+    db_conn.execute("INSERT OR REPLACE INTO element_types (id, singular_name, singular_name_short, plural_name, updated_at) "
+                    "VALUES (3, 'Midfielder', 'MID', 'Midfielders', 't'), (2, 'Defender', 'DEF', 'Defenders', 't')")
+    db_conn.execute("INSERT OR REPLACE INTO teams (id, code, name, short_name, updated_at) VALUES (4, 4, 'Brentford', 'BRE', 't')")
+    for pid, et in ((95, 3), (97, 3), (7, 3), (31, 2)):
+        db_conn.execute("INSERT OR REPLACE INTO players (id, code, web_name, first_name, second_name, team_id, element_type, status, updated_at) "
+                        "VALUES (?, ?, 'x', 'x', 'x', 4, ?, 'a', 't')", (pid, pid, et))
+    usual = {95: "W-R", 97: "AM", 31: "CB"}
+    monkeypatch.setattr(roles, "player_roles", lambda conn, ids: {i: {"usual": usual[i]} for i in ids if i in usual})
+    assert not mc._same_role(db_conn, 95, 97)   # a winger and a number ten
+    assert mc._same_role(db_conn, 97, 7)        # a midfielder without starts could play the ten
+    assert not mc._same_role(db_conn, 31, 7)    # nor is he a centre-back

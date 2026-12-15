@@ -32,3 +32,10 @@ def test_suspended_player_is_not_read_as_dropped(db_conn):
 def test_presser_expires_at_the_next_kickoff(db_conn):
     _setup(db_conn, kickoff_days=0.5)
     assert 330 not in reads(db_conn)
+
+
+def test_a_rival_who_has_not_started_over_him_leaves_him_in_place(db_conn):
+    _setup(db_conn)
+    db_conn.execute("UPDATE predicted_lineup_teams SET latest_news = ?",
+                    ("Ampadu hasn't started over Bogle since Gameweek 10, with his one start coming alongside him.",))
+    assert all(e["label"] != "dropped" for e in reads(db_conn).get(330, []))

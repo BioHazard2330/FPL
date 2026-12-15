@@ -110,8 +110,13 @@ def _register_from_stand_in(conn: sqlite3.Connection, home: str, away: str, day)
     return False
 
 
+# A feed's shot list can trail its score at the whistle (2026-12-13: BSD's Coventry 0-6 Villa shots stopped at 72',
+# so Jackson's hat-trick read as two goals), so a match first read inside this many hours of kickoff is read once more.
+_SETTLE_READ_AFTER_H = 3.0
+
+
 def resync_unsettled_full_time_matches(conn: sqlite3.Connection, now: datetime | None = None) -> dict:
-    """Re-fetches FULL_TIME matches whose starters have no minutes recorded.
+    """Re-fetches FULL_TIME matches whose starters have no minutes recorded, or last read soon after kickoff.
     `sync_match` is an idempotent upsert and a FULL_TIME -> FULL_TIME re-sync
     publishes no event and enqueues no job, so this is safe to repeat; a match
     stops qualifying the first time its minutes arrive."""
@@ -119,13 +124,14 @@ def resync_unsettled_full_time_matches(conn: sqlite3.Connection, now: datetime |
     lo = (now - timedelta(days=_SETTLE_DAYS)).isoformat()
     rows = conn.execute(
         "SELECT mi.id, mi.kickoff_utc, th.name AS home_name, at.name AS away_name, "
-        "SUM(CASE WHEN p.started = 1 AND p.minutes IS NULL THEN 1 ELSE 0 END) AS nulls "
+        "SUM(CASE WHEN p.started = 1 AND p.minutes IS NULL THEN 1 ELSE 0 END) AS nulls, "
+        "MAX(julianday(mi.retrieved_at) - julianday(mi.kickoff_utc)) * 24 AS read_after_h "
         "FROM match_intelligence mi "
         "JOIN teams th ON th.id = mi.home_team_id JOIN teams at ON at.id = mi.away_team_id "
         "JOIN player_match_state p ON p.match_id = mi.id "
-        "WHERE mi.status = 'FULL_TIME' AND mi.kickoff_utc >= ? "
-        "GROUP BY mi.id HAVING nulls >= ? ORDER BY mi.kickoff_utc DESC LIMIT ?",
-        (lo, _SETTLE_MIN_NULL_STARTERS, _SETTLE_MAX_PER_RUN),
+        "WHERE mi.status = 'FULL_TIME' AND mi.kickoff_utc >= ? AND julianday(?) - julianday(mi.kickoff_utc) > ? / 24.0 "
+        "GROUP BY mi.id HAVING nulls >= ? OR (read_after_h < ? AND mi.source != 'fotmob') ORDER BY mi.kickoff_utc DESC LIMIT ?",
+        (lo, now.isoformat(), _SETTLE_READ_AFTER_H, _SETTLE_MIN_NULL_STARTERS, _SETTLE_READ_AFTER_H, _SETTLE_MAX_PER_RUN),
     ).fetchall()
     refreshed = failed = 0
     for row in rows:
@@ -133,6 +139,11 @@ def resync_unsettled_full_time_matches(conn: sqlite3.Connection, now: datetime |
             kickoff = datetime.fromisoformat(row["kickoff_utc"].replace("Z", "+00:00"))
             sync_match(conn, row["home_name"], row["away_name"], kickoff.date())
             refreshed += 1
-        except (FotMobFetchError, ValueError, AttributeError):
+        except FotMobFetchError:
+            if _register_from_stand_in(conn, row["home_name"], row["away_name"], kickoff.date()):
+                refreshed += 1
+            else:
+                failed += 1
+        except (ValueError, AttributeError):
             failed += 1
     return {"refreshed": refreshed, "failed": failed}

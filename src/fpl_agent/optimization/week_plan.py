@@ -422,6 +422,34 @@ def _sideways_ok(conn: sqlite3.Connection, squad_ids) -> frozenset[int]:
     return got
 
 
+_ROLE_GROUP = {"CB": "CB", "FB": "FB", "WB": "FB", "DM": "CM", "CM": "CM", "AM": "AM", "W": "W", "ST": "ST", "GK": "GK"}
+_ROLES: dict = {}
+
+
+def _role_groups(conn: sqlite3.Connection, squad_ids) -> dict[int, str]:
+    """Each player's role group (CB, FB, CM, AM, W, ST) at the clubs of the squad, from his usual slot this season; a
+    player the role engine has no starts for is left out and grouped by FPL position."""
+    import time
+
+    key = (id(conn), tuple(sorted(squad_ids)))
+    hit = _ROLES.get(key)
+    if hit and time.time() - hit[0] < 300:
+        return hit[1]
+    try:
+        from fpl_agent.models.roles import player_roles
+
+        ids = [r[0] for r in conn.execute(
+            f"SELECT id FROM players WHERE team_id IN (SELECT team_id FROM players WHERE id IN ({','.join('?' * len(squad_ids))}))",
+            tuple(squad_ids))]
+        got = {pid: _ROLE_GROUP.get(r["usual"].split("-")[0]) for pid, r in player_roles(conn, ids).items() if r.get("usual")}
+        got = {k: v for k, v in got.items() if v}
+    except Exception:
+        _logger.exception("role groups failed - the sideways rule groups by FPL position")
+        got = {}
+    _ROLES[key] = (time.time(), got)
+    return got
+
+
 def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: list) -> tuple[dict[int, float], dict[int, float], dict[int, str]]:
     """(sell penalties, buy penalties, verdict labels) from the football read of the squad and the candidate pool."""
     from fpl_agent.models.football_read import football_read
@@ -955,7 +983,7 @@ def build_road_ahead(
         start_event=event, horizon_gw=horizon, pool_per_position=POOL_PER_POSITION, bench_weight=_BENCH_WEIGHT,
         time_limit_seconds=SOLVE_SECONDS, xp_cache=cache, league_pool=pool, **booked_chip_args(conn, event, horizon),
         transfer_penalty=min_move_gain, evidence_matches=evidence_matches(conn), evidence_k=_evidence_k(conn),
-        sideways_ok=_sideways_ok(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=eye_buy, sell_prices_tenths=squad_sell_prices(conn, squad_ids),
+        sideways_ok=_sideways_ok(conn, squad_ids), role_group=_role_groups(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=eye_buy, sell_prices_tenths=squad_sell_prices(conn, squad_ids),
     )
     plan = plan_transfers_milp(
         conn, squad_ids, free_transfers, bank, max_first_gw_transfers=len(pairs),
@@ -1363,7 +1391,7 @@ def build_week_plan(
             league_pool=[c for c in pool if c.player_id not in banned] if banned else pool,
             forced_in_first=frozenset(fin), forced_out_first=frozenset(fout), xp_scale=scale,
             evidence_matches=evidence, evidence_k=_evidence_k(conn), sell_prices_tenths=sell_prices,
-            sideways_ok=_sideways_ok(conn, squad_ids), sell_penalty=sell_pen if gated else None, buy_penalty=buy_pen if gated else None,
+            sideways_ok=_sideways_ok(conn, squad_ids), role_group=_role_groups(conn, squad_ids), sell_penalty=sell_pen if gated else None, buy_penalty=buy_pen if gated else None,
         )
 
     selection = select_moves(solve, event, min_move_gain)
@@ -1630,7 +1658,7 @@ def plan_with_view(
             **booked_chip_args(conn, event, horizon), xp_cache=cache, max_first_gw_transfers=max_moves,
             league_pool=[c for c in pool if c.player_id not in banned] if banned else pool,
             forced_in_first=frozenset(fin), forced_out_first=frozenset(fout), xp_scale=merged or None,
-            evidence_matches=evidence, evidence_k=_evidence_k(conn), sideways_ok=_sideways_ok(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=eye_buy,
+            evidence_matches=evidence, evidence_k=_evidence_k(conn), sideways_ok=_sideways_ok(conn, squad_ids), role_group=_role_groups(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=eye_buy,
             sell_prices_tenths=squad_sell_prices(conn, squad_ids),
         )
 
@@ -1956,7 +1984,7 @@ def route_to(conn: sqlite3.Connection, target: int, horizon: int = HORIZON_GW, m
             **booked_chip_args(conn, event, horizon), xp_cache=cache, max_first_gw_transfers=k, league_pool=pool,
             forced_in_first=forced, forced_out_first=frozenset(), evidence_matches=evidence, evidence_k=_evidence_k(conn),
             sell_prices_tenths=sell_prices,
-            sideways_ok=_sideways_ok(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=buy_pen,
+            sideways_ok=_sideways_ok(conn, squad_ids), role_group=_role_groups(conn, squad_ids), sell_penalty=eye_sell, buy_penalty=buy_pen,
         )
 
     stored = latest_week_plan(conn)

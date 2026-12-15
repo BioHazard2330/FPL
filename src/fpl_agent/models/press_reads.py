@@ -80,6 +80,9 @@ def reads(conn: sqlite3.Connection, team_ids: list[int] | None = None) -> dict[i
         for sent in _sentences(text):
             replaced = set()
             for m in re.finditer(REPLACED, sent):
+                # "Schade hasn't started over Dango or Anthony" says the named men kept their places (2026-12-15).
+                if re.search(r"(n't|\bnot|\bnever|\bno longer)\b[^.,;]*$", sent[:m.start()], re.I):
+                    continue
                 target = _fold(m.group(1))
                 replaced |= {pid for pid, ns in keys if any(n == target or n == target.split()[-1] for n in ns)}
             carry = None

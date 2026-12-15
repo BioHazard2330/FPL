@@ -343,3 +343,24 @@ def test_a_forced_purchase_outside_the_top_of_his_position_is_still_bought(db_co
     )
     assert res.sequence is not None
     assert any(s.player_in_id == 999 for s in res.sequence.steps if s.event == 10)
+
+
+def test_a_team_mate_in_another_role_is_not_a_sideways_swap(db_conn):
+    from fpl_agent.optimization.squad import PlayerCandidate
+
+    owned, _ = _synthetic_market(db_conn, 1.0, 1.0)
+    owned = [c if c.player_id == 3 or c.position != "DEF" else PlayerCandidate(
+        c.player_id, c.web_name, "DEF", c.team_id, c.team_short, 50, 9.0, 9.0, 9.0, 9.0, "high", 90.0) for c in owned]
+    mate = PlayerCandidate(999, "Mate", "DEF", 3, "T3", 50, 4.0, 4.0, 4.0, 4.0, "high", 90.0)
+    league = owned + [mate]
+
+    def bought(role_group):
+        res = plan_transfers_milp(
+            db_conn, [c.player_id for c in owned], 1, 0, start_event=10, horizon_gw=1, pool_per_position=8,
+            time_limit_seconds=60, model_chips=False, xp_cache=_cache(league, [10]), league_pool=league,
+            sideways_ok=frozenset(), role_group=role_group,
+        )
+        return any(s.player_in_id == 999 for s in res.sequence.steps if s.event == 10)
+
+    assert not bought(None)
+    assert bought({3: "FB", 999: "CB"})

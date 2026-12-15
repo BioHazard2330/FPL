@@ -226,6 +226,7 @@ def plan_transfers_milp(
     wildcard_first: bool = False,
     terminal_value: dict[int, float] | None = None,
     sideways_ok: frozenset[int] | None = None,
+    role_group: dict[int, str] | None = None,
     chip_fixed: dict[str, int] | None = None,
 ) -> MilpPlanResult:
     """Solve the whole horizon at once and return it as the same
@@ -451,9 +452,12 @@ def plan_transfers_milp(
         # No sideways swaps (2026-11-26, the manager: "why would I sell one Brighton defender for another?"): selling a
         # player and buying a team-mate in his position the same week is allowed only when the seller's own place is in
         # doubt (`sideways_ok`). Otherwise the two share a fixture and a defence, and the edge is projection noise.
+        # A team-mate in another role is not a sideways swap (2026-12-15: Bogle, a full-back, for a Leeds centre-back
+        # who earns defensive-contribution points most weeks), so the groups are by role where the role engine knows it.
         if sideways_ok is not None:
-            for team_id, position in {(club[p], pos[p]) for p in ids}:
-                group = [p for p in ids if club[p] == team_id and pos[p] == position]
+            role = {p: (role_group or {}).get(p) or pos[p] for p in ids}
+            for team_id, position in {(club[p], role[p]) for p in ids}:
+                group = [p for p in ids if club[p] == team_id and role[p] == position]
                 sellers = [p for p in group if p in owned and p not in sideways_ok]
                 if sellers and len(group) > 1:
                     for q in sellers:

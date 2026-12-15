@@ -117,7 +117,7 @@ def _returners(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime) -> list[
     for r in rows:
         mins = conn.execute("SELECT SUM(minutes) FROM player_match_stats_history WHERE player_id = ? AND season < ? AND season >= ?",
                             (r["id"], season, _prev(season))).fetchone()[0] or 0
-        if mins < 1500:
+        if mins < 1500 or not _same_role(conn, p["id"], r["id"]):
             continue
         back = _return_date(r["news"], now)
         if r["status"] in ("i", "d") and back is not None and back <= now + timedelta(days=21):
@@ -137,10 +137,45 @@ def _returners(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime) -> list[
             feed = conn.execute("SELECT start_percent FROM player_start_probability WHERE player_id = ?", (r["id"],)).fetchone()
             own = conn.execute("SELECT start_percent FROM player_start_probability WHERE player_id = ?", (p["id"],)).fetchone()
             own_feed = own[0] if own and own[0] is not None else 100
-            if feed and feed[0] is not None and feed[0] >= 40 and feed[0] >= own_feed - 20 and (share is None or share < 0.6):
+            if (feed and feed[0] is not None and feed[0] >= 40 and feed[0] >= own_feed - 20 and (share is None or share < 0.6)
+                    and _same_role(conn, p["id"], r["id"])):
                 out.append({"check": "contest", "level": "amber",
                             "text": f"{r['web_name']} is fit and {feed[0]}% to start: a fight for the shirt"})
     return out
+
+
+# Slots that compete for one shirt. FPL's position is too coarse (2026-12-15: Jensen, a number ten, was named as a
+# rival to Dango and Anthony on the wings, which held both back as Brentford buys).
+_RIVAL_SLOTS = {"CB": {"CB"}, "FB": {"FB", "WB"}, "WB": {"FB", "WB", "W"}, "DM": {"DM", "CM"}, "CM": {"DM", "CM", "AM"},
+                "AM": {"CM", "AM"}, "W": {"W", "WB"}, "ST": {"ST"}, "GK": {"GK"}}
+
+
+def _same_role(conn: sqlite3.Connection, pid: int, rival: int) -> bool:
+    """Whether the two compete for one shirt: by their usual slots this season, or, for one without starts (a long-term
+    returner), by the slots his FPL position can play. Nothing known about either keeps the check."""
+    try:
+        from fpl_agent.models.roles import player_roles
+
+        r = player_roles(conn, [pid, rival])
+        pos = dict(conn.execute(
+            "SELECT p.id, et.singular_name_short FROM players p JOIN element_types et ON et.id = p.element_type WHERE p.id IN (?, ?)",
+            (pid, rival)).fetchall())
+    except Exception:
+        return True
+
+    def slots(x: int) -> set[str] | None:
+        usual = (r.get(x) or {}).get("usual")
+        if usual:
+            return {usual.split("-")[0]}
+        return _POSITION_SLOTS.get(pos.get(x))
+
+    mine, theirs = slots(pid), slots(rival)
+    if not mine or not theirs:
+        return True
+    return any(t in _RIVAL_SLOTS.get(m, {m}) for m in mine for t in theirs)
+
+
+_POSITION_SLOTS = {"GKP": {"GK"}, "DEF": {"CB", "FB", "WB"}, "MID": {"DM", "CM", "AM", "W"}, "FWD": {"ST", "W"}}
 
 
 def _prev(season: str) -> str:
