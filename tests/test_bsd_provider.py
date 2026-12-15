@@ -182,3 +182,11 @@ def test_a_stored_row_under_another_spelling_is_reused_not_duplicated(db_conn, m
     # BSD's own spelling of the clubs, as the live poller passes it
     sync_match(db_conn, "Chelsea", "Liverpool FC", date(2026, 12, 5), provider=bsd.BsdProvider(db_conn))
     assert [r[0] for r in db_conn.execute("SELECT fotmob_match_id FROM match_intelligence")] == ["5795561"]
+
+
+def test_an_own_goal_in_the_shot_map_is_not_a_shot():
+    own = {"min": 10, "player_id": 734, "home": True, "type": "goal", "xg": 0.805, "sit": "regular", "body": "other", "pos": {"x": 5, "y": 50}, "gm": {}}
+    stats = {"stats": STATS["stats"], "shotmap": STATS["shotmap"] + [own], "momentum": []}
+    incidents = {"incidents": INCIDENTS["incidents"] + [{"type": "goal", "minute": 10, "player_id": 734, "goal_type": "ownGoal", "is_home": True}]}
+    payload = bsd.translate(EVENT, stats, PLAYER_STATS, LINEUPS, incidents, "bsd:9", "Chelsea", "Liverpool")
+    assert all(s.get("xg") != 0.805 for s in payload["content"]["shotmap"]["shots"])

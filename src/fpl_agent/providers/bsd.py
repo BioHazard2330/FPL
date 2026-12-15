@@ -280,8 +280,14 @@ def translate(event: dict, stats: dict, player_stats: dict, lineups: dict, incid
             "coach": {"name": coach.get("name")} if coach.get("name") else {},
         }
 
+    # BSD lists an own goal in its shot map as a shot by the player who put it in, credited to the other side
+    # (2026-12-14: Kinsky's own goal for Hull read as a 0.81 xG Spurs goal); its incidents mark it, so it is left out.
+    own_goals = {(_int(i.get("minute")), str(i.get("player_id"))) for i in (incidents or {}).get("incidents") or []
+                 if i.get("type") == "goal" and str(i.get("goal_type") or "").lower() in ("owngoal", "own_goal")}
     shots = []
     for s in (stats or {}).get("shotmap") or []:
+        if s.get("type") == "goal" and (_int(s.get("min")), str(s.get("player_id"))) in own_goals:
+            continue
         x, y = shot_metres(s.get("pos") or {})
         gy, gz = goal_mouth_metres(s.get("gm") or {})
         t = _minute(s.get("min"), s.get("added"))
