@@ -190,3 +190,12 @@ def test_an_own_goal_in_the_shot_map_is_not_a_shot():
     incidents = {"incidents": INCIDENTS["incidents"] + [{"type": "goal", "minute": 10, "player_id": 734, "goal_type": "ownGoal", "is_home": True}]}
     payload = bsd.translate(EVENT, stats, PLAYER_STATS, LINEUPS, incidents, "bsd:9", "Chelsea", "Liverpool")
     assert all(s.get("xg") != 0.805 for s in payload["content"]["shotmap"]["shots"])
+
+
+def test_a_predicted_eleven_before_kickoff_is_not_an_official_sheet():
+    before = dict(EVENT, status="notstarted")
+    predicted = dict(LINEUPS, lineup_status="predicted")
+    assert bsd.translate(before, STATS, PLAYER_STATS, predicted, INCIDENTS, "bsd:9", "Chelsea", "Liverpool")["content"]["lineup"]["lineupType"] == "predicted"
+    confirmed = dict(LINEUPS, lineup_status="confirmed")
+    assert bsd.translate(before, STATS, PLAYER_STATS, confirmed, INCIDENTS, "bsd:9", "Chelsea", "Liverpool")["content"]["lineup"]["lineupType"] == "standard"
+    assert bsd.translate(EVENT, STATS, PLAYER_STATS, predicted, INCIDENTS, "bsd:9", "Chelsea", "Liverpool")["content"]["lineup"]["lineupType"] == "standard"

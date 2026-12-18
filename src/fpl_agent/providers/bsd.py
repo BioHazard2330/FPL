@@ -231,7 +231,11 @@ def translate(event: dict, stats: dict, player_stats: dict, lineups: dict, incid
 
     pstats = {str(r.get("player_id")): r for r in (player_stats or {}).get("player_stats") or []}
     now_minute = 90 if finished else (45 if status == "halftime" else (minute or 0))
-    lineup: dict = {"lineupType": "standard"}
+    # BSD publishes a predicted eleven the day before (2026-12-18: four GW16 sheets stored as official, Tavernier read as
+    # benched for Bournemouth v Coventry and projected 0.5); only its confirmed sheet, or a match under way, is official.
+    official = (str((lineups or {}).get("lineup_status") or "").lower() == "confirmed"
+                or status not in ("notstarted", "", None))
+    lineup: dict = {"lineupType": "standard" if official else "predicted"}
     player_stats_out: dict = {}
     for side in ("home", "away"):
         team = lu.get(side) or {}
