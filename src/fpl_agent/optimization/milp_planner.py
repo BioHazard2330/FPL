@@ -177,6 +177,11 @@ def _bench_weight_for(position: str, bench_weight: float | None) -> float:
     return _BENCH_WEIGHT if bench_weight is None else bench_weight
 
 
+# A same-club, same-role swap is allowed when the buy projects this much more over the rest of the horizon: twice the
+# transfer bar, a judgement (Muharemović over Bogle, 4.6 over five gameweeks, was blocked).
+SIDEWAYS_MARGIN = 3.0
+
+
 def _gw_xp(conn: sqlite3.Connection, player_id: int, event: int, cache: dict) -> float:
     """The SAME primitive `transfers.py::_player_gw_ev` uses, with the same
     cache key shape, so a MILP plan and a beam plan scored over the same
@@ -461,7 +466,13 @@ def plan_transfers_milp(
                 sellers = [p for p in group if p in owned and p not in sideways_ok]
                 if sellers and len(group) > 1:
                     for q in sellers:
-                        prob += tout[(q, t)] + pulp.lpSum(tin[(p, t)] for p in group if p != q) <= 1
+                        # Unless the team-mate is much better from here to the horizon (2026-12-18, the manager: "change
+                        # it if it's much better than what is in my team"): then the edge is more than noise.
+                        rest_q = sum(xp[(q, u)] for u in events if u >= t)
+                        blocked = [p for p in group if p != q
+                                   and sum(xp[(p, u)] for u in events if u >= t) - rest_q < SIDEWAYS_MARGIN]
+                        if blocked:
+                            prob += tout[(q, t)] + pulp.lpSum(tin[(p, t)] for p in blocked) <= 1
 
         for p in ids:
             prob += cap[(p, t)] <= s[(p, t)]
