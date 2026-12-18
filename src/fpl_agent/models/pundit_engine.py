@@ -150,6 +150,18 @@ def _served_bans(conn: sqlite3.Connection, before: str | None) -> dict[int, set[
     return out
 
 
+def _listed_out(conn: sqlite3.Connection, events: list[int]) -> dict[int, int]:
+    """{player: club league matches in the window FotMob listed him out of (injury or ban) while FPL lists him available
+    now}. Those were not his manager's choice (2026-12-18: Mateta started all three after a three-match ban and was
+    refused as 'started 3 of 6')."""
+    rows = conn.execute(
+        f"SELECT u.player_id, COUNT(DISTINCT u.match_id) FROM match_unavailable u "
+        f"JOIN match_intelligence mi ON mi.id = u.match_id JOIN fixtures f ON f.id = mi.fpl_fixture_id "
+        f"JOIN players p ON p.id = u.player_id "
+        f"WHERE f.event IN ({','.join('?' * len(events))}) AND p.status = 'a' GROUP BY u.player_id", tuple(events))
+    return {r[0]: r[1] for r in rows if r[0] is not None}
+
+
 def build_board(conn: sqlite3.Connection, upto: int | None = None) -> dict:
     """Every player's judgement: {"events": [...], "teams": {team: unit}, "players": {pid: judgement}}. `upto` replays
     the board as it stood after that gameweek (prices and flags are today's)."""
@@ -169,6 +181,10 @@ def build_board(conn: sqlite3.Connection, upto: int | None = None) -> dict:
     next_deadline = conn.execute("SELECT deadline_time FROM events WHERE id = ?", (max(events) + 1,)).fetchone()
     box = _box_touches(conn, first_deadline[0] if first_deadline else None, next_deadline[0] if next_deadline else None)
     served_ban = _served_bans(conn, next_deadline[0] if next_deadline else None)
+    try:
+        listed_out = _listed_out(conn, events)
+    except sqlite3.OperationalError:
+        listed_out = {}
 
     info = {}
     for r in conn.execute(
@@ -233,9 +249,12 @@ def build_board(conn: sqlite3.Connection, upto: int | None = None) -> dict:
         score = None if ps is None or unit is None else (1 - UNIT_SHARE[pos]) * ps + UNIT_SHARE[pos] * unit
         starts = int(s.get("starts", 0))
         team_matches = unit_team["matches"] if unit_team else len(events)
+        out_for = min(listed_out.get(pid, 0), max(team_matches - starts, 0))
+        eligible = team_matches - out_for
         reasons = []
         if ps is not None:
-            reasons.append(f"{int(s.get('raw_pts', 0))} pts in his last {len(events)}, started {starts} of {team_matches}")
+            reasons.append(f"{int(s.get('raw_pts', 0))} pts in his last {len(events)}, started {starts} of {team_matches}"
+                           + (f" ({out_for} missed injured or banned)" if out_for else ""))
             reasons.append(f"form {ps:.0f}/100 for a {pos}")
         else:
             reasons.append(f"{int(s.get('min', 0))} minutes in his last {len(events)}")
@@ -249,7 +268,8 @@ def build_board(conn: sqlite3.Connection, upto: int | None = None) -> dict:
         available = meta["status"] == "a"
         p = price.get(pid)
         served = served_ban.get(meta["team_id"], set())
-        playing = (starts + (1 if pid in served else 0) >= min(BUY_STARTS, team_matches)
+        # A match he was listed out of is not held against him, but he needs two starts since and the last one.
+        playing = (starts + (1 if pid in served and not out_for else 0) >= min(BUY_STARTS, max(eligible, 2))
                    and (s.get("started_last", 0) >= 1 or pid in served))
         if not available or not playing:
             approved = False

@@ -117,3 +117,15 @@ def test_ledger_scores_signed_against_refused(db_conn):
 @pytest.mark.parametrize("n,expected", [(1, "1st"), (2, "2nd"), (3, "3rd"), (11, "11th"), (12, "12th"), (21, "21st")])
 def test_ordinal(n, expected):
     assert pe._ordinal(n) == expected
+
+
+def test_matches_he_was_listed_out_of_are_not_held_against_him(db_conn, monkeypatch):
+    _seed(db_conn)
+    db_conn.execute("UPDATE player_gw_stats SET starts = 0, minutes = 0, total_points = 0 WHERE player_id = 1 AND event <= 3")
+    db_conn.commit()
+    pe._CACHE.clear()
+    assert not pe.build_board(db_conn)["players"][1]["approved"]
+    monkeypatch.setattr(pe, "_listed_out", lambda conn, events: {1: 3})
+    pe._CACHE.clear()
+    p = pe.build_board(db_conn)["players"][1]
+    assert p["playing"] and "3 missed injured or banned" in p["reasons"][0]
