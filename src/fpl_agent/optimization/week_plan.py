@@ -450,8 +450,14 @@ def _role_groups(conn: sqlite3.Connection, squad_ids) -> dict[int, str]:
     return got
 
 
-def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: list) -> tuple[dict[int, float], dict[int, float], dict[int, str]]:
-    """(sell penalties, buy penalties, verdict labels) from the football read of the squad and the candidate pool."""
+def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: list,
+              why: dict[int, list] | None = None) -> tuple[dict[int, float], dict[int, float], dict[int, str]]:
+    """(sell penalties, buy penalties, verdict labels) from the football read of the squad and the candidate pool.
+    `why`, if given, collects every buy gate that fired per candidate as [gate, penalty] (models/gate_ledger.py)."""
+
+    def note(p: int, gate: str, pen: float) -> None:
+        if why is not None:
+            why.setdefault(p, []).append([gate, pen])
     from fpl_agent.models.football_read import football_read
 
     labels: dict[int, str] = {}
@@ -485,9 +491,12 @@ def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: l
         elif labels.get(p) == "backs him":
             sell[p] = EYE_PENALTY
     buy = {p: EYE_PENALTY for p, lab in labels.items() if p not in squad and lab == "against him"}
+    for p in buy:
+        note(p, "football read against", EYE_PENALTY)
     for p, v in verdicts.items():
         if p not in squad and v["label"] in ("Weak", "Avoid"):
             buy[p] = EYE_PENALTY
+            note(p, "verdict " + v["label"], EYE_PENALTY)
 
     # The pundit's first look (models/pundit_engine, 2026-12-04, user: "look at how a player is actually doing + how the
     # team is functioning first, only then the math"): only a player who is starting, playing well over his last six
@@ -500,6 +509,7 @@ def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: l
 
         for p in buy_blocks(conn, [c.player_id for c in pool], squad):
             buy[p] = max(buy.get(p, 0.0), MANAGER_BLOCK)
+            note(p, "pundit would not sign", MANAGER_BLOCK)
         keep, release = squad_reads(conn, squad)
         for p in keep:
             sell[p] = max(sell.get(p, 0.0), 2 * EYE_PENALTY)
@@ -521,6 +531,7 @@ def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: l
         # down by name (Odegaard, De Cuyper), so a -1 or worse read blocks the purchase outright.
         for p in block - squad:
             buy[p] = MANAGER_BLOCK
+            note(p, "your eye: no", MANAGER_BLOCK)
     except Exception:
         _logger.exception("eye journal gate failed - the read's gate stands")
     # Pre-flight checks (models/move_checks.py): a candidate benched last match, flagged, or off the start feed is held
@@ -530,6 +541,7 @@ def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: l
 
         for p, pen in buy_gates(conn, [c.player_id for c in pool], squad).items():
             buy[p] = max(buy.get(p, 0.0), pen)
+            note(p, "pre-flight red" if pen > EYE_PENALTY else "pre-flight amber", pen)
     except Exception:
         _logger.exception("pre-flight checks failed - the read's gate stands")
     # The manager's own words (2026-11-27, `models/press_reads`): a target his manager has said will miss out is not
@@ -544,8 +556,10 @@ def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: l
                     sell.pop(p, None)
             elif lab == "out":
                 buy[p] = max(buy.get(p, 0.0), MANAGER_BLOCK)
+                note(p, "press: out", MANAGER_BLOCK)
             elif lab in ("doubt", "dropped"):
                 buy[p] = max(buy.get(p, 0.0), EYE_PENALTY)
+                note(p, "press: " + lab, EYE_PENALTY)
     except Exception:
         _logger.exception("press reads failed - the other gates stand")
     return sell, buy, labels

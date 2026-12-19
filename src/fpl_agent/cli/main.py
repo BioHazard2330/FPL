@@ -969,6 +969,21 @@ def pundit_ledger_cmd():
                f"not playing {t['not playing']['vs_projection']}; signed ahead of refused in {t['weeks_signed_ahead']} of {t['weeks']} weeks")
 
 
+@cli.command("gate-ledger")
+def gate_ledger_cmd():
+    """Each buy gate's held-back players against their frozen projections, beside the candidates no gate touched."""
+    from fpl_agent.models.gate_ledger import freeze_for_next, score
+
+    conn = get_connection()
+    try:
+        freeze_for_next(conn)
+        out = score(conn)
+    finally:
+        conn.close()
+    for name, g in sorted(out["gates"].items(), key=lambda kv: kv[1]["vs_projection"]):
+        click.echo(f"{name:<26} {g['vs_projection']:+.2f} vs projection  (n {g['n']}, {g['weeks']} weeks)")
+
+
 @cli.command("week-plan-refresh")
 def week_plan_refresh_cmd():
     """Rebuild the stored week plan if anything (a result, a squad change, news, the clock) says it is out of date."""
@@ -2405,6 +2420,13 @@ def _run_scheduled_cycle(gated: bool):
         backfill_ledger(conn)
     except Exception:
         logger.exception("run-scheduled pundit board freeze failed - not fatal to the sync itself")
+
+    try:
+        from fpl_agent.models.gate_ledger import freeze_for_next as freeze_gates
+
+        freeze_gates(conn)
+    except Exception:
+        logger.exception("run-scheduled gate ledger freeze failed - not fatal to the sync itself")
 
     try:
         from fpl_agent.ingestion.match_detail import sync_details
