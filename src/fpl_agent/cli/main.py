@@ -2354,6 +2354,19 @@ def _run_scheduled_cycle(gated: bool):
     except Exception:
         logger.exception("run-scheduled FULL_TIME settle re-sync failed - not fatal to the sync itself")
 
+    # Every finished match against FPL's own score: own-goal and VAR-ruled-out goal shots fixed, short shot lists read
+    # once more, early 'official' sheets back to predicted (models/data_truth.py, 2026-12-19).
+    try:
+        from fpl_agent.models.data_truth import repair as repair_match_data
+
+        truth = repair_match_data(conn, since=(datetime.now(timezone.utc) - timedelta(days=30)).isoformat())
+        if truth["own_goal_shots_dropped"] or truth["disallowed_marked"] or truth["sheets_to_predicted"] or truth["reread"] or truth["remaining"]:
+            logger.info("run-scheduled match data check: %d own-goal shots dropped, %d disallowed, %d sheets to predicted, "
+                        "%d re-read, %d still disagree with FPL", truth["own_goal_shots_dropped"], truth["disallowed_marked"],
+                        truth["sheets_to_predicted"], truth["reread"], len(truth["remaining"]))
+    except Exception:
+        logger.exception("run-scheduled match data check failed - not fatal to the sync itself")
+
     try:
         from fpl_agent.models.price_model import refresh_if_stale
 

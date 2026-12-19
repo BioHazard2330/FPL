@@ -183,6 +183,19 @@ def match_detail(conn, now):
     return thin == 0, f"{thin} of {len(rows)} recent matches have thin lineups"
 
 
+def match_truth(conn, now):
+    """Stored goals against FPL's score for the last 30 days, after `data_truth.repair` has run (2026-12-19)."""
+    from fpl_agent.models.data_truth import audit
+
+    bad = audit(conn, (now - timedelta(days=30)).isoformat())
+    if not bad:
+        return True, "every finished match's shots add up to FPL's score"
+    names = dict(conn.execute("SELECT id, short_name FROM teams").fetchall())
+    first = bad[0]
+    return False, (f"{len(bad)} match(es) disagree with FPL, e.g. {names.get(first['home'])} {first['score'][0]}-{first['score'][1]} "
+                   f"{names.get(first['away'])} stored as {first['stored'][0]}-{first['stored'][1]}")
+
+
 def start_feed(conn, now):
     row = conn.execute("SELECT MAX(fetched_at) AS t FROM player_start_probability_history").fetchone()
     t = _parse(row["t"])
@@ -231,6 +244,7 @@ CHECKS = (
     ("Plan is recent", plan_age, "act"), ("Your picks are synced", picks_synced, "act"),
     ("Gameweek stats are in", gameweek_stats, "act"), ("xG history is current", understat_lag, "act"),
     ("Understat answering", understat_up, "look"), ("Match data answering", fotmob_up, "look"), ("Predictions settled", outcomes_settled, "look"), ("Match lineups read", match_detail, "look"),
+    ("Match data agrees with FPL", match_truth, "act"),
     ("Start percentages arriving", start_feed, "look"), ("Top-10k ownership sampled", ownership_sample, "look"),
     ("Background cycles inside their limit", daemon_time, "look"), ("Backup is recent", backup_recent, "act"),
     ("Database under its cap", database_size, "look"),
