@@ -450,6 +450,12 @@ def _role_groups(conn: sqlite3.Connection, squad_ids) -> dict[int, str]:
     return got
 
 
+# The football read's verdict per player, kept two minutes: one plan build gates the same pool twice (2026-12-19: 1,296
+# reads, 60 of 143 seconds).
+_READ_LABELS: dict = {}
+_READ_LABEL_SECONDS = 120
+
+
 def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: list,
               why: dict[int, list] | None = None) -> tuple[dict[int, float], dict[int, float], dict[int, str]]:
     """(sell penalties, buy penalties, verdict labels) from the football read of the squad and the candidate pool.
@@ -460,12 +466,21 @@ def eye_gates(conn: sqlite3.Connection, squad_ids: list[int] | set[int], pool: l
             why.setdefault(p, []).append([gate, pen])
     from fpl_agent.models.football_read import football_read
 
+    import time
+
     labels: dict[int, str] = {}
+    db = conn.execute("PRAGMA database_list").fetchone()[2] or id(conn)
+    now = time.monotonic()
     for pid in set(squad_ids) | {c.player_id for c in pool}:
+        hit = _READ_LABELS.get((db, pid))
+        if hit is not None and now - hit[0] < _READ_LABEL_SECONDS:
+            labels[pid] = hit[1]
+            continue
         try:
             labels[pid] = football_read(conn, pid)["verdict"]["label"]
         except Exception:
             continue
+        _READ_LABELS[(db, pid)] = (now, labels[pid])
     squad = set(squad_ids)
     # The multi-lens verdict (models/verdict.py) decides protection: the football read backing a player on his expected
     # numbers no longer keeps him when his returns, value and track record say otherwise (2026-11-24: the plan kept

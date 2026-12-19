@@ -96,13 +96,39 @@ def check_player(conn: sqlite3.Connection, pid: int, now: datetime | None = None
     return flags
 
 
+_CACHE: dict = {}
+_CACHE_SECONDS = 300
+
+
+def _cached(conn: sqlite3.Connection, name: str, build):
+    """League-wide role tables, built once per database file for five minutes (2026-12-19: rebuilt per candidate, 35 of
+    a plan build's 106 seconds)."""
+    import time
+
+    key = (conn.execute("PRAGMA database_list").fetchone()[2] or id(conn), name)
+    hit = _CACHE.get(key)
+    now = time.monotonic()
+    if hit is not None and now - hit[0] < _CACHE_SECONDS:
+        return hit[1]
+    value = build()
+    _CACHE[key] = (now, value)
+    return value
+
+
 def _out_of_position(conn: sqlite3.Connection, pid: int) -> bool:
     try:
         from fpl_agent.models.roles import out_of_position
 
-        return any(o["player_id"] == pid for o in out_of_position(conn))
+        ids = _cached(conn, "out_of_position", lambda: {o["player_id"] for o in out_of_position(conn)})
+        return pid in ids
     except Exception:
         return False
+
+
+def _all_roles(conn: sqlite3.Connection) -> dict:
+    from fpl_agent.models.roles import player_roles
+
+    return _cached(conn, "roles", lambda: player_roles(conn, [r[0] for r in conn.execute("SELECT id FROM players")]))
 
 
 def _returners(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime) -> list[dict]:
@@ -154,9 +180,7 @@ def _same_role(conn: sqlite3.Connection, pid: int, rival: int) -> bool:
     """Whether the two compete for one shirt: by their usual slots this season, or, for one without starts (a long-term
     returner), by the slots his FPL position can play. Nothing known about either keeps the check."""
     try:
-        from fpl_agent.models.roles import player_roles
-
-        r = player_roles(conn, [pid, rival])
+        r = _all_roles(conn)
         pos = dict(conn.execute(
             "SELECT p.id, et.singular_name_short FROM players p JOIN element_types et ON et.id = p.element_type WHERE p.id IN (?, ?)",
             (pid, rival)).fetchall())

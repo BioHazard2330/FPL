@@ -254,11 +254,33 @@ def _discipline(conn: sqlite3.Connection, player_id: int, event: int | None) -> 
                   -1 if chance >= BAN_RISK_FLAG else 0)]
 
 
+_FIXTURE_CACHE: dict = {}
+_FIXTURE_CACHE_SECONDS = 300
+
+
+def _cached(key: tuple, build):
+    """The league's fixture outlook and each club's matchup board are the same for every player at a club: built once per
+    database file, gameweek and club for five minutes (2026-12-19: rebuilt for each of 1,296 reads in one plan build, 39 of
+    its 143 seconds)."""
+    import time
+
+    hit = _FIXTURE_CACHE.get(key)
+    now = time.monotonic()
+    if hit is not None and now - hit[0] < _FIXTURE_CACHE_SECONDS:
+        return hit[1]
+    value = build()
+    if len(_FIXTURE_CACHE) > 256:
+        _FIXTURE_CACHE.clear()
+    _FIXTURE_CACHE[key] = (now, value)
+    return value
+
+
 def _fixtures(conn: sqlite3.Connection, team_id: int, position: str, event: int, mix: dict | None) -> list[dict]:
     from fpl_agent.models.fixture_matchups import matchup_board
     from fpl_agent.models.fixture_outlook import team_fixture_outlook
 
-    outlook = team_fixture_outlook(conn, event, WINDOW)
+    db = conn.execute("PRAGMA database_list").fetchone()[2] or id(conn)
+    outlook = _cached((db, "outlook", event), lambda: team_fixture_outlook(conn, event, WINDOW))
     mine = outlook.get(team_id)
     if mine is None:
         return []
@@ -267,7 +289,7 @@ def _fixtures(conn: sqlite3.Connection, team_id: int, position: str, event: int,
         return []
     league_xg = sum(f["xg_for"] for f in all_fx) / len(all_fx)
     league_cs = sum(f["cs"] for f in all_fx) / len(all_fx)
-    board = matchup_board(conn, {team_id}, event, WINDOW)["teams"].get(str(team_id))
+    board = _cached((db, "board", event, team_id), lambda: matchup_board(conn, {team_id}, event, WINDOW))["teams"].get(str(team_id))
     fixtures = board["fixtures"] if board else []
     if not fixtures:
         return [_line("Fixtures", f"No fixtures in GW{event}-{event + WINDOW - 1}.", CONTEXT, -1)]
