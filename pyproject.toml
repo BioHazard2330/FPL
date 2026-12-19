@@ -19,6 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
+    "pytest-xdist>=3.6",
     "ruff>=0.16",
     "mypy>=2.3",
     # Real, working visual-verification tool (2026-09-08, Phase 8.0) - the

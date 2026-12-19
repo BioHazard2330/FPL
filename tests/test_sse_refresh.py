@@ -147,7 +147,7 @@ def test_made_transfer_records_every_move_then_replans_once_and_rolls_back_a_ref
         status, body = _post(f"{base}/api/made-transfer?moves=1:2,3:4", {"X-FPL-Refresh": "1"})
         assert status == 200 and body["status"] == "recorded" and len(body["moves"]) == 2
         assert recorded == [(1, 2), (3, 4)] and len(replans) == 1
-        assert invalidated == [{"command", "myteam", "plan"}]
+        assert invalidated == [{"command", "myteam", "plan", "weekplan"}]
 
         status, body = _post(f"{base}/api/made-transfer?moves=5:6,99:7", {"X-FPL-Refresh": "1"})
         assert body["status"] == "refused" and "99" in body["reason"]
