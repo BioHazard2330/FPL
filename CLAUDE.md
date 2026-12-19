@@ -303,7 +303,7 @@ Run `fpl --help` for the full, current, real list (curated groups below — do n
 ./.venv/Scripts/python.exe -m pytest tests/ -q
 ```
 
-Full suite (1649 tests as of 2026-09-08, Phase 8.1) takes ~15-16 minutes. Run targeted files first when iterating (`pytest tests/test_decision_analysis.py tests/test_dashboard.py -q`), full suite before declaring anything done. `data/fpl.db` is the real production DB — tests never touch it (each test gets a fresh migrated in-memory-equivalent DB via the `db_conn` fixture); manual CLI runs against `data/fpl.db` are real and persist.
+Full suite in parallel: `./.venv/Scripts/python.exe -m pytest tests/ -q -n 4` (2,488 tests, 7m18s on 2026-12-19; serial was ~30 minutes). **Never more than `-n 4`**: the laptop has 16GB and 16 workers ran it out of memory and crashed the app. Each test copies one migrated template database (`tests/conftest.py`). Run targeted files first when iterating (`pytest tests/test_decision_analysis.py tests/test_dashboard.py -q`), full suite before declaring anything done. `data/fpl.db` is the real production DB — tests never touch it (each test gets a fresh migrated in-memory-equivalent DB via the `db_conn` fixture); manual CLI runs against `data/fpl.db` are real and persist.
 
 ## Current known blockers (check before trusting related output)
 
