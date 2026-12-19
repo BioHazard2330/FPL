@@ -216,7 +216,12 @@ START_PERCENT_TRUST = 0.75
 # `models/minutes_distribution.apply_start_probability`): fitted 2026-10-27 on 216 finished team-match pairs, 0.5 minimised Brier.
 # Refit 2026-11-09 on 978 readings: fitted on those before 31 October (0.7 best), it scored the later half 0.1279 against
 # 0.1332 at the previous 0.5 (Brier, 60+ minutes); over all 978, 0.7 scores 0.1402 against 0.1435.
-START_BLEND_WEIGHT = 0.7
+# Refit 2026-12-19 on 2,866 readings: the 1,888 since the last fit score 0.1644 at 0.8 against 0.1651 at 0.7 (0.9 0.1646,
+# 1.0 0.1657), and 0.8 is also best on the earlier 978; on whether he started (2,728 player-matches, walk-forward by week)
+# 0.9 led 0.7 in 5 of 7 weeks. A fitted logistic model on the reading, the last five starts, the last start and a cup
+# start in the previous four days scored 0.1391 against the reading's 0.1396, ahead 3 weeks of 6: not built. Starting a
+# cup tie midweek did not cost league starts (87% started after one against 82% without).
+START_BLEND_WEIGHT = 0.8
 
 
 def start_percent_minutes_factor(start_percent: int | None) -> float:
