@@ -17,8 +17,9 @@ tenths`: FPL pays back half of a rise, so the sale raises at most that much
 less than today's price) and says so.
 
 Numerical assumptions: the horizon is five gameweeks and later gameweeks reuse
-the same fifteen; the hit is 4 points a move beyond the free transfers; chips
-are not modelled. The week plan's own gain, shown beside the result, is over
+the same fifteen; the hit is 4 points a move beyond the free transfers; a chip
+booked for a gameweek (`fpl book-chip`) is scored in it: the bench in full under a
+bench boost, the armband three times under a triple captain. The week plan's own gain, shown beside the result, is over
 its longer horizon with free re-planning each week, so the two are comparable
 in direction and not in size."""
 import logging
@@ -150,14 +151,17 @@ def build_whatif_payload(ctx: DashboardContext, params: dict | None = None) -> d
             "moves": [{"out": brief[o], "into": brief[i]} for o, i in pairs],
         })
 
+        from fpl_agent.optimization.week_plan import booked_chip_for
+
         cache: dict = {}
         before_total = after_total = 0.0
         for g in range(event, event + HORIZON_GW):
-            b = _squad_gw_ev(conn, tuple(squad), g, cache)
-            a = _squad_gw_ev(conn, tuple(after), g, cache)
+            chip = booked_chip_for(conn, g)
+            b = _squad_gw_ev(conn, tuple(squad), g, cache, chip=chip)
+            a = _squad_gw_ev(conn, tuple(after), g, cache, chip=chip)
             before_total += b
             after_total += a
-            result["per_gw"].append({"event": g, "before": round(b, 2), "after": round(a, 2)})
+            result["per_gw"].append({"event": g, "before": round(b, 2), "after": round(a, 2), "chip": chip})
         result["totals"] = {
             "before": round(before_total, 2), "after": round(after_total, 2),
             "gain_gross": round(after_total - before_total, 2),

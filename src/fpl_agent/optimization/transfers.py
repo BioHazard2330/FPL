@@ -443,7 +443,8 @@ def resolve_gw_xi(
     return pick_starting_xi(conn, candidates)
 
 
-def _squad_gw_ev(conn: sqlite3.Connection, squad_ids: tuple[int, ...], event: int, cache: dict[tuple, float]) -> float:
+def _squad_gw_ev(conn: sqlite3.Connection, squad_ids: tuple[int, ...], event: int, cache: dict[tuple, float],
+                 chip: str | None = None) -> float:
     """Real expected FPL points for this squad at this gameweek: starting XI
     (formation-legal) + captain's own value doubled + bench at the same
     disclosed `_BENCH_WEIGHT` (0.1) optionality discount `optimise_squad`'s
@@ -454,7 +455,11 @@ def _squad_gw_ev(conn: sqlite3.Connection, squad_ids: tuple[int, ...], event: in
     xi = resolve_gw_xi(conn, squad_ids, event, cache)
     starting_total = sum(c.xp for c in xi.starting)
     captain_bonus = xi.captain.xp if xi.captain is not None else 0.0
-    bench_total = sum(c.xp for c in xi.bench) * _BENCH_WEIGHT
+    # A chip played this week (2026-12-19: the what-if priced Kinsky -> Trafford at +0.1 in a bench-boost week, +1.1
+    # once the bench counts): the bench scores in full under a bench boost, the armband three times under a triple captain.
+    bench_total = sum(c.xp for c in xi.bench) * (1.0 if chip == "bboost" else _BENCH_WEIGHT)
+    if chip == "3xc":
+        captain_bonus *= 2
     return starting_total + captain_bonus + bench_total
 
 

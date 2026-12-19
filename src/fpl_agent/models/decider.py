@@ -86,15 +86,18 @@ def parse_ideas(raw: str | None) -> list[list[tuple[int | None, int]]]:
 
 def score_squad(conn: sqlite3.Connection, squad: list[int], event: int, cache: dict, weeks: int = HORIZON_GW) -> dict:
     from fpl_agent.optimization.transfers import _squad_gw_ev, resolve_gw_xi
+    from fpl_agent.optimization.week_plan import booked_chip_for
 
     total, per_gw, close = 0.0, [], 0
     for g in range(event, event + weeks):
-        value = _squad_gw_ev(conn, tuple(squad), g, cache)
+        chip = booked_chip_for(conn, g)
+        value = _squad_gw_ev(conn, tuple(squad), g, cache, chip=chip)
         xi = resolve_gw_xi(conn, tuple(squad), g, cache)
         total += value
         outfield = [c.xp for c in xi.starting if c.position != "GKP"]
         floor = min(outfield) if outfield else 0.0
-        close += sum(1 for c in xi.bench if c.position != "GKP" and c.xp >= floor - CLOSE_BAND)
+        if chip != "bboost":
+            close += sum(1 for c in xi.bench if c.position != "GKP" and c.xp >= floor - CLOSE_BAND)
         per_gw.append({"event": g, "value": round(value, 2), "starting": [c.player_id for c in xi.starting]})
     return {"total": total, "per_gw": per_gw, "close_calls": close}
 

@@ -1246,6 +1246,11 @@ def chip_booking(conn: sqlite3.Connection) -> dict[str, int]:
         return {}
 
 
+def booked_chip_for(conn: sqlite3.Connection, event: int) -> str | None:
+    """The chip booked for this gameweek, if any ("bboost", "3xc", ...)."""
+    return next((chip for chip, ev in chip_booking(conn).items() if ev == event), None)
+
+
 def set_chip_booking(conn: sqlite3.Connection, booking: dict[str, int]) -> None:
     conn.execute(
         "INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, ?) "
