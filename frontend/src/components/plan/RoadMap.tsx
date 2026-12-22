@@ -74,7 +74,7 @@ export function RoadMap({ plan }: { plan: WeekPlanPayload }) {
         <div className="flex gap-[2px] border-2 border-ink bg-ink">
           {[
             ['this week', moves.length === 0 ? 'roll' : `${moves.length} move${moves.length > 1 ? 's' : ''}`],
-            ['over the road', `${totalMoves} moves`],
+            ['over the road', `${totalMoves} ${totalMoves === 1 ? 'move' : 'moves'}`],
             ['pts against rolling now', signed(road.gain_vs_roll)],
             ['banked at the end', `${road.final_free_transfers} FT`],
           ].map(([k, v]) => (
