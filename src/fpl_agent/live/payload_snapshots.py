@@ -99,6 +99,29 @@ def _rebuild_in_background(screen: str, build, conn_factory) -> None:
     threading.Thread(target=run, name=f"snapshot-{screen}", daemon=True).start()
 
 
+# Screens that show the stored week plan; a copy built before the newest plan is never served.
+PLAN_SCREENS = frozenset({"weekplan", "command", "plan", "myteam", "decide", "deadlinewatch", "council", "punditcall"})
+
+
+def _plan_newer_than(conn_factory, built: float) -> bool:
+    conn = conn_factory()
+    try:
+        row = conn.execute("SELECT MAX(created_at) FROM decisions WHERE decision_type = 'week_plan'").fetchone()
+    except sqlite3.OperationalError:
+        return False
+    finally:
+        conn.close()
+    if not row or not row[0]:
+        return False
+    try:
+        made = datetime.fromisoformat(row[0].replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if made.tzinfo is None:
+        made = made.replace(tzinfo=timezone.utc)
+    return made.timestamp() > built
+
+
 def serve(screen: str, build, conn_factory) -> bytes:
     """The body for `screen`: the newest copy at once (rebuilding behind it when stale), or a fresh build when none exists.
     `build(conn)` returns the payload."""
@@ -117,6 +140,10 @@ def serve(screen: str, build, conn_factory) -> bytes:
     if copy is None:
         return build_and_store(screen, build, conn_factory)
     body, built = copy
+    if screen in PLAN_SCREENS and _plan_newer_than(conn_factory, built):
+        # A plan stored after this copy (a detached rebuild, another process) makes it wrong, not just old (2026-12-22:
+        # after a restart Command showed the 20 December plan's Tavernier -> Dango over the 22 December roll).
+        return build_and_store(screen, build, conn_factory)
     if time.time() - built > FRESH_SECONDS:
         _rebuild_in_background(screen, build, conn_factory)
         return _age_marked(body, built)

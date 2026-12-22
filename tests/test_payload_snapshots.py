@@ -52,3 +52,26 @@ def test_a_stale_copy_is_served_at_once_and_rebuilt_behind_it(tmp_path, monkeypa
             break
         time.sleep(0.05)
     assert json.loads(snap._memory["advanced"][0])["n"] == 2
+
+
+def test_a_plan_screen_copy_older_than_the_newest_plan_is_rebuilt_before_serving(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    snap.clear_memory()
+    factory = _factory(tmp_path / "s.db")
+    c = factory()
+    c.execute("CREATE TABLE decisions (id INTEGER PRIMARY KEY, decision_type TEXT, created_at TEXT)")
+    c.commit()
+    calls = []
+
+    def build(conn):
+        calls.append(1)
+        return {"n": len(calls)}
+
+    assert json.loads(snap.serve("weekplan", build, factory)) == {"n": 1}
+    assert json.loads(snap.serve("weekplan", build, factory)) == {"n": 1}
+    later = (datetime.now(timezone.utc) + timedelta(seconds=5)).isoformat()
+    c.execute("INSERT INTO decisions (decision_type, created_at) VALUES ('week_plan', ?)", (later,))
+    c.commit()
+    assert json.loads(snap.serve("weekplan", build, factory)) == {"n": 2}
+    assert json.loads(snap.serve("scout", build, factory)) == {"n": 3}
