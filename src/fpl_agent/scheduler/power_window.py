@@ -206,6 +206,7 @@ def write_gate(window: Window, daily_done: date | None, path: Path | None = None
         f"next_deadline={window.next_deadline_epoch or 0}",
         f"utc_offset={_utc_offset_seconds()}",
         f"daily_done={done}",
+        f"daily_run={1 if load_power_config().daily_run else 0}",
         f"written={int(time.time())}",
         f"reason={window.reason}",
     ]
@@ -280,6 +281,8 @@ def decide_gated_run(
             return RunDecision(False, f"in window, last cycle {minutes:.0f}m ago (cadence {cadence_minutes:g}m)", window)
         return RunDecision(True, f"in window ({window.reason})", window)
 
+    if not cfg.daily_run:
+        return RunDecision(False, "outside window - the daily run is off (power.yaml daily_run)", window)
     if last_ok is not None and date.fromtimestamp(last_ok) == date.fromtimestamp(now):
         return RunDecision(False, "outside window, today's daily run is already done", window)
     hours_since = (now - last_ok) / 3600 if last_ok is not None else None

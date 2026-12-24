@@ -27,3 +27,6 @@ idle_exit_minutes: 30
 # unless the last good run is older than `force_after_hours`.
 skip_daily_when_fullscreen: true
 force_after_hours: 36
+# 2026-12-24, the manager ("only running a day before deadline day... I don't want them to take my cores"): no daily
+# gather outside the window. Nothing launches between gameweeks; the first cycle of the next window catches up.
+daily_run: false

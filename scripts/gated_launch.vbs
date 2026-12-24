@@ -62,6 +62,10 @@ If fso.FileExists(gatePath) Then
     Else
         dailyDue = True
     End If
+    ' power.yaml daily_run: false - nothing launches outside the window (2026-12-24)
+    If gate.Exists("daily_run") Then
+        If gate("daily_run") = "0" Then dailyDue = False
+    End If
 End If
 
 If mode = "window" Then

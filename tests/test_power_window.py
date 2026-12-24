@@ -275,3 +275,14 @@ def test_a_live_row_from_yesterday_does_not_hold_the_window_open(db_conn):
     )
     db_conn.commit()
     assert not pw.compute_window(db_conn, now, CFG).active
+
+
+def test_with_the_daily_run_off_nothing_runs_outside_the_window(db_conn):
+    import dataclasses
+
+    from fpl_agent.config import PowerConfig
+    from fpl_agent.scheduler.power_window import decide_gated_run
+
+    cfg = dataclasses.replace(PowerConfig(), daily_run=False)
+    d = decide_gated_run(db_conn, 15, now_epoch=1_900_000_000, cfg=cfg)
+    assert not d.run and "daily run is off" in d.reason

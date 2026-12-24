@@ -104,6 +104,7 @@ class PowerConfig:
     idle_exit_minutes: float = 30.0
     skip_daily_when_fullscreen: bool = True
     force_after_hours: float = 36.0
+    daily_run: bool = True
 
 
 def load_power_config() -> PowerConfig:
